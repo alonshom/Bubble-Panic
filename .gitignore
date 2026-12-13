@@ -1,0 +1,10 @@
+# Archivos que no se suben
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+sourcemap.json
+node_modules/
+__pycache__/
+.DS_Store
+Thumbs.db
