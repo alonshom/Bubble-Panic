@@ -28,7 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from voxlib import Model, shade, hexc  # noqa: E402
 
 PX = 64       # pixeles de textura por stud de tamaño
-ESTILO = "tablas"  # relieve: "tablas" (rectángulos de tamaños distintos) o "studs"
+ESTILO = "studs"  # relieve: "tablas" (rectángulos de tamaños distintos) o "studs"
 PITCH = 20    # un stud cada 20 px (~0,31 studs): studs GRANDES, pocos por cara
 STUD3D = False  # (prueba descartada) studs como bloquecitos 3D
 STUD_ALTO = 0.035
@@ -755,7 +755,7 @@ def poner_cubos(m, nombre, padre, pivot, grid, ancho, centro, frente, capas):
                     x1 += 1
                 n = x1 - x + 1
                 cen = (origen[0] - (x + n / 2) * lado, origen[1] - (y + 0.5) * lado, origen[2] - (k + 0.5) * lado)
-                p.box((n * lado, lado, lado), cen, col, bevel=0, studs=False, noise=0)
+                p.box((n * lado, lado, lado), cen, col, bevel=0, studs=False, noise=0).cubito = True
                 x = x1 + 1
     return p
 
@@ -777,10 +777,57 @@ def capas_boca(grid, x, y, vacio):
     return tuple(grid[y][x][:3]) == (255, 255, 248)  # los dientes sobresalen
 
 
+# Tamaño de cada animal (no todos iguales)
+ESCALA = {"Pollito": 0.7, "Conejito": 0.8, "Patito": 0.75, "Cerdito": 1.0, "Ovejita": 1.05, "Vaquita": 1.35, "Erizo": 0.8,
+          "Ciervo": 1.2, "CaballoBrillo": 1.3, "Dragoncito": 1.6, "Pinguino": 0.9, "PezGlobo": 0.9, "Medusa": 1.0}
+
+# Forma con TABLAS: las cajas grandes se arman con un núcleo y tablas encimadas arriba y abajo, cada una de otro
+# tamaño (más angosta y más corta), así la forma se redondea con rectángulos pegados en vez de ser una caja.
+TABLAS = [(0.92, 0.86, 0.12), (0.74, 0.64, 0.10)]  # (ancho, fondo, alto) relativos, de adentro hacia afuera (arriba)
+TABLAS_ABAJO = [(0.94, 0.9, 0.12), (0.8, 0.74, 0.10)]
+
+
+def escalar(m, k):
+    for p in m.parts:
+        p.pivot = p.pivot * k
+        for b in p.boxes:
+            b.center = b.center * k
+            b.size = b.size * k
+            b.bevel *= k
+
+
+def tablear(m):
+    for p in m.parts:
+        nuevas = []
+        for b in p.boxes:
+            W, H, D = (float(x) for x in b.size)
+            if b.rot or min(W, H, D) < 0.4 or getattr(b, "cubito", False):
+                continue
+            core = 1 - sum(t[2] for t in TABLAS) - sum(t[2] for t in TABLAS_ABAJO)
+            cy = float(b.center[1]) - H / 2 + H * sum(t[2] for t in TABLAS_ABAJO) + H * core / 2
+            arriba, abajo = cy + H * core / 2, cy - H * core / 2
+            pint = {k: v for k, v in b.paint.items()}
+            for lista, sg in ((TABLAS, 1), (TABLAS_ABAJO, -1)):
+                y = arriba if sg > 0 else abajo
+                for fw, fd, fh in lista:
+                    h = H * fh
+                    c = (b.center[0], y + sg * h / 2, b.center[2] + D * (1 - fd) * 0.12)  # un poco hacia atrás
+                    nb = type(b)((W * fw, h, D * fd), c, b.color, bevel=b.bevel, paint=pint, noise=b.noise,
+                                 border=b.border, light=b.light, studs=b.studs)
+                    nuevas.append(nb)
+                    y += sg * h
+            b.size = b.size.copy()
+            b.size[1] = H * core
+            b.center = b.center.copy()
+            b.center[1] = cy
+        p.boxes.extend(nuevas)
+
+
 def exportar(fn, out):
     import caras
     familia, m = fn()
     m.estilo = ESTILO
+    escalar(m, ESCALA.get(m.name, 1.0))
     for p in m.parts:  # plástico: casi sin ruido
         for b in p.boxes:
             b.noise = min(b.noise, 0.015)
@@ -831,6 +878,8 @@ def exportar(fn, out):
                 if poner_cubos(m, "Boca_" + t, cara_part.name, cara_part.pivot, caras.rejilla_boca(t), a["t"][0], a["c"], a["c"][2], capas_boca):
                     cara["variantes"]["boca"].append(t)
 
+    if not VOXEL:
+        tablear(m)
     meshes = m.build(os.path.join(carpeta, nombre + ".glb"), os.path.join(carpeta, nombre + "_textura.png"))
     piezas = {}
     tris = 0
