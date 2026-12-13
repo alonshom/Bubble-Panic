@@ -3,7 +3,7 @@
 
 local Config = {}
 
-Config.Version = "0.2.0"
+Config.Version = "0.2.1"
 
 -- Nombre del DataStore. En Studio se usa SIEMPRE la copia de prueba. (Guardado: Etapa 2)
 Config.DataStore = {
@@ -69,7 +69,7 @@ Config.Mapa = {
 	CampoX = 150, -- el campo va de -CampoX a +CampoX
 	CampoZFin = 185,
 	ParedAlto = 8,
-	AnimalesPorZona = 10,
+	AnimalesPorZona = 10, -- si la zona no dice Cantidad
 	RespawnSegundos = 3,
 	VelocidadPaseo = 4,
 }
@@ -128,7 +128,7 @@ Config.Animales = {
 -- Base = $/s base de los animales de esa zona. Suerte = multiplica tamaños y mutaciones.
 Config.Zonas = {
 	{
-		Id = "Pradera", Nombre = "Pradera Pompa", ZDesde = 5, ZHasta = 65, Suerte = 1, Base = 1,
+		Id = "Pradera", Nombre = "Pradera Pompa", ZDesde = 5, ZHasta = 65, Suerte = 1, Base = 1, Cantidad = 24, -- más animales: es la zona al alcance al empezar
 		Color = Color3.fromRGB(110, 200, 90),
 		Animales = { { "Pollito", 60 }, { "Conejito", 28 }, { "Ovejita", 9 }, { "Ciervo", 2.5 }, { "Dragoncito", 0.5 } },
 	},

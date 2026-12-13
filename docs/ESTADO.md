@@ -2,7 +2,7 @@
 
 Marca con [x] lo terminado. El Claude que termine algo lo actualiza aquí y hace commit.
 
-Etapa actual: **2 (datos y guardado)**
+Etapa actual: **3 (arte estilo STUD)**
 
 ## Etapa 0 — Preparación
 - [x] Repositorio en GitHub (alonshom/Bubble-Panic)
@@ -24,13 +24,13 @@ Etapa actual: **2 (datos y guardado)**
   - [x] $/s en el corral, botón RECOGER, tienda de 3 jabones
   - [x] Probado en Studio (1 jugador). 4 arreglos aplicados en v0.2.0 (arco, carrera, dirección, tarjeta)
   - [ ] Probado con 2 jugadores (el usuario lo saltó; se probará más adelante)
-- [ ] 2 Datos y guardado (v0.2.0: código listo, falta probar en Studio)
+- [x] 2 Datos y guardado (v0.2.0, probado en Studio)
   - [x] Datos.lua: UpdateAsync, bloqueo de sesión, reintentos, versión + migraciones, autoguardado, BindToClose
   - [x] Nombre del DataStore en Config.DataStore; en Studio SIEMPRE la copia _PRUEBA
   - [x] Se guarda: dinero, pulmones, jabones, mochila, corral (con su espacio), pendiente, atrapados
   - [x] Animal en brazos al salir o si el servidor se cae → mochila
   - [x] PruebaDatos.lua: prueba de duplicación (servidores A y B simulados)
-  - [ ] Probado en Studio: salir/entrar conserva todo + PruebaDatos todo PASS
+  - [x] Probado en Studio: salir/entrar conserva todo + PruebaDatos 15 PASS / 0 FAIL
 - [ ] 3 Arte estilo STUD
 - [ ] 4 La burbuja completa
 - [ ] 5 El corral
@@ -45,6 +45,8 @@ Etapa actual: **2 (datos y guardado)**
 - [ ] 14 Después del lanzamiento
 
 ## Registro (lo más nuevo arriba)
+- v0.2.1: cámara mira al campo al aparecer, 24 animales en la Pradera (antes 10), el aviso va debajo de la tarjeta "1 en X". Falta comprobar en Studio (rápido) y la carrera de 2 s desde el Desierto (necesita la ayuda de prueba).
+- Etapa 2 probada en Studio: PruebaDatos 15 PASS / 0 FAIL; dinero, pendiente, pulmones, corral y mochila se conservan; el animal en brazos pasa a la mochila. Capturas en v2.
 - Etapa 2 (v0.2.0): guardado robusto + prueba de duplicación, y 4 arreglos de la prueba de la Etapa 1. Falta probar en Studio.
 - Etapa 1 probada en Studio (1 jugador): todo OK salvo arco muy alto, carrera lenta desde el Desierto, burbuja de costado al mirar al corral y tarjeta que se va muy rápido. Capturas en v1.
 - Etapa 1 (v0.1.0): prototipo gris programado por el Claude de la nube. Sin guardado (Etapa 2).

@@ -1,5 +1,7 @@
 -- Bubble Panic: punto de entrada del cliente.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
 local Interfaz = require(script.Interfaz)
@@ -11,5 +13,22 @@ Interfaz.Iniciar()
 Soplar.Iniciar()
 Efectos.Iniciar()
 CorralCliente.Iniciar()
+
+-- Al aparecer, la cámara mira hacia el campo (+Z), detrás del personaje.
+local function mirarAlCampo(personaje: Model)
+	local raiz = personaje:WaitForChild("HumanoidRootPart", 10) :: BasePart?
+	if not raiz then
+		return
+	end
+	task.wait(0.4) -- el servidor te lleva a tu plataforma justo después de aparecer
+	local camara = Workspace.CurrentCamera
+	local p = raiz.Position
+	camara.CFrame = CFrame.lookAt(p + Vector3.new(0, 9, -16), p + Vector3.new(0, 2, 12))
+end
+local jugador = Players.LocalPlayer
+jugador.CharacterAdded:Connect(mirarAlCampo)
+if jugador.Character then
+	task.spawn(mirarAlCampo, jugador.Character)
+end
 
 print(("[Bubble Panic] Cliente listo (versión %s)."):format(Config.Version))

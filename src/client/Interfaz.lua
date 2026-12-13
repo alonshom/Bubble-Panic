@@ -74,6 +74,7 @@ Interfaz.Borde = borde
 
 local gui: ScreenGui
 local aviso: TextLabel
+local tarjeta: Frame
 local avisoN = 0
 
 function Interfaz.Avisar(mensaje: string)
@@ -84,6 +85,12 @@ function Interfaz.Avisar(mensaje: string)
 	local n = avisoN
 	aviso.Text = mensaje
 	aviso.TextTransparency = 0
+	-- si está la tarjeta "1 en X", el aviso va debajo de ella para no taparla
+	if tarjeta and tarjeta.Visible then
+		aviso.Position = UDim2.new(0.5, 0, 0.45, 155)
+	else
+		aviso.Position = UDim2.fromScale(0.5, 0.13)
+	end
 	aviso.Visible = true
 	task.delay(2.6, function()
 		if n == avisoN then
@@ -93,7 +100,6 @@ function Interfaz.Avisar(mensaje: string)
 end
 
 -- Tarjeta "1 en X"
-local tarjeta: Frame
 function Interfaz.Revelar(datos)
 	local especie = Config.Animales[datos.Especie]
 	if not especie then

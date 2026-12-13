@@ -200,7 +200,7 @@ end
 
 function Animales.Iniciar()
 	for zona = 1, #Config.Zonas do
-		for _ = 1, M.AnimalesPorZona do
+		for _ = 1, Config.Zonas[zona].Cantidad or M.AnimalesPorZona do
 			aparecer(zona)
 		end
 	end
