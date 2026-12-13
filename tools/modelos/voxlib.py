@@ -104,6 +104,7 @@ class Part:
         self.pivot = np.array(pivot, float)
         self.parent = parent
         self.boxes = []
+        self.cubos = None  # opcional: (lado, {(i,j,k): color}, origen, ejes) cubitos puestos a mano (ojos, boca)
 
     def box(self, *a, **k):
         b = Box(*a, **k)
@@ -338,6 +339,8 @@ class Model:
                                 bmax = np.maximum(bmax, p + vs / 2)
                 b.vbounds = (bmin, bmax)
             V, N, UV, I, cols = [], [], [], [], []
+            if part.cubos:
+                self._cubos(part, celdas, luz, V, N, UV, I)
             for (i, j, k), (b, R, q, he, lien) in vox.items():
                 for fn, (nn, u, v) in FACES.items():
                     if (i + nn[0], j + nn[1], k + nn[2]) in vox:
@@ -406,6 +409,37 @@ class Model:
         if path_png:
             img.save(path_png)
         return out
+
+    def _cubos(self, part, celdas, luz, V, N, UV, I):
+        """Cubitos puestos a mano: centro = origen + i*ex + j*ey + k*ez (en unidades de 'lado')."""
+        lado, cub, origen, (ex, ey, ez) = part.cubos
+        ex, ey, ez, origen = (np.array(x, float) for x in (ex, ey, ez, origen))
+        for (i, j, k), col in cub.items():
+            cen0 = origen + (i + 0.5) * lado * ex + (j + 0.5) * lado * ey + (k + 0.5) * lado * ez
+            for fn, (nn, u, v) in FACES.items():
+                nw = np.array(nn, float)
+                # vecino en la rejilla (pasando la normal del mundo a la rejilla)
+                d = (int(round(nw @ ex)), int(round(nw @ ey)), int(round(nw @ ez)))
+                if (i + d[0], j + d[1], k + d[2]) in cub:
+                    continue
+                if k == 0 and d == (0, 0, -1):
+                    continue  # pegado a la cara: no se ve
+                key = (shade(col, luz[fn]), fn)
+                if key not in celdas:
+                    celdas[key] = len(celdas)
+                uu, vv = np.array(u, float), np.array(v, float)
+                cen = cen0 + nw * lado / 2
+                eu, ev = uu * lado / 2, vv * lado / 2
+                pts = (cen - eu - ev, cen + eu - ev, cen + eu + ev, cen - eu + ev)
+                base = len(V)
+                for pt, st in zip(pts, ((0, 0), (1, 0), (1, 1), (0, 1))):
+                    V.append(pt - part.pivot)
+                    N.append(nw)
+                    UV.append((celdas[key], st))
+                if np.dot(np.cross(pts[1] - pts[0], pts[2] - pts[0]), nw) > 0:
+                    I += [base, base + 1, base + 2, base, base + 2, base + 3]
+                else:
+                    I += [base, base + 2, base + 1, base, base + 3, base + 2]
 
     def _bevel_box(self, b, fmap, pivot, V, N, UV, I, A):
         hs = b.size / 2

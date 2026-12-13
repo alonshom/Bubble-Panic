@@ -705,11 +705,59 @@ TODOS = [Pollito, Conejito, Patito, Cerdito, Ovejita, Vaquita, Erizo, Ciervo, Ca
 
 
 # ===================================================================== exportar
+# Expresiones: qué ojos/boca hacen falta además de los de cada animal (ver caras.EXPRESIONES).
+OJOS_EXTRA = ["decidido", "susto", "feliz", "cerrado", "estrellas"]
+BOCAS_EXTRA = ["abierta", "grito", "mastica", "plana", "dormido", "sonrisa"]
+
+
+def frente_vox(b):
+    """z de la cara de adelante de una caja ya hecha cubitos (rejilla de VOXEL)."""
+    z = float(b.center[2] - max(b.size[2] / 2, VOXEL * 0.5))
+    return math.ceil(z / VOXEL - 0.5) * VOXEL if VOXEL else z
+
+
+def poner_cubos(m, nombre, padre, pivot, grid, ancho, centro, frente, capas):
+    """Agrega una pieza hecha de cubitos a partir de una rejilla de colores (ojos o boca)."""
+    W, H = len(grid[0]), len(grid)
+    lado = ancho / W
+    vacio = lambda x, y: not (0 <= x < W and 0 <= y < H) or grid[y][x][3] == 0
+    cub = {}
+    for y in range(H):
+        for x in range(W):
+            if vacio(x, y):
+                continue
+            col = tuple(grid[y][x][:3])
+            cub[(x, y, 0)] = col
+            if capas(grid, x, y, vacio):
+                cub[(x, y, 1)] = col
+    if not cub:
+        return None
+    # ejes: columnas hacia -X (la derecha de quien mira de frente), filas hacia abajo, capas hacia el frente (-Z)
+    origen = (centro[0] + ancho / 2, centro[1] + H * lado / 2, frente)
+    p = m.part(nombre, pivot, padre)
+    p.cubos = (lado, cub, origen, ((-1, 0, 0), (0, -1, 0), (0, 0, -1)))
+    return p
+
+
+def capas_ojo(grid, x, y, vacio):
+    """Sobresale un cubito más: la pupila (oscura y rodeada) y el brillo que está pegado a ella."""
+    col = tuple(grid[y][x][:3])
+    rodeado = all(not vacio(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+    if not rodeado:
+        return False
+    oscuro = lambda c: sum(c[:3]) < 330
+    if oscuro(col):
+        return True
+    vec = [tuple(grid[y + dy][x + dx][:3]) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+    return col == (255, 255, 255) and sum(oscuro(v) for v in vec) >= 2
+
+
+def capas_boca(grid, x, y, vacio):
+    return tuple(grid[y][x][:3]) == (255, 255, 248)  # los dientes sobresalen
+
+
 def exportar(fn, out):
-    def frente_de(b):
-        vb = getattr(b, "vbounds", None)
-        z = float(vb[0][2]) if vb is not None and vb[0][2] < 1e8 else float(b.center[2] - b.size[2] / 2)
-        return z - 0.012
+    import caras
     familia, m = fn()
     for p in m.parts:  # plástico: casi sin ruido
         for b in p.boxes:
@@ -720,11 +768,54 @@ def exportar(fn, out):
     nombre = m.name
     carpeta = os.path.join(out, nombre)
     os.makedirs(carpeta, exist_ok=True)
+
+    # ---- la cara: ojos y boca hechos de cubitos (una pieza por expresión; el juego muestra una)
+    cara = None
+    for part in list(m.parts):
+        for b in part.boxes:
+            f = b.face.get("nz")
+            if isinstance(f, Cara):
+                hw, hh = float(b.size[0]), float(b.size[1])
+                top = float(b.center[1] + hh / 2)
+                Wo = 4 * f.sep * hw
+                oy = top - f.ojo_y * hh - 0.09 * Wo / 2
+                cara = {"pieza": part.name, "defecto": {"ojos": f.ojos, "boca": f.boca}, "modelada": True,
+                        "ojos": {"c": [round(float(b.center[0]), 4), round(oy, 4), round(frente_vox(b), 4)],
+                                 "t": [round(Wo, 4), round(Wo / 2, 4)]}, "boca": None, "variantes": {"ojos": [], "boca": []}}
+                if f.boca:
+                    Wm = f.boca_w * hw / 0.36
+                    by = top - f.boca_y * hh - 0.15 * Wm / 2
+                    cara["boca"] = {"c": [round(float(b.center[0]), 4), round(by, 4), round(frente_vox(b), 4)],
+                                    "t": [round(Wm, 4), round(Wm / 2, 4)]}
+                cara_part = part
+    if cara:
+        for part in m.parts:
+            for b in part.boxes:
+                f = b.face.get("nz")
+                if isinstance(f, Hocico) and f.boca:
+                    sw, sh = float(b.size[0]), float(b.size[1])
+                    Wm = f.boca_w * sw / 0.36
+                    by = float(b.center[1] + sh / 2) - f.boca_y * sh - 0.15 * Wm / 2
+                    cara["defecto"]["boca"] = f.boca
+                    cara["boca"] = {"c": [round(float(b.center[0]), 4), round(by, 4), round(frente_vox(b), 4)],
+                                    "t": [round(Wm, 4), round(Wm / 2, 4)]}
+        a = cara["ojos"]
+        for t in dict.fromkeys([cara["defecto"]["ojos"]] + OJOS_EXTRA):
+            if poner_cubos(m, "Ojos_" + t, cara_part.name, cara_part.pivot, caras.rejilla_ojos(t), a["t"][0], a["c"], a["c"][2], capas_ojo):
+                cara["variantes"]["ojos"].append(t)
+        if cara["boca"]:
+            a = cara["boca"]
+            for t in dict.fromkeys(([cara["defecto"]["boca"]] if cara["defecto"]["boca"] else []) + BOCAS_EXTRA):
+                if poner_cubos(m, "Boca_" + t, cara_part.name, cara_part.pivot, caras.rejilla_boca(t), a["t"][0], a["c"], a["c"][2], capas_boca):
+                    cara["variantes"]["boca"].append(t)
+
     meshes = m.build(os.path.join(carpeta, nombre + ".glb"), os.path.join(carpeta, nombre + "_textura.png"))
     piezas = {}
     tris = 0
     for part, V, N, UV, I in meshes:
         tris += len(I) // 3
+        if len(V) == 0:
+            continue
         lo, hi = V.min(0), V.max(0)
         centro = part.pivot + (lo + hi) / 2
         cajas = [{"t": [round(float(x), 4) for x in b.size], "c": [round(float(x), 4) for x in b.center],
@@ -742,35 +833,6 @@ def exportar(fn, out):
             if n not in orden and (p["parent"] is None or p["parent"] in orden):
                 orden.append(n)
     alto = max(p["centro"][1] + p["tamano"][1] / 2 for p in piezas.values())
-    cara = None
-    for part in m.parts:
-        for b in part.boxes:
-            f = b.face.get("nz")
-            if isinstance(f, Cara):
-                hw, hh = float(b.size[0]), float(b.size[1])
-                frente = frente_de(b)
-                top = float(b.center[1] + hh / 2)
-                Wo = 4 * f.sep * hw
-                ojo_y = top - f.ojo_y * hh
-                cara = {"pieza": part.name, "defecto": {"ojos": f.ojos, "boca": f.boca},
-                        "ojos": {"c": [round(float(b.center[0]), 4), round(ojo_y - 0.09 * Wo / 2, 4), round(frente, 4)],
-                                 "t": [round(Wo, 4), round(Wo / 2, 4)]}, "boca": None}
-                if f.boca:
-                    Wm = f.boca_w * hw / 0.36
-                    by = top - f.boca_y * hh
-                    cara["boca"] = {"c": [round(float(b.center[0]), 4), round(by - 0.15 * Wm / 2, 4), round(frente, 4)],
-                                    "t": [round(Wm, 4), round(Wm / 2, 4)]}
-    if cara:
-        for part in m.parts:
-            for b in part.boxes:
-                f = b.face.get("nz")
-                if isinstance(f, Hocico) and f.boca:
-                    sw, sh = float(b.size[0]), float(b.size[1])
-                    Wm = f.boca_w * sw / 0.36
-                    by = float(b.center[1] + sh / 2) - f.boca_y * sh
-                    cara["defecto"]["boca"] = f.boca
-                    cara["boca"] = {"c": [round(float(b.center[0]), 4), round(by - 0.15 * Wm / 2, 4),
-                                          round(frente_de(b), 4)], "t": [round(Wm, 4), round(Wm / 2, 4)]}
     rig = {"nombre": nombre, "familia": familia, "cara": cara, "alto": round(alto, 3), "triangulos": tris, "textura_px": m.atlas.size[0],
            "orden": orden, "piezas": piezas}
     with open(os.path.join(carpeta, nombre + "_rig.json"), "w") as f:

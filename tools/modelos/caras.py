@@ -93,237 +93,84 @@ class Rejilla:
         return img.resize((self.w * CEL, self.h * CEL), Image.NEAREST)
 
 
-def pupila(g, x0, y0, w=3, h=3, brillo=True, iris=True):
-    g.rect(x0, y0, x0 + w - 1, y0 + h - 1, NEGRO)
-    if iris and w >= 3 and h >= 3:
-        g.rect(x0 + 1, y0 + h - 1, x0 + w - 2, y0 + h - 1, IRIS)
-    if brillo:
-        g.set(x0 + w - 2, y0, BLANCO)
+# ---------------------------------------------------------------- OJOS (8x8 cuadraditos por ojo)
+# Se dibuja el ojo IZQUIERDO (el lado derecho del dibujo mira hacia la nariz); el derecho es su reflejo.
+# Si un tipo tiene "tipo|d", ese es el dibujo del ojo derecho (antes de reflejarlo).
+# k negro · w blanco · i iris · y dorado · o naranja
+OJOS_PX = {
+    "redondo": ["", "", "  kkkk", " kwwwwk", " kwkkwk", " kwkkwk", " kwwwwk", "  kkkk"],
+    "grande": ["  kkkk", " kwwwwk", "kwwwwwwk", "kwwkkwwk", "kwwkkkwk", "kwwkkkwk", " kwwwwk", "  kkkk"],
+    "brillante": ["", "  kkkk", " kwwwwk", " kkkwkk", " kkkkkk", " kwkkik", " kwiiwk", "  kkkk"],
+    "cuadrado": ["", "", " kkkkkk", " kwwwwk", " kwkkwk", " kwkkwk", " kwwwwk", " kkkkkk"],
+    "puntos": ["", "", "", "   kw", "   kk", "   kk"],
+    "dormilon": ["", "", "", "", "kkkkkkkk", " kwkkwk", "  kkkk"],
+    "lado": ["", "", "", "", "kkkkkkkk", " kwwkkk", " kwwkkk", " kkkkkk"],
+    "lado|d": ["", "", "", "", "kkkkkkkk", " kkkwwk", " kkkwwk", " kkkkkk"],
+    "enojado": ["", "kk", " kkkk", " kwwkkkk", " kwkkwk", " kwkkwk", " kwwwwk", "  kkkk"],
+    "decidido": ["", "", "kkkkk", " kkkkkkk", " kwkkwk", " kwkkwk", " kwwwwk", "  kkkk"],
+    "fiero": ["", "", "kk", "kkkkk", " kkkkkkk", " kyykyk", " kyykyk", "  kkkk"],
+    "sospecha": ["", "", "", "", "kkkkkkkk", " kwwkkk", "  kkkk"],
+    "sospecha|d": ["  kkkk", " k    k", "  kkkk", " kwwwwk", " kwkkwk", " kwkkwk", " kwwwwk", "  kkkk"],
+    "pestanas": ["", "k k", " kkkkk", "kkwwwwk", " kwkkwk", " kwkkwk", " kwwwwk", "  kkkk"],
+    "curioso": ["  kkkk", " k    k", "", " kkkkkk", " kwwwwk", " kwkkwk", " kwkkwk", " kkkkkk"],
+    "loco": ["  kkkk", " kwwwwk", "kkkwwwwk", "kkkwwwwk", "kwwwwwwk", "kwwwwwwk", " kwwwwk", "  kkkk"],
+    "loco|d": ["", "", "", "  kkkk", "  kwwk", "  kwkk", "  kkkk"],
+    "susto": ["  kkkk", "", "  kkkk", " kwwwwk", "kwwwwwwk", "kwwwkwwk", " kwwwwk", "  kkkk"],
+    "feliz": ["", "", "", "  kkkk", " k    k", "k      k"],
+    "cerrado": ["", "", "", "", "k      k", " k    k", "  kkkk"],
+    "estrellas": ["", "  kkkk", " kwwwwk", "kwwyywwk", "kwyyyywk", "kwwyywwk", " kywwyk", "  kkkk"],
+    "mareado": ["", "  kkkk", " kwwwwk", "kwkkkkwk", "kwkwwkwk", "kwkwkkwk", " kwwwwk", "  kkkk"],
+}
 
-
-ESTRELLA = ["  y  ", " yyy ", "yyyyy", " yyy ", " y y "]
-
-
-# ---------------------------------------------------------------- tipos de OJOS
-# Cada función dibuja el ojo IZQUIERDO en una rejilla 16x16 (centro x=8, y≈9; "hacia la nariz" = +x).
-# "lado" = -1 izquierdo, 1 derecho (el derecho se dibuja igual y luego se refleja).
-def ojo(tipo, lado):
-    g = Rejilla(16, 16)
-    if tipo == "redondo":
-        g.elipse(8, 9, 5, 5)
-        pupila(g, 8, 8, 3, 4)
-    elif tipo == "grande":
-        g.elipse(8, 9, 6, 6)
-        pupila(g, 7, 8, 4, 4)
-        g.set(7, 11, BLANCO)
-    elif tipo == "brillante":
-        g.elipse(8, 9, 5.5, 5.5)
-        g.elipse(8.5, 9.5, 3.6, 3.6, NEGRO, None)
-        g.rect(7, 11, 9, 12, IRIS)
-        g.rect(8, 7, 9, 8, BLANCO)
-        g.set(6, 11, BLANCO)
-    elif tipo == "cuadrado":  # ojo cuadrado blanco con pupila cuadrada
-        g.caja(4, 6, 11, 13)
-        g.rect(7, 8, 9, 10, NEGRO)
-        g.set(9, 8, BLANCO)
-    elif tipo == "puntos":  # ojitos negros rectangulares con brillo
-        g.rect(6, 6, 9, 11, NEGRO)
-        g.set(8, 7, BLANCO)
-    elif tipo == "dormilon":
-        g.elipse(8, 9, 5, 5)
-        pupila(g, 7, 10, 3, 3, brillo=False)
-        g.borrar_arriba(lambda x: 9)
-        g.rect(2, 9, 13, 10, NEGRO)
-    elif tipo == "lado":  # aburrida, mirando de reojo (los dos ojos al mismo lado)
-        g.caja(3, 7, 12, 13)
-        px = 9 if lado < 0 else 4
-        g.rect(px, 9, px + 2, 12, NEGRO)
-        g.rect(2, 7, 13, 8, NEGRO)
-    elif tipo in ("enojado", "decidido"):
-        g.elipse(8, 9.5, 5, 5)
-        pupila(g, 8, 9, 3, 3)
-        y0, y1 = (3, 8) if tipo == "enojado" else (4, 6)
-        f = lambda x: y0 + (y1 - y0) * (x - 2) / 11
-        g.borrar_arriba(lambda x: f(x) + 1)
-        g.linea([(2, y0), (13, y1)], NEGRO, 2)
-    elif tipo == "fiero":  # ojo de dragón: iris dorado con pupila de rendija
-        g.elipse(8, 10, 6, 4.5)
-        g.elipse(8.5, 10, 3, 3.5, ORO, ORO2)
-        g.rect(8, 8, 8, 12, NEGRO)
-        g.set(10, 8, BLANCO)
-        g.borrar_arriba(lambda x: 5 + 4 * (x - 1) / 13 + 1)
-        g.linea([(1, 5), (14, 9)], NEGRO, 2)
-    elif tipo == "sospecha":  # un ojo entrecerrado y una ceja levantada
-        if lado < 0:
-            g.elipse(8, 9, 5, 5)
-            pupila(g, 9, 10, 3, 3, brillo=False)
-            g.borrar_arriba(lambda x: 9)
-            g.rect(2, 8, 13, 9, NEGRO)
-        else:
-            g.elipse(8, 9.5, 5, 5)
-            pupila(g, 9, 8, 3, 4)
-            g.linea([(3, 3), (5, 1), (10, 1), (12, 2)], NEGRO, 2)
-    elif tipo == "pestanas":
-        g.elipse(8, 9.5, 4.5, 5)
-        pupila(g, 7, 8, 4, 4)
-        for (x, y) in ((4, 4), (2, 5), (6, 3)):
-            g.rect(x, y, x, y + 1, NEGRO)
-        g.set(3, 4, NEGRO)
-        g.set(1, 5, NEGRO)
-        g.set(5, 3, NEGRO)
-    elif tipo == "curioso":  # ojo cuadradito con ceja arqueada
-        g.caja(4, 6, 11, 13)
-        pupila(g, 7, 8, 3, 3)
-        g.ascii(["  kkkkkk  ", " k      k ", "k        k"], 3, 1)
-    elif tipo == "loco":  # uno grande redondo y uno chico cuadrado
-        if lado < 0:
-            g.elipse(8, 9, 6, 6)
-            g.rect(5, 6, 6, 7, NEGRO)
-        else:
-            g.caja(5, 8, 11, 14)
-            g.rect(8, 11, 9, 12, NEGRO)
-    elif tipo == "susto":
-        g.elipse(8, 9.5, 6, 6)
-        g.rect(7, 9, 8, 10, NEGRO)
-        g.linea([(4, 2), (6, 1), (10, 1), (12, 2)], NEGRO, 1)
-    elif tipo == "feliz":  # ^ ^
-        g.ascii([
-            "     kkkk     ",
-            "    kk  kk    ",
-            "   kk    kk   ",
-            "  kk      kk  ",
-            "  k        k  ",
-        ], 1, 7)
-    elif tipo == "cerrado":  # dormido: ‿
-        g.ascii([
-            "  k        k  ",
-            "  kk      kk  ",
-            "   kkkkkkkk   ",
-        ], 1, 9)
-    elif tipo == "estrellas":
-        g.elipse(8, 9.5, 5.5, 5.5)
-        g.ascii(ESTRELLA, 6, 7)
-        g.set(11, 7, BLANCO)
-    elif tipo == "mareado":  # espiral cuadrada
-        g.elipse(8, 9.5, 5.5, 5.5)
-        g.ascii([
-            "kkkkkk",
-            "k    k",
-            "k kk k",
-            "k  k k",
-            "kkkk k",
-        ], 5, 7)
-    else:
-        raise ValueError(tipo)
-    return g.espejo() if lado > 0 else g
-
-
-def ojos(tipo):
-    """Los DOS ojos: 512x256 (32x16 cuadraditos), centros en x=25% y 75%."""
-    img = Image.new("RGBA", (512, 256), NADA)
-    img.alpha_composite(ojo(tipo, -1).imagen(), (0, 0))
-    img.alpha_composite(ojo(tipo, 1).imagen(), (256, 0))
-    return img
-
-
-# ---------------------------------------------------------------- tipos de BOCA (16x8 cuadraditos)
+# ---------------------------------------------------------------- BOCAS (10x5 cuadraditos)
+# k negro · m boca · l lengua · t diente
 BOCAS_PX = {
-    "sonrisa": [
-        "                ",
-        "                ",
-        "   k        k   ",
-        "   kk      kk   ",
-        "    kkkkkkkk    ",
-    ],
-    "plana": [
-        "                ",
-        "                ",
-        "                ",
-        "    kkkkkkkk    ",
-    ],
-    "mueca": [
-        "                ",
-        "                ",
-        "           kk   ",
-        "        kkk     ",
-        "   kkkkk        ",
-    ],
-    "abierta": [
-        "                ",
-        "                ",
-        "   kkkkkkkkkk   ",
-        "   kttttttttk   ",
-        "   kmmmmmmmmk   ",
-        "    kmmllmmk    ",
-        "     kllllk     ",
-        "      kkkk      ",
-    ],
-    "sonrisa_grande": [
-        "                ",
-        "                ",
-        " kkkkkkkkkkkkkk ",
-        " kttkttkkttkttk ",
-        "  kmmmmmmmmmmk  ",
-        "   kmmmllmmmk   ",
-        "    kkkkkkkk    ",
-    ],
-    "dientes": [  # dientes de conejo
-        "                ",
-        "   k        k   ",
-        "    kkkkkkkk    ",
-        "     kttkttk    ",
-        "     kttkttk    ",
-        "     kkkkkkk    ",
-    ],
-    "colmillos": [
-        "                ",
-        "                ",
-        "  k          k  ",
-        "   kkkkkkkkkk   ",
-        "    tk    kt    ",
-        "    t      t    ",
-    ],
-    "grito": [
-        "                ",
-        "      kkkk      ",
-        "     kmmmmk     ",
-        "    kmmmmmmk    ",
-        "    kmmmmmmk    ",
-        "    kmllllmk    ",
-        "     kllllk     ",
-        "      kkkk      ",
-    ],
-    "mastica": [
-        "                ",
-        "                ",
-        "   k   kk   k   ",
-        "    k k  k k    ",
-        "     k    k     ",
-    ],
-    "dormido": [
-        "                ",
-        "                ",
-        "       kk       ",
-        "      kmmk      ",
-        "       kk       ",
-    ],
-    "lengua": [
-        "                ",
-        "   k        k   ",
-        "   kk      kk   ",
-        "    kkkkkkkk    ",
-        "         kllk   ",
-        "         kllk   ",
-        "          kk    ",
-    ],
+    "sonrisa": ["", " k      k", "  kkkkkk"],
+    "plana": ["", "", "  kkkkkk"],
+    "mueca": ["", "       kk", "  kkkkk"],
+    "abierta": [" kkkkkkkk", " kttttttk", " kmmmmmmk", "  kmllmk", "   kkkk"],
+    "sonrisa_grande": ["kkkkkkkkkk", "kttttttttk", " kmmllmmk", "  kkkkkk"],
+    "dientes": [" k      k", "  kkkkkk", "  kttttk", "  kttttk", "  kkkkkk"],
+    "colmillos": [" k      k", "  kkkkkk", "  t    t"],
+    "grito": ["   kkkk", "  kmmmmk", "  kmmmmk", "  kmllmk", "   kkkk"],
+    "mastica": ["", " k  kk  k", "  kk  kk"],
+    "dormido": ["", "    kk", "   kmmk", "    kk"],
+    "lengua": [" k      k", "  kkkkkk", "     kllk", "      kk"],
 }
 
 
+def _rejilla(filas, w, h):
+    g = Rejilla(w, h)
+    g.ascii([f.ljust(w)[:w] for f in filas])
+    return g
+
+
+def rejilla_ojos(tipo):
+    """Los dos ojos como rejilla de 18x8 colores (RGBA), para armarlos con cubitos."""
+    izq = _rejilla(OJOS_PX[tipo], 8, 8)
+    der = _rejilla(OJOS_PX.get(tipo + "|d", OJOS_PX[tipo]), 8, 8).espejo()
+    # en la rejilla, x=0 es el lado IZQUIERDO de la imagen = ojo derecho del animal (mirándolo de frente)
+    hueco = [(0, 0, 0, 0)] * 2  # 2 cuadraditos entre los ojos
+    return [izq.c[y] + hueco + der.c[y] for y in range(8)]
+
+
+def rejilla_boca(tipo):
+    return _rejilla(BOCAS_PX[tipo], 10, 5).c
+
+
+def _img(grid, cel):
+    h, w = len(grid), len(grid[0])
+    img = Image.new("RGBA", (w, h))
+    img.putdata([p for fila in grid for p in fila])
+    return img.resize((w * cel, h * cel), Image.NEAREST)
+
+
+def ojos(tipo):
+    return _img(rejilla_ojos(tipo), 28)  # 504x224
+
+
 def boca(tipo):
-    """256x128 (16x8 cuadraditos), la línea de la boca cerca del 35% de alto."""
-    g = Rejilla(16, 8)
-    g.ascii(BOCAS_PX[tipo])
-    return g.imagen()
+    return _img(rejilla_boca(tipo), 25)  # 250x125
 
 
 OJOS = ["redondo", "grande", "brillante", "cuadrado", "puntos", "dormilon", "lado", "enojado", "fiero", "decidido", "sospecha", "pestanas",
@@ -354,7 +201,7 @@ if __name__ == "__main__":
     with open(os.path.join(out, "expresiones.json"), "w") as f:
         json.dump(EXPRESIONES, f, indent=1, ensure_ascii=False)
     # hoja de muestra
-    hoja = Image.new("RGBA", (512 * 4, 256 * 5 + 128 * 2), (240, 190, 120, 255))
+    hoja = Image.new("RGBA", (512 * 4, 256 * 5 + 128 * 2 + 16), (240, 190, 120, 255))
     for i, t in enumerate(OJOS):
         hoja.alpha_composite(ojos(t), ((i % 4) * 512, (i // 4) * 256))
     for i, t in enumerate(BOCAS):

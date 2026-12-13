@@ -42,6 +42,7 @@ function tex(nombre) { if (!texCache[nombre]) { const t = texLoader.load('/caras
 // la cara: dos planos (ojos y boca) pegados a la pieza de la cabeza; su textura cambia con la animación
 function ponerCara(r, rig) {
   const c = rig.cara; if (!c) return;
+  if (c.modelada) { r.modelada = c.variantes; r.defecto = c.defecto; return; }  // ojos y boca de cubitos: piezas Ojos_*/Boca_*
   const nodo = r.nd[c.pieza]; const piv = rig.piezas[c.pieza].pivot;
   for (const k of ['ojos', 'boca']) { const a = c[k]; if (!a) continue;
     const mat = new THREE.MeshLambertMaterial({ transparent: true, alphaTest: 0.05, depthWrite: false });
@@ -58,6 +59,15 @@ function expresion(r, anim, t) {
   let b = e[1] === 'defecto' ? r.defecto.boca : e[1];
   if (anim === 'comer' && Math.floor(t * 4) % 2) b = 'plana'; // masticar
   if ((anim === 'reposo' || anim === 'caminar') && (t % 3) > 2.85) o = 'cerrado'; // parpadeo
+  if (r.modelada) {  // mostrar solo la pieza de la expresión
+    if (!r.modelada.ojos.includes(o)) o = r.defecto.ojos;
+    if (!r.modelada.boca.includes(b)) b = r.modelada.boca.includes(r.defecto.boca) ? r.defecto.boca : null;
+    for (const [n, nd] of Object.entries(r.nd)) {
+      if (n.startsWith('Ojos_')) nd.visible = n === 'Ojos_' + o;
+      if (n.startsWith('Boca_')) nd.visible = n === 'Boca_' + b;
+    }
+    return;
+  }
   if (r.ojos) r.ojos.material.map = tex('ojos_' + o);
   if (r.boca) { r.boca.visible = !!b; if (b) r.boca.material.map = tex('boca_' + b); }
   if (r.ojos) r.ojos.material.needsUpdate = true; if (r.boca) r.boca.material.needsUpdate = true;

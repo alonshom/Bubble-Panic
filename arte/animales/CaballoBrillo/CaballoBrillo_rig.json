@@ -7,11 +7,12 @@
    "ojos": "loco",
    "boca": "sonrisa_grande"
   },
+  "modelada": true,
   "ojos": {
    "c": [
     0.0,
     2.4803,
-    -1.712
+    -1.7
    ],
    "t": [
     0.74,
@@ -22,16 +23,35 @@
    "c": [
     0.0,
     2.197,
-    -2.012
+    -2.0
    ],
    "t": [
     0.6,
     0.3
    ]
+  },
+  "variantes": {
+   "ojos": [
+    "loco",
+    "decidido",
+    "susto",
+    "feliz",
+    "cerrado",
+    "estrellas"
+   ],
+   "boca": [
+    "sonrisa_grande",
+    "abierta",
+    "grito",
+    "mastica",
+    "plana",
+    "dormido",
+    "sonrisa"
+   ]
   }
  },
  "alto": 3.2,
- "triangulos": 4748,
+ "triangulos": 7096,
  "textura_px": 256,
  "orden": [
   "Cuerpo",
@@ -42,7 +62,20 @@
   "PataDD",
   "PataTI",
   "PataTD",
-  "Cola"
+  "Cola",
+  "Ojos_loco",
+  "Ojos_decidido",
+  "Ojos_susto",
+  "Ojos_feliz",
+  "Ojos_cerrado",
+  "Ojos_estrellas",
+  "Boca_sonrisa_grande",
+  "Boca_abierta",
+  "Boca_grito",
+  "Boca_mastica",
+  "Boca_plana",
+  "Boca_dormido",
+  "Boca_sonrisa"
  ],
  "piezas": {
   "Cuerpo": {
@@ -644,6 +677,253 @@
      ]
     }
    ]
+  },
+  "Ojos_loco": {
+   "pivot": [
+    0.0,
+    1.644,
+    -0.7
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0411,
+    2.4803,
+    -1.7411
+   ],
+   "tamano": [
+    0.6578,
+    0.3289,
+    0.0822
+   ],
+   "cajas": []
+  },
+  "Ojos_decidido": {
+   "pivot": [
+    0.0,
+    1.644,
+    -0.7
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    2.4392,
+    -1.7411
+   ],
+   "tamano": [
+    0.74,
+    0.2467,
+    0.0822
+   ],
+   "cajas": []
+  },
+  "Ojos_susto": {
+   "pivot": [
+    0.0,
+    1.644,
+    -0.7
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    2.4803,
+    -1.7411
+   ],
+   "tamano": [
+    0.74,
+    0.3289,
+    0.0822
+   ],
+   "cajas": []
+  },
+  "Ojos_feliz": {
+   "pivot": [
+    0.0,
+    1.644,
+    -0.7
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    2.4597,
+    -1.7206
+   ],
+   "tamano": [
+    0.74,
+    0.1233,
+    0.0411
+   ],
+   "cajas": []
+  },
+  "Ojos_cerrado": {
+   "pivot": [
+    0.0,
+    1.644,
+    -0.7
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    2.4186,
+    -1.7206
+   ],
+   "tamano": [
+    0.74,
+    0.1233,
+    0.0411
+   ],
+   "cajas": []
+  },
+  "Ojos_estrellas": {
+   "pivot": [
+    0.0,
+    1.644,
+    -0.7
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    2.4597,
+    -1.7411
+   ],
+   "tamano": [
+    0.74,
+    0.2878,
+    0.0822
+   ],
+   "cajas": []
+  },
+  "Boca_sonrisa_grande": {
+   "pivot": [
+    0.0,
+    1.644,
+    -0.7
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    2.227,
+    -2.06
+   ],
+   "tamano": [
+    0.6,
+    0.24,
+    0.12
+   ],
+   "cajas": []
+  },
+  "Boca_abierta": {
+   "pivot": [
+    0.0,
+    1.644,
+    -0.7
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    2.197,
+    -2.06
+   ],
+   "tamano": [
+    0.48,
+    0.3,
+    0.12
+   ],
+   "cajas": []
+  },
+  "Boca_grito": {
+   "pivot": [
+    0.0,
+    1.644,
+    -0.7
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    2.197,
+    -2.03
+   ],
+   "tamano": [
+    0.36,
+    0.3,
+    0.06
+   ],
+   "cajas": []
+  },
+  "Boca_mastica": {
+   "pivot": [
+    0.0,
+    1.644,
+    -0.7
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    2.227,
+    -2.03
+   ],
+   "tamano": [
+    0.48,
+    0.12,
+    0.06
+   ],
+   "cajas": []
+  },
+  "Boca_plana": {
+   "pivot": [
+    0.0,
+    1.644,
+    -0.7
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    2.197,
+    -2.03
+   ],
+   "tamano": [
+    0.36,
+    0.06,
+    0.06
+   ],
+   "cajas": []
+  },
+  "Boca_dormido": {
+   "pivot": [
+    0.0,
+    1.644,
+    -0.7
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    2.197,
+    -2.03
+   ],
+   "tamano": [
+    0.24,
+    0.18,
+    0.06
+   ],
+   "cajas": []
+  },
+  "Boca_sonrisa": {
+   "pivot": [
+    0.0,
+    1.644,
+    -0.7
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    2.227,
+    -2.03
+   ],
+   "tamano": [
+    0.48,
+    0.12,
+    0.06
+   ],
+   "cajas": []
   }
  }
 }

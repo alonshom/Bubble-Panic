@@ -7,21 +7,33 @@
    "ojos": "sospecha",
    "boca": null
   },
+  "modelada": true,
   "ojos": {
    "c": [
     0.0,
     1.6175,
-    -0.612
+    -0.6
    ],
    "t": [
     0.82,
     0.41
    ]
   },
-  "boca": null
+  "boca": null,
+  "variantes": {
+   "ojos": [
+    "sospecha",
+    "decidido",
+    "susto",
+    "feliz",
+    "cerrado",
+    "estrellas"
+   ],
+   "boca": []
+  }
  },
  "alto": 2.0,
- "triangulos": 2820,
+ "triangulos": 4528,
  "textura_px": 256,
  "orden": [
   "Cuerpo",
@@ -30,7 +42,13 @@
   "PataI",
   "AlaD",
   "PataD",
-  "Cola"
+  "Cola",
+  "Ojos_sospecha",
+  "Ojos_decidido",
+  "Ojos_susto",
+  "Ojos_feliz",
+  "Ojos_cerrado",
+  "Ojos_estrellas"
  ],
  "piezas": {
   "Cuerpo": {
@@ -400,6 +418,120 @@
      ]
     }
    ]
+  },
+  "Ojos_sospecha": {
+   "pivot": [
+    0.0,
+    1.02,
+    -0.207
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0228,
+    1.6175,
+    -0.6456
+   ],
+   "tamano": [
+    0.7744,
+    0.3644,
+    0.0911
+   ],
+   "cajas": []
+  },
+  "Ojos_decidido": {
+   "pivot": [
+    0.0,
+    1.02,
+    -0.207
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    1.5719,
+    -0.6456
+   ],
+   "tamano": [
+    0.82,
+    0.2733,
+    0.0911
+   ],
+   "cajas": []
+  },
+  "Ojos_susto": {
+   "pivot": [
+    0.0,
+    1.02,
+    -0.207
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    1.6175,
+    -0.6456
+   ],
+   "tamano": [
+    0.82,
+    0.3644,
+    0.0911
+   ],
+   "cajas": []
+  },
+  "Ojos_feliz": {
+   "pivot": [
+    0.0,
+    1.02,
+    -0.207
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    1.5947,
+    -0.6228
+   ],
+   "tamano": [
+    0.82,
+    0.1367,
+    0.0456
+   ],
+   "cajas": []
+  },
+  "Ojos_cerrado": {
+   "pivot": [
+    0.0,
+    1.02,
+    -0.207
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    1.5492,
+    -0.6228
+   ],
+   "tamano": [
+    0.82,
+    0.1367,
+    0.0456
+   ],
+   "cajas": []
+  },
+  "Ojos_estrellas": {
+   "pivot": [
+    0.0,
+    1.02,
+    -0.207
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    1.5947,
+    -0.6456
+   ],
+   "tamano": [
+    0.82,
+    0.3189,
+    0.0911
+   ],
+   "cajas": []
   }
  }
 }

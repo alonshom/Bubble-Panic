@@ -7,11 +7,12 @@
    "ojos": "dormilon",
    "boca": "dientes"
   },
+  "modelada": true,
   "ojos": {
    "c": [
     0.0,
     1.2875,
-    -1.112
+    -1.1
    ],
    "t": [
     0.98,
@@ -22,16 +23,35 @@
    "c": [
     0.0,
     0.928,
-    -1.212
+    -1.2
    ],
    "t": [
     0.4,
     0.2
    ]
+  },
+  "variantes": {
+   "ojos": [
+    "dormilon",
+    "decidido",
+    "susto",
+    "feliz",
+    "cerrado",
+    "estrellas"
+   ],
+   "boca": [
+    "dientes",
+    "abierta",
+    "grito",
+    "mastica",
+    "plana",
+    "dormido",
+    "sonrisa"
+   ]
   }
  },
  "alto": 2.6,
- "triangulos": 3032,
+ "triangulos": 5236,
  "textura_px": 256,
  "orden": [
   "Cuerpo",
@@ -42,7 +62,20 @@
   "PataDD",
   "PataTI",
   "PataTD",
-  "Cola"
+  "Cola",
+  "Ojos_dormilon",
+  "Ojos_decidido",
+  "Ojos_susto",
+  "Ojos_feliz",
+  "Ojos_cerrado",
+  "Ojos_estrellas",
+  "Boca_dientes",
+  "Boca_abierta",
+  "Boca_grito",
+  "Boca_mastica",
+  "Boca_plana",
+  "Boca_dormido",
+  "Boca_sonrisa"
  ],
  "piezas": {
   "Cuerpo": {
@@ -410,6 +443,253 @@
      ]
     }
    ]
+  },
+  "Ojos_dormilon": {
+   "pivot": [
+    0.0,
+    0.936,
+    -0.375
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    1.2058,
+    -1.1544
+   ],
+   "tamano": [
+    0.98,
+    0.1633,
+    0.1089
+   ],
+   "cajas": []
+  },
+  "Ojos_decidido": {
+   "pivot": [
+    0.0,
+    0.936,
+    -0.375
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    1.2331,
+    -1.1544
+   ],
+   "tamano": [
+    0.98,
+    0.3267,
+    0.1089
+   ],
+   "cajas": []
+  },
+  "Ojos_susto": {
+   "pivot": [
+    0.0,
+    0.936,
+    -0.375
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    1.2875,
+    -1.1544
+   ],
+   "tamano": [
+    0.98,
+    0.4356,
+    0.1089
+   ],
+   "cajas": []
+  },
+  "Ojos_feliz": {
+   "pivot": [
+    0.0,
+    0.936,
+    -0.375
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    1.2603,
+    -1.1272
+   ],
+   "tamano": [
+    0.98,
+    0.1633,
+    0.0544
+   ],
+   "cajas": []
+  },
+  "Ojos_cerrado": {
+   "pivot": [
+    0.0,
+    0.936,
+    -0.375
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    1.2058,
+    -1.1272
+   ],
+   "tamano": [
+    0.98,
+    0.1633,
+    0.0544
+   ],
+   "cajas": []
+  },
+  "Ojos_estrellas": {
+   "pivot": [
+    0.0,
+    0.936,
+    -0.375
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    1.2603,
+    -1.1544
+   ],
+   "tamano": [
+    0.98,
+    0.3811,
+    0.1089
+   ],
+   "cajas": []
+  },
+  "Boca_dientes": {
+   "pivot": [
+    0.0,
+    0.936,
+    -0.375
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    0.928,
+    -1.24
+   ],
+   "tamano": [
+    0.32,
+    0.2,
+    0.08
+   ],
+   "cajas": []
+  },
+  "Boca_abierta": {
+   "pivot": [
+    0.0,
+    0.936,
+    -0.375
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    0.928,
+    -1.24
+   ],
+   "tamano": [
+    0.32,
+    0.2,
+    0.08
+   ],
+   "cajas": []
+  },
+  "Boca_grito": {
+   "pivot": [
+    0.0,
+    0.936,
+    -0.375
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    0.928,
+    -1.22
+   ],
+   "tamano": [
+    0.24,
+    0.2,
+    0.04
+   ],
+   "cajas": []
+  },
+  "Boca_mastica": {
+   "pivot": [
+    0.0,
+    0.936,
+    -0.375
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    0.948,
+    -1.22
+   ],
+   "tamano": [
+    0.32,
+    0.08,
+    0.04
+   ],
+   "cajas": []
+  },
+  "Boca_plana": {
+   "pivot": [
+    0.0,
+    0.936,
+    -0.375
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    0.928,
+    -1.22
+   ],
+   "tamano": [
+    0.24,
+    0.04,
+    0.04
+   ],
+   "cajas": []
+  },
+  "Boca_dormido": {
+   "pivot": [
+    0.0,
+    0.936,
+    -0.375
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    0.928,
+    -1.22
+   ],
+   "tamano": [
+    0.16,
+    0.12,
+    0.04
+   ],
+   "cajas": []
+  },
+  "Boca_sonrisa": {
+   "pivot": [
+    0.0,
+    0.936,
+    -0.375
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    0.948,
+    -1.22
+   ],
+   "tamano": [
+    0.32,
+    0.08,
+    0.04
+   ],
+   "cajas": []
   }
  }
 }

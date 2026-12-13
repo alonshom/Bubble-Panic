@@ -7,11 +7,12 @@
    "ojos": "pestanas",
    "boca": "sonrisa"
   },
+  "modelada": true,
   "ojos": {
    "c": [
     0.0,
     2.2345,
-    -1.512
+    -1.5
    ],
    "t": [
     0.78,
@@ -22,16 +23,34 @@
    "c": [
     0.0,
     1.9107,
-    -1.712
+    -1.7
    ],
    "t": [
     0.23,
     0.115
    ]
+  },
+  "variantes": {
+   "ojos": [
+    "pestanas",
+    "decidido",
+    "susto",
+    "feliz",
+    "cerrado",
+    "estrellas"
+   ],
+   "boca": [
+    "sonrisa",
+    "abierta",
+    "grito",
+    "mastica",
+    "plana",
+    "dormido"
+   ]
   }
  },
  "alto": 3.3,
- "triangulos": 3780,
+ "triangulos": 6004,
  "textura_px": 256,
  "orden": [
   "Cuerpo",
@@ -42,7 +61,19 @@
   "PataDD",
   "PataTI",
   "PataTD",
-  "Cola"
+  "Cola",
+  "Ojos_pestanas",
+  "Ojos_decidido",
+  "Ojos_susto",
+  "Ojos_feliz",
+  "Ojos_cerrado",
+  "Ojos_estrellas",
+  "Boca_sonrisa",
+  "Boca_abierta",
+  "Boca_grito",
+  "Boca_mastica",
+  "Boca_plana",
+  "Boca_dormido"
  ],
  "piezas": {
   "Cuerpo": {
@@ -560,6 +591,234 @@
      ]
     }
    ]
+  },
+  "Ojos_pestanas": {
+   "pivot": [
+    0.0,
+    1.504,
+    -0.625
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    2.2128,
+    -1.5433
+   ],
+   "tamano": [
+    0.78,
+    0.3033,
+    0.0867
+   ],
+   "cajas": []
+  },
+  "Ojos_decidido": {
+   "pivot": [
+    0.0,
+    1.504,
+    -0.625
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    2.1912,
+    -1.5433
+   ],
+   "tamano": [
+    0.78,
+    0.26,
+    0.0867
+   ],
+   "cajas": []
+  },
+  "Ojos_susto": {
+   "pivot": [
+    0.0,
+    1.504,
+    -0.625
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    2.2345,
+    -1.5433
+   ],
+   "tamano": [
+    0.78,
+    0.3467,
+    0.0867
+   ],
+   "cajas": []
+  },
+  "Ojos_feliz": {
+   "pivot": [
+    0.0,
+    1.504,
+    -0.625
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    2.2128,
+    -1.5217
+   ],
+   "tamano": [
+    0.78,
+    0.13,
+    0.0433
+   ],
+   "cajas": []
+  },
+  "Ojos_cerrado": {
+   "pivot": [
+    0.0,
+    1.504,
+    -0.625
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    2.1695,
+    -1.5217
+   ],
+   "tamano": [
+    0.78,
+    0.13,
+    0.0433
+   ],
+   "cajas": []
+  },
+  "Ojos_estrellas": {
+   "pivot": [
+    0.0,
+    1.504,
+    -0.625
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    2.2128,
+    -1.5433
+   ],
+   "tamano": [
+    0.78,
+    0.3033,
+    0.0867
+   ],
+   "cajas": []
+  },
+  "Boca_sonrisa": {
+   "pivot": [
+    0.0,
+    1.504,
+    -0.625
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    1.9222,
+    -1.7115
+   ],
+   "tamano": [
+    0.184,
+    0.046,
+    0.023
+   ],
+   "cajas": []
+  },
+  "Boca_abierta": {
+   "pivot": [
+    0.0,
+    1.504,
+    -0.625
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    1.9107,
+    -1.723
+   ],
+   "tamano": [
+    0.184,
+    0.115,
+    0.046
+   ],
+   "cajas": []
+  },
+  "Boca_grito": {
+   "pivot": [
+    0.0,
+    1.504,
+    -0.625
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    1.9107,
+    -1.7115
+   ],
+   "tamano": [
+    0.138,
+    0.115,
+    0.023
+   ],
+   "cajas": []
+  },
+  "Boca_mastica": {
+   "pivot": [
+    0.0,
+    1.504,
+    -0.625
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    1.9222,
+    -1.7115
+   ],
+   "tamano": [
+    0.184,
+    0.046,
+    0.023
+   ],
+   "cajas": []
+  },
+  "Boca_plana": {
+   "pivot": [
+    0.0,
+    1.504,
+    -0.625
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    1.9107,
+    -1.7115
+   ],
+   "tamano": [
+    0.138,
+    0.023,
+    0.023
+   ],
+   "cajas": []
+  },
+  "Boca_dormido": {
+   "pivot": [
+    0.0,
+    1.504,
+    -0.625
+   ],
+   "parent": "Cabeza",
+   "centro": [
+    0.0,
+    1.9107,
+    -1.7115
+   ],
+   "tamano": [
+    0.092,
+    0.069,
+    0.023
+   ],
+   "cajas": []
   }
  }
 }
