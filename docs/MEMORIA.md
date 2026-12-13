@@ -73,6 +73,17 @@ Resumen de todo lo decidido con el usuario. Actualízalo cuando se decida algo n
 - Para cambiar la forma de los datos: subir Config.Datos.Version y agregar MIGRACIONES[n] en Datos.lua.
 - Prueba: en Studio, Play, comando del servidor: require(game.ServerScriptService.Server.PruebaDatos).Correr()
 
+## Arte de animales (Etapa 3)
+- Lo que pidió el usuario: estilo STUD de Roblox, ojos y boca MODELADOS (bloques pixelados, no pintados),
+  ojos cuadrados o de "pixeles", nada kawaii ni suave, formas de "tablas pegadas" (rectángulos apilados,
+  no cubos iguales), tamaños distintos por animal, caras planas (sin studs ni relieves en C), ojos al ras.
+- NO le gustaron: studs 3D en relieve ("horrible"), textura de rectángulos al azar, ojos que sobresalen.
+- Estado: lo aceptó como provisional ("siguen siendo malos, pero avancemos"). Mejorar más adelante.
+- Código: Rigs.lua es GENERADO (python3 tools/modelos/rigs_luau.py arte/animales src/shared/Rigs.lua).
+  Las animaciones están en visor.html y en src/client/Animador.lua: cambiar las dos a la vez.
+- Los .glb se importan en ServerStorage.ModelosAnimales.<Especie>; los MeshParts deben llamarse
+  como la pieza (Cuerpo, Cabeza, Ojos_redondo...). Sin importar, el juego usa bloques de respaldo.
+
 ## Preguntas pendientes para el usuario
 - PC: ¿teclas A y D para los pulmones, u otras?
 - Recámara de Globo: ¿Pulmones solo estando dentro (así está ahora) o también afuera más lento?

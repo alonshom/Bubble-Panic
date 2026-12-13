@@ -31,7 +31,15 @@ Etapa actual: **3 (arte estilo STUD)**
   - [x] Animal en brazos al salir o si el servidor se cae → mochila
   - [x] PruebaDatos.lua: prueba de duplicación (servidores A y B simulados)
   - [x] Probado en Studio: salir/entrar conserva todo + PruebaDatos 15 PASS / 0 FAIL
-- [ ] 3 Arte estilo STUD
+- [ ] 3 Arte estilo STUD (v0.3.0 en curso)
+  - [x] 13 animales generados en tools/modelos (10 de la Pradera + Pingüino, Pez Globo, Medusa): .glb + rig.json en arte/animales
+  - [x] Estilo provisional: studs grandes, "tablas" apiladas, tamaño por animal, cara plana con ojos/boca de bloques (el usuario quiere mejorarlo más adelante)
+  - [x] Rigs.lua (generado con tools/modelos/rigs_luau.py) + ModeloAnimal.lua (arma el animal: mallas importadas o bloques de respaldo, Motor6D por pieza)
+  - [x] Animador.lua (cliente): reposo, caminar, correr, susto, feliz, comer, dormir, brazos, ciclo de corral + caras por animación (parpadeo, masticar)
+  - [x] Pradera con los 10 animales del plan (Config.Animales y pesos de la zona)
+  - [ ] Importar los 13 .glb en Studio (ServerStorage.ModelosAnimales) y probar
+  - [ ] Mapa con piezas de arte: corral bonito, plaza con tiendas, sendero, burbuja bonita, Recámara 3D
+  - [ ] Prueba en celular
 - [ ] 4 La burbuja completa
 - [ ] 5 El corral
 - [ ] 6 Recámara de Globo
@@ -45,6 +53,7 @@ Etapa actual: **3 (arte estilo STUD)**
 - [ ] 14 Después del lanzamiento
 
 ## Registro (lo más nuevo arriba)
+- v0.3.0 (parte 1): animales con rig y animaciones en el juego. Sin importar los .glb se ven hechos de bloques (respaldo). La Pradera vuelve a 10 animales (los del plan, con arte). Falta probar en Studio.
 - v0.2.1: cámara mira al campo al aparecer, 24 animales en la Pradera (antes 10), el aviso va debajo de la tarjeta "1 en X". Falta comprobar en Studio (rápido) y la carrera de 2 s desde el Desierto (necesita la ayuda de prueba).
 - Etapa 2 probada en Studio: PruebaDatos 15 PASS / 0 FAIL; dinero, pendiente, pulmones, corral y mochila se conservan; el animal en brazos pasa a la mochila. Capturas en v2.
 - Etapa 2 (v0.2.0): guardado robusto + prueba de duplicación, y 4 arreglos de la prueba de la Etapa 1. Falta probar en Studio.

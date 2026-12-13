@@ -1,5 +1,6 @@
 -- Animales salvajes del Sendero de Zonas: aparecen, pasean, se asustan con el ¡POP!
--- y corren hacia el jugador. Modelos de prototipo hechos con bloques (Etapa 3: modelos reales).
+-- y corren hacia el jugador. Si la especie tiene rig (Rigs.lua) se arma con ModeloAnimal (mallas reales
+-- o bloques de respaldo, animado por el cliente); si no, con el modelo de prototipo.
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -8,6 +9,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
 local Remotos = require(script.Parent.Remotos)
 local Mapa = require(script.Parent.Mapa)
+local ModeloAnimal = require(script.Parent.ModeloAnimal)
 
 local M = Config.Mapa
 local rng = Random.new()
@@ -18,6 +20,7 @@ type Salvaje = {
 	Zona: number,
 	Destino: Vector3,
 	Reservado: boolean,
+	Pausa: number?,
 }
 
 local Animales = {}
@@ -40,11 +43,47 @@ local function parte(nombre: string, tam: Vector3, color: Color3, padre: Instanc
 	return p
 end
 
--- Modelo de prototipo: cuerpo, cabeza, 4 patas y ojos. Mira hacia -Z (frente de Roblox).
--- La base del modelo (pies) queda en el origen del pivote.
+-- Brillo de rareza y de mutación (para que den ganas de apuntarles).
+local function adornos(modelo: Model, cuerpo: BasePart, especieId: string, escala: number, mut: any)
+	local rareza = Config.Rarezas[Config.Animales[especieId].Rareza]
+	if mut and mut.Id ~= "Ninguna" then
+		local brillo = Instance.new("Sparkles")
+		brillo.SparkleColor = mut.Color
+		brillo.Parent = cuerpo
+	end
+	if rareza.Orden >= 3 then
+		local luz = Instance.new("PointLight")
+		luz.Color = rareza.Color
+		luz.Range = 10 * escala
+		luz.Brightness = 2
+		luz.Parent = cuerpo
+	end
+	if rareza.Orden >= 4 then
+		local h = Instance.new("Highlight")
+		h.FillTransparency = 1
+		h.OutlineColor = rareza.Color
+		h.DepthMode = Enum.HighlightDepthMode.Occluded
+		h.Parent = modelo
+	end
+end
+
+-- Modelo de un animal. Mira hacia -Z (frente de Roblox); la base (pies) queda en el origen del pivote.
 function Animales.Modelo(especieId: string, escala: number, mutacionId: string?): Model
+	local mut = mutacionId and Formulas.PorId(Config.Mutaciones, mutacionId)
+	if ModeloAnimal.TieneRig(especieId) then
+		local colorMut = (mut and mut.Id ~= "Ninguna") and mut.Color or nil
+		local modelo = ModeloAnimal.Crear(especieId, escala, colorMut)
+		local cuerpo = modelo:FindFirstChild("Cuerpo")
+		local host = cuerpo and cuerpo:FindFirstChild("Host") :: BasePart?
+		adornos(modelo, host or modelo.PrimaryPart :: BasePart, especieId, escala, mut)
+		return modelo
+	end
+	return Animales.ModeloBloques(especieId, escala, mutacionId)
+end
+
+-- Modelo de prototipo (especies que aún no tienen rig): cuerpo, cabeza, 4 patas y ojos.
+function Animales.ModeloBloques(especieId: string, escala: number, mutacionId: string?): Model
 	local especie = Config.Animales[especieId]
-	local rareza = Config.Rarezas[especie.Rareza]
 	local mut = mutacionId and Formulas.PorId(Config.Mutaciones, mutacionId)
 	local colorCuerpo = (mut and mut.Color) or especie.Color
 	local colorCabeza = (mut and mut.Color) and especie.Color or especie.Cabeza
@@ -64,12 +103,6 @@ function Animales.Modelo(especieId: string, escala: number, mutacionId: string?)
 		local pata = parte("Pata" .. i, Vector3.new(0.6, 1.1, 0.6) * e, especie.Color:Lerp(Color3.new(0, 0, 0), 0.25), modelo)
 		pata.CFrame = CFrame.new(pos.X * e, 0.55 * e, pos.Z * e)
 	end
-	if mut and mut.Id ~= "Ninguna" then
-		local brillo = Instance.new("Sparkles")
-		brillo.SparkleColor = mut.Color
-		brillo.Parent = cuerpo
-	end
-
 	-- pivote en los pies
 	local base = Instance.new("Part")
 	base.Name = "Base"
@@ -82,22 +115,7 @@ function Animales.Modelo(especieId: string, escala: number, mutacionId: string?)
 	base.CFrame = CFrame.new()
 	base.Parent = modelo
 	modelo.PrimaryPart = base
-
-	-- brillo de rareza (para que den ganas de apuntarles)
-	if rareza.Orden >= 3 then
-		local luz = Instance.new("PointLight")
-		luz.Color = rareza.Color
-		luz.Range = 10 * e
-		luz.Brightness = 2
-		luz.Parent = cuerpo
-	end
-	if rareza.Orden >= 4 then
-		local h = Instance.new("Highlight")
-		h.FillTransparency = 1
-		h.OutlineColor = rareza.Color
-		h.DepthMode = Enum.HighlightDepthMode.Occluded
-		h.Parent = modelo
-	end
+	adornos(modelo, cuerpo, especieId, e, mut)
 	modelo:SetAttribute("Especie", especieId)
 	return modelo
 end
@@ -108,7 +126,8 @@ local function etiqueta(modelo: Model, especieId: string)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Etiqueta"
 	gui.Size = UDim2.fromOffset(140, 34)
-	gui.StudsOffset = Vector3.new(0, 4.6, 0)
+	local _, tam = modelo:GetBoundingBox()
+	gui.StudsOffset = Vector3.new(0, tam.Y + 1.2, 0)
 	gui.MaxDistance = rareza.Orden >= 3 and 220 or 70
 	gui.Parent = modelo.PrimaryPart
 	local t = Instance.new("TextLabel")
@@ -161,6 +180,7 @@ local function aparecer(zona: number)
 	etiqueta(modelo, especie)
 	local pos = puntoEnZona(zona)
 	modelo:PivotTo(CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0))
+	modelo:SetAttribute("Anim", "caminar")
 	modelo.Parent = Mapa.Carpeta("Animales")
 	table.insert(salvajes, {
 		Modelo = modelo,
@@ -207,8 +227,19 @@ function Animales.Iniciar()
 	RunService.Heartbeat:Connect(function(dt)
 		for _, s in ipairs(salvajes) do
 			if not s.Reservado and s.Modelo.Parent then
-				if avanzar(s.Modelo, s.Destino, M.VelocidadPaseo, dt) then
+				if s.Pausa then
+					s.Pausa -= dt
+					if s.Pausa <= 0 then
+						s.Pausa = nil
+						s.Modelo:SetAttribute("Anim", "caminar")
+					end
+				elseif avanzar(s.Modelo, s.Destino, M.VelocidadPaseo, dt) then
 					s.Destino = puntoEnZona(s.Zona)
+					-- a veces se queda quieto un rato (reposo o comiendo pasto)
+					if rng:NextNumber() < 0.5 then
+						s.Pausa = rng:NextNumber(1.5, 4)
+						s.Modelo:SetAttribute("Anim", rng:NextNumber() < 0.5 and "comer" or "reposo")
+					end
 				end
 			end
 		end
@@ -234,6 +265,7 @@ end
 function Animales.Asustar(s: Salvaje, jugador: Player): boolean
 	s.Reservado = true
 	local modelo = s.Modelo
+	modelo:SetAttribute("Anim", "susto")
 	Remotos.Efectos:FireAllClients("Susto", modelo)
 
 	-- salto de susto
@@ -246,6 +278,7 @@ function Animales.Asustar(s: Salvaje, jugador: Player): boolean
 	end
 	modelo:PivotTo(inicio)
 	task.wait(0.15)
+	modelo:SetAttribute("Anim", "correr")
 
 	-- carrera hacia el jugador
 	local limite = os.clock() + 10

@@ -8,11 +8,13 @@ local Interfaz = require(script.Interfaz)
 local Soplar = require(script.Soplar)
 local Efectos = require(script.Efectos)
 local CorralCliente = require(script.CorralCliente)
+local Animador = require(script.Animador)
 
 Interfaz.Iniciar()
 Soplar.Iniciar()
 Efectos.Iniciar()
 CorralCliente.Iniciar()
+Animador.Iniciar()
 
 -- Al aparecer, la cámara mira hacia el campo (+Z), detrás del personaje.
 local function mirarAlCampo(personaje: Model)

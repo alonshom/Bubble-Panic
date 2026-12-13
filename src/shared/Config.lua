@@ -3,7 +3,7 @@
 
 local Config = {}
 
-Config.Version = "0.2.1"
+Config.Version = "0.3.0"
 
 -- Nombre del DataStore. En Studio se usa SIEMPRE la copia de prueba. (Guardado: Etapa 2)
 Config.DataStore = {
@@ -104,12 +104,26 @@ Config.Mutaciones = {
 }
 
 -- Animales del prototipo (Etapa 1: 3 zonas x 5). Color = cuerpo, Cabeza = color de la cabeza.
+-- Cómo se ven y se animan los animales en el juego (Etapa 3).
+Config.Arte = {
+	EscalaAnimales = 1.5, -- 1 unidad del generador = 1,5 studs (el Pollito queda de ~2,3 studs y el Dragoncito de ~7)
+	CarpetaModelos = "ModelosAnimales", -- ServerStorage.ModelosAnimales.<Especie> = modelo importado con el 3D Importer
+	DistanciaAnimar = 150, -- más lejos que esto el cliente no anima (ahorra en celular)
+	EnBrazosEscala = 0.6, -- tamaño del animal cuando lo llevas en brazos
+}
+
 Config.Animales = {
-	Pollito = { Nombre = "Pollito", Rareza = "Comun", Color = Color3.fromRGB(255, 225, 90), Cabeza = Color3.fromRGB(255, 235, 130) },
-	Conejito = { Nombre = "Conejito", Rareza = "PocoComun", Color = Color3.fromRGB(240, 240, 240), Cabeza = Color3.fromRGB(255, 200, 210) },
+	-- Pradera (modelos reales de tools/modelos; ver Rigs.lua). Color/Cabeza = colores de respaldo.
+	Pollito = { Nombre = "Pollito", Rareza = "Comun", Color = Color3.fromRGB(255, 214, 51), Cabeza = Color3.fromRGB(255, 214, 51) },
+	Conejito = { Nombre = "Conejito", Rareza = "Comun", Color = Color3.fromRGB(240, 240, 240), Cabeza = Color3.fromRGB(255, 200, 210) },
+	Patito = { Nombre = "Patito", Rareza = "PocoComun", Color = Color3.fromRGB(245, 245, 245), Cabeza = Color3.fromRGB(255, 160, 40) },
+	Cerdito = { Nombre = "Cerdito", Rareza = "PocoComun", Color = Color3.fromRGB(255, 143, 180), Cabeza = Color3.fromRGB(255, 111, 159) },
 	Ovejita = { Nombre = "Ovejita", Rareza = "Raro", Color = Color3.fromRGB(250, 250, 245), Cabeza = Color3.fromRGB(80, 70, 70) },
+	Vaquita = { Nombre = "Vaquita", Rareza = "Raro", Color = Color3.fromRGB(250, 250, 250), Cabeza = Color3.fromRGB(255, 170, 190) },
+	Erizo = { Nombre = "Erizo", Rareza = "Epico", Color = Color3.fromRGB(140, 90, 60), Cabeza = Color3.fromRGB(230, 200, 150) },
 	Ciervo = { Nombre = "Ciervo", Rareza = "Epico", Color = Color3.fromRGB(190, 130, 80), Cabeza = Color3.fromRGB(210, 150, 100) },
-	Dragoncito = { Nombre = "Dragoncito", Rareza = "Legendario", Color = Color3.fromRGB(76, 194, 90), Cabeza = Color3.fromRGB(100, 215, 110) },
+	CaballoBrillo = { Nombre = "Caballo Brillo", Rareza = "Legendario", Color = Color3.fromRGB(185, 140, 255), Cabeza = Color3.fromRGB(220, 200, 255) },
+	Dragoncito = { Nombre = "Dragoncito", Rareza = "Mitico", Color = Color3.fromRGB(76, 194, 90), Cabeza = Color3.fromRGB(100, 215, 110) },
 
 	Ardilla = { Nombre = "Ardilla", Rareza = "Comun", Color = Color3.fromRGB(200, 120, 60), Cabeza = Color3.fromRGB(220, 140, 80) },
 	Zorro = { Nombre = "Zorro", Rareza = "PocoComun", Color = Color3.fromRGB(235, 120, 40), Cabeza = Color3.fromRGB(250, 245, 240) },
@@ -130,7 +144,10 @@ Config.Zonas = {
 	{
 		Id = "Pradera", Nombre = "Pradera Pompa", ZDesde = 5, ZHasta = 65, Suerte = 1, Base = 1, Cantidad = 24, -- más animales: es la zona al alcance al empezar
 		Color = Color3.fromRGB(110, 200, 90),
-		Animales = { { "Pollito", 60 }, { "Conejito", 28 }, { "Ovejita", 9 }, { "Ciervo", 2.5 }, { "Dragoncito", 0.5 } },
+		Animales = {
+			{ "Pollito", 32 }, { "Conejito", 26 }, { "Patito", 14 }, { "Cerdito", 12 }, { "Ovejita", 6 },
+			{ "Vaquita", 5 }, { "Erizo", 2.5 }, { "Ciervo", 2 }, { "CaballoBrillo", 0.4 }, { "Dragoncito", 0.1 },
+		},
 	},
 	{
 		Id = "Bosque", Nombre = "Bosque Burbuja", ZDesde = 65, ZHasta = 125, Suerte = 1.5, Base = 6,

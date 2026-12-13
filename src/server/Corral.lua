@@ -41,11 +41,14 @@ local function ponerEnBrazos(jugador: Player)
 	end
 	local datos = i.Cargando
 	local tam = Formulas.PorId(Config.Tamanos, datos.Tamano)
-	local modelo = Animales.Modelo(datos.Especie, 0.7 * (tam and tam.Escala or 1), datos.Mutacion)
+	local modelo = Animales.Modelo(datos.Especie, Config.Arte.EnBrazosEscala * (tam and tam.Escala or 1), datos.Mutacion)
 	modelo.Name = "AnimalEnBrazos"
+	modelo:SetAttribute("Anim", "brazos")
 	modelo:PivotTo(raiz.CFrame * CFrame.new(0, 2.6, 0) * CFrame.Angles(0, math.pi, 0))
+	-- con rig (Motor6D) solo se suelda la base; las demás piezas cuelgan de sus articulaciones
+	local conRig = modelo:GetAttribute("Familia") ~= nil
 	for _, p in ipairs(modelo:GetDescendants()) do
-		if p:IsA("BasePart") then
+		if p:IsA("BasePart") and (not conRig or p == modelo.PrimaryPart) then
 			p.Anchored = false
 			p.Massless = true
 			p.CanCollide = false
@@ -69,9 +72,11 @@ local function mostrar(i: Info, numero: number, datos)
 	local tam = Formulas.PorId(Config.Tamanos, datos.Tamano)
 	local modelo = Animales.Modelo(datos.Especie, tam and tam.Escala or 1, datos.Mutacion)
 	modelo:PivotTo(CFrame.new(espacio.Position + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, math.pi, 0))
+	modelo:SetAttribute("Anim", "corral") -- el cliente alterna reposo, comer, dormir y feliz
+	local _, caja = modelo:GetBoundingBox()
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromOffset(110, 28)
-	gui.StudsOffset = Vector3.new(0, 5 * (tam and tam.Escala or 1), 0)
+	gui.StudsOffset = Vector3.new(0, caja.Y + 1, 0)
 	gui.MaxDistance = 80
 	gui.Parent = modelo.PrimaryPart
 	local t = Instance.new("TextLabel")
