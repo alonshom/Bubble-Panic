@@ -177,7 +177,7 @@ end
 
 local function aparecer(zona: number, forzada: string?, estrella: boolean?)
 	local especie = forzada or elegirEspecie(zona)
-	local modelo = Animales.Modelo(especie, estrella and 1.4 or 1, estrella and Color3.fromRGB(255, 225, 80) or nil)
+	local modelo = Animales.Modelo(especie, estrella and 1.4 or 1, estrella and "Dorado" or nil)
 	etiqueta(modelo, especie)
 	if estrella then
 		local cuerpo = modelo.PrimaryPart :: BasePart
