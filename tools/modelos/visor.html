@@ -21,62 +21,161 @@ const cam = new THREE.PerspectiveCamera(35, W / H, 0.1, 200);
 scene.add(new THREE.HemisphereLight(0xdff2ff, 0x6a8f4a, 1.6));
 const sun = new THREE.DirectionalLight(0xffffff, 2.2);
 sun.position.set(-4, 8, -5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 });
+Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 12, bottom: -12 });
 scene.add(sun);
 // suelo de cuadros de pasto
 const c = document.createElement('canvas'); c.width = c.height = 16;
 const g = c.getContext('2d');
 for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) { g.fillStyle = (x + y) % 2 ? '#5fcf4a' : '#6fdc55'; g.fillRect(x * 8, y * 8, 8, 8); }
-const gt = new THREE.CanvasTexture(c); gt.magFilter = THREE.NearestFilter; gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.repeat.set(10, 10); gt.colorSpace = THREE.SRGBColorSpace;
-const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshLambertMaterial({ map: gt }));
+const gt = new THREE.CanvasTexture(c); gt.magFilter = THREE.NearestFilter; gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.repeat.set(20, 20); gt.colorSpace = THREE.SRGBColorSpace;
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshLambertMaterial({ map: gt }));
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 if (TRANSP) { scene.background = null; ground.visible = false; }
 
-const nodes = {}; let root; const base = {};
-const file = P.get('m') || 'Dragoncito.glb';
-new GLTFLoader().load('/out/' + file, (gl) => {
-  root = gl.scene;
+const nodes = {}; const base = {}; const roots = [];
+// m = un modelo; ms = varios en fila (separados por coma), sep = distancia entre ellos
+const lista = (P.get('ms') || P.get('m') || 'Dragoncito.glb').split(',');
+const SEP = +(P.get('sep') || 3.2);
+let cargados = 0;
+const texLoader = new THREE.TextureLoader(); const texCache = {};
+function tex(nombre) { if (!texCache[nombre]) { const t = texLoader.load('/caras/' + nombre + '.png'); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearMipmapLinearFilter; texCache[nombre] = t; } return texCache[nombre]; }
+// la cara: dos planos (ojos y boca) pegados a la pieza de la cabeza; su textura cambia con la animación
+function ponerCara(r, rig) {
+  const c = rig.cara; if (!c) return;
+  const nodo = r.nd[c.pieza]; const piv = rig.piezas[c.pieza].pivot;
+  for (const k of ['ojos', 'boca']) { const a = c[k]; if (!a) continue;
+    const mat = new THREE.MeshLambertMaterial({ transparent: true, alphaTest: 0.05, depthWrite: false });
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(a.t[0], a.t[1]), mat);
+    pl.position.set(a.c[0] - piv[0], a.c[1] - piv[1], a.c[2] - piv[2]); pl.rotation.y = Math.PI; pl.renderOrder = 2;
+    nodo.add(pl); r[k] = pl; }
+  r.defecto = c.defecto;
+}
+const EXP = { reposo: ['defecto', 'defecto'], caminar: ['defecto', 'defecto'], correr: ['decidido', 'abierta'], susto: ['susto', 'grito'],
+  feliz: ['feliz', 'abierta'], comer: ['feliz', 'mastica'], dormir: ['cerrado', 'dormido'], brazos: ['estrellas', 'sonrisa'] };
+function expresion(r, anim, t) {
+  const e = EXP[anim] || ['defecto', 'defecto'];
+  let o = e[0] === 'defecto' ? r.defecto.ojos : e[0];
+  let b = e[1] === 'defecto' ? r.defecto.boca : e[1];
+  if (anim === 'comer' && Math.floor(t * 4) % 2) b = 'plana'; // masticar
+  if ((anim === 'reposo' || anim === 'caminar') && (t % 3) > 2.85) o = 'cerrado'; // parpadeo
+  if (r.ojos) r.ojos.material.map = tex('ojos_' + o);
+  if (r.boca) { r.boca.visible = !!b; if (b) r.boca.material.map = tex('boca_' + b); }
+  if (r.ojos) r.ojos.material.needsUpdate = true; if (r.boca) r.boca.material.needsUpdate = true;
+}
+lista.forEach((file, i) => new GLTFLoader().load('/out/' + file, async (gl) => {
+  const root = gl.scene; const nd = {}; const bs = {};
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true;
     o.material = new THREE.MeshLambertMaterial({ map: o.material.map }); o.material.map.magFilter = THREE.NearestFilter; }
-    if (o !== root) { nodes[o.name] = o; base[o.name] = o.position.clone(); } });
-  const y = +(P.get('y') || 0); root.position.y = y;
+    if (o !== root && o.name) { nd[o.name] = o; bs[o.name] = o.position.clone(); } });
+  root.position.set((i - (lista.length - 1) / 2) * SEP, +(P.get('y') || 0), 0);
+  roots[i] = { root, nd, bs };
+  try { const rig = await (await fetch('/out/' + file.replace('.glb', '_rig.json'))).json(); ponerCara(roots[i], rig); } catch (e) {}
   scene.add(root);
-  window.ready = true;
-});
+  if (++cargados === lista.length) {
+    // precargar todas las caras antes de sacar fotos
+    const nombres = ['ojos_redondo','ojos_grande','ojos_brillante','ojos_cuadrado','ojos_puntos','ojos_dormilon','ojos_lado','ojos_enojado','ojos_fiero','ojos_decidido','ojos_sospecha','ojos_pestanas','ojos_curioso','ojos_loco','ojos_susto','ojos_feliz','ojos_cerrado','ojos_estrellas','ojos_mareado','boca_sonrisa','boca_plana','boca_mueca','boca_abierta','boca_sonrisa_grande','boca_dientes','boca_colmillos','boca_grito','boca_mastica','boca_dormido','boca_lengua'];
+    await Promise.all(nombres.map(n => new Promise(res => { const t = texLoader.load('/caras/' + n + '.png', res, undefined, res); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; texCache[n] = t; })));
+    window.ready = true; }
+}));
 
 const R = THREE.MathUtils.degToRad;
-function rot(n, x, y, z) { const o = nodes[n]; if (o) o.rotation.set(R(x || 0), R(y || 0), R(z || 0)); }
-function off(n, x, y, z) { const o = nodes[n]; if (o) o.position.set(base[n].x + (x || 0), base[n].y + (y || 0), base[n].z + (z || 0)); }
-// Animaciones (las mismas se pasan luego a Luau)
+let cur = null; // modelo que se está animando
+function has(n) { return !!cur.nd[n]; }
+function rot(n, x, y, z) { const o = cur.nd[n]; if (o) o.rotation.set(R(x || 0), R(y || 0), R(z || 0)); }
+function off(n, x, y, z) { const o = cur.nd[n], b = cur.bs[n]; if (o) o.position.set(b.x + (x || 0), b.y + (y || 0), b.z + (z || 0)); }
+// Altura de la cadera (para agacharse al dormir)
+function cadera() { for (const p of ['PataDI', 'PataI']) if (has(p)) return cur.bs.Cuerpo.y + cur.bs[p].y; return 0; }
+const PATAS4 = ['PataDI', 'PataDD', 'PataTI', 'PataTD'];
+const TENT = () => Object.keys(cur.nd).filter(n => n.startsWith('Tentaculo'));
+const sin = Math.sin, cos = Math.cos, abs = Math.abs;
+
+// ===== ANIMACIONES POR FAMILIA (las mismas están en src/client/Animador.lua: si cambias una, cambia la otra)
+// Convención (grados): rot X positivo = el frente sube / la pata va hacia adelante / la oreja va hacia atrás.
+// AlaI/BrazoI/OrejaI: Z negativo = hacia arriba-afuera; en el lado D es al revés.
+function colaDragon(a, f, fase) { rot('Cola1', 0, sin(f) * a); rot('Cola2', 0, sin(f - fase) * a * 1.3); rot('Cola3', 0, sin(f - 2 * fase) * a * 1.6); }
+function nadar(t, v) { // pez y flotante
+  if (has('AletaI')) { off('Cuerpo', 0, sin(t * 2) * 0.1, 0); rot('Cuerpo', 0, -sin(t * 6 * v) * 5);
+    rot('Cola', 0, sin(t * 6 * v) * 25); rot('AletaI', 0, sin(t * 6 * v) * 30); rot('AletaD', 0, -sin(t * 6 * v) * 30); rot('AletaArriba', 0, sin(t * 6 * v - 1) * 10); }
+  if (has('Tentaculo1')) { off('Cuerpo', 0, sin(t * 3 * v) * 0.15, 0);
+    TENT().forEach((n, i) => rot(n, sin(t * 4 * v + i) * 25, 0, cos(t * 4 * v + i) * 12)); }
+}
 const ANIM = {
-  reposo(t) { const s = Math.sin(t * 2.2);
-    off('Cuerpo', 0, s * 0.03, 0); rot('Cuello', s * 3); rot('Cabeza', -s * 4, Math.sin(t * 0.9) * 12, 0);
-    rot('Cola1', 0, Math.sin(t * 1.6) * 12); rot('Cola2', 0, Math.sin(t * 1.6 - 0.6) * 16); rot('Cola3', 0, Math.sin(t * 1.6 - 1.2) * 20);
+  reposo(t) { const s = sin(t * 2.2);
+    if (has('AletaI') || has('Tentaculo1')) return nadar(t, 0.5);
+    off('Cuerpo', 0, s * 0.03, 0); rot('Cuello', s * 3); rot('Cabeza', -s * 4, sin(t * 0.9) * 12, 0);
+    rot('OrejaI', 0, 0, sin(t * 1.3) * 6); rot('OrejaD', 0, 0, -sin(t * 1.3) * 6);
+    rot('Cola', 0, sin(t * 1.6) * 15); colaDragon(12, t * 1.6, 0.6);
     rot('AlaI', 0, 0, -8 + s * 6); rot('AlaD', 0, 0, 8 - s * 6);
-    for (const p of ['PataDI','PataDD','PataTI','PataTD']) { rot(p); rot(p + '2'); } },
-  caminar(t) { const w = t * 7, s = Math.sin(w);
-    off('Cuerpo', 0, Math.abs(Math.cos(w)) * 0.06, 0); rot('Cuerpo', 0, 0, s * 2);
-    rot('PataDI', s * 32); rot('PataTD', s * 32); rot('PataDD', -s * 32); rot('PataTI', -s * 32);
-    rot('PataDI2', Math.max(0, -Math.cos(w)) * -35); rot('PataTD2', Math.max(0, -Math.cos(w)) * -35);
-    rot('PataDD2', Math.max(0, Math.cos(w)) * -35); rot('PataTI2', Math.max(0, Math.cos(w)) * -35);
-    rot('Cuello', Math.sin(w * 2) * 4); rot('Cabeza', -Math.sin(w * 2) * 5);
-    rot('Cola1', 0, -s * 14); rot('Cola2', 0, -Math.sin(w - 0.7) * 18); rot('Cola3', 0, -Math.sin(w - 1.4) * 22);
-    rot('AlaI', 0, 0, -10 + s * 5); rot('AlaD', 0, 0, 10 + s * 5); },
-  volar(t) { const f = Math.sin(t * 9);
-    off('Cuerpo', 0, 0.9 + Math.sin(t * 2.5) * 0.12, 0); rot('Cuerpo', -8 + f * 2);
+    rot('BrazoI', 0, 0, -s * 5); rot('BrazoD', 0, 0, s * 5); },
+  caminar(t, v = 1) {
+    if (has('AletaI') || has('Tentaculo1')) return nadar(t, v);
+    const bip = has('PataI'); const w = t * (bip ? 10 : 7) * v, s = sin(w), A = 30 * Math.min(v, 1.5);
+    off('Cuerpo', 0, abs(cos(w)) * 0.06 * v, 0); rot('Cuerpo', v > 1 ? -4 : 0, 0, s * (bip ? 7 : 2));
+    rot('PataDI', s * A); rot('PataTD', s * A); rot('PataDD', -s * A); rot('PataTI', -s * A);
+    rot('PataDI2', Math.max(0, -cos(w)) * -35); rot('PataTD2', Math.max(0, -cos(w)) * -35);
+    rot('PataDD2', Math.max(0, cos(w)) * -35); rot('PataTI2', Math.max(0, cos(w)) * -35);
+    rot('PataI', s * (A + 5)); rot('PataD', -s * (A + 5));
+    rot('BrazoI', -s * 25); rot('BrazoD', s * 25);
+    rot('Cuello', sin(w * 2) * 4); rot('Cabeza', -sin(w * 2) * 5);
+    rot('OrejaI', v > 1 ? 30 : sin(w * 2) * 6); rot('OrejaD', v > 1 ? 30 : sin(w * 2) * 6);
+    rot('Cola', v > 1 ? -20 : 0, -s * 14 * v); colaDragon(14, -w, 0.7);
+    if (v > 1) { const f = abs(sin(w)); rot('AlaI', 0, 0, -15 - f * 35); rot('AlaD', 0, 0, 15 + f * 35); }
+    else { rot('AlaI', 0, 0, -10 + s * 5); rot('AlaD', 0, 0, 10 + s * 5); } },
+  correr(t) { ANIM.caminar(t, 2); },
+  susto(t) { const k = abs(sin(t * 6));
+    if (has('AletaI') || has('Tentaculo1')) { nadar(t, 3); off('Cuerpo', 0, k * 0.4, 0); return; }
+    off('Cuerpo', 0, k * 0.4, 0); rot('Cuerpo', 10 * k); rot('Cabeza', 15); rot('Cuello', 10);
+    rot('OrejaI', -10, 0, -12); rot('OrejaD', -10, 0, 12);
+    rot('PataDI', 25); rot('PataDD', 25); rot('PataTI', -25); rot('PataTD', -25);
+    rot('PataI', 0, 0, -15); rot('PataD', 0, 0, 15);
+    rot('AlaI', 0, 0, -60); rot('AlaD', 0, 0, 60); rot('BrazoI', 0, 0, -70); rot('BrazoD', 0, 0, 70);
+    rot('Cola', -35); rot('Cola1', -25); rot('Cola2', -15); },
+  feliz(t) { const k = abs(sin(t * 5));
+    if (has('AletaI') || has('Tentaculo1')) { nadar(t, 1.5); rot('Cuerpo', 0, t * 120 % 360); return; }
+    off('Cuerpo', 0, k * 0.25, 0); rot('Cuerpo', 0, sin(t * 2.5) * 15); rot('Cabeza', 8 + sin(t * 5) * 6);
+    rot('Cola', 0, sin(t * 14) * 30); colaDragon(25, t * 14, 0.5);
+    rot('OrejaI', 0, 0, sin(t * 10) * 15); rot('OrejaD', 0, 0, -sin(t * 10) * 15);
+    const f = 20 + sin(t * 12) * 25; rot('AlaI', 0, 0, -f); rot('AlaD', 0, 0, f);
+    const b = 60 + sin(t * 10) * 25; rot('BrazoI', 0, 0, -b); rot('BrazoD', 0, 0, b);
+    for (const p of ['PataDI', 'PataDD']) rot(p, 20 * k); for (const p of ['PataTI', 'PataTD']) rot(p, -20 * k); },
+  comer(t) { ANIM.reposo(t);
+    if (has('AletaI') || has('Tentaculo1')) return;
+    rot('Cuerpo', -5); rot('Cuello', -25); rot('Cabeza', -30 + sin(t * 8) * 6, sin(t * 1.3) * 8); },
+  dormir(t) { const r = sin(t * 1.5);
+    if (has('AletaI') || has('Tentaculo1')) return nadar(t, 0.25);
+    off('Cuerpo', 0, -cadera() * 0.8 + r * 0.02, 0); rot('Cabeza', -20); rot('Cuello', -15);
+    rot('PataDI', 80); rot('PataDD', 80); rot('PataTI', -80); rot('PataTD', -80);
+    rot('PataDI2', -10); rot('PataDD2', -10); rot('PataTI2', 10); rot('PataTD2', 10);
+    rot('PataI', 75); rot('PataD', 75);
+    rot('OrejaI', 0, 0, 25); rot('OrejaD', 0, 0, -25);
+    rot('AlaI', 0, 0, 5); rot('AlaD', 0, 0, -5); rot('BrazoI', 0, 0, 5); rot('BrazoD', 0, 0, -5);
+    rot('Cola', 20); colaDragon(4, t, 0.6); },
+  brazos(t) {
+    if (has('AletaI') || has('Tentaculo1')) return nadar(t, 2);
+    rot('PataDI', sin(t * 8) * 30); rot('PataDD', sin(t * 8 + Math.PI) * 30);
+    rot('PataTI', sin(t * 8 + Math.PI / 2) * 25); rot('PataTD', sin(t * 8 + Math.PI * 1.5) * 25);
+    rot('PataI', sin(t * 8) * 35); rot('PataD', sin(t * 8 + Math.PI) * 35);
+    rot('Cola', 0, sin(t * 10) * 25); colaDragon(18, t * 10, 0.5); rot('Cabeza', 5, sin(t * 2) * 20);
+    const f = 10 + sin(t * 14) * 20; rot('AlaI', 0, 0, -f); rot('AlaD', 0, 0, f);
+    rot('BrazoI', 0, 0, -40 - sin(t * 9) * 20); rot('BrazoD', 0, 0, 40 + sin(t * 9) * 20); },
+  // Dragoncito: volar (del piloto)
+  volar(t) { const f = sin(t * 9);
+    off('Cuerpo', 0, 0.9 + sin(t * 2.5) * 0.12, 0); rot('Cuerpo', -8 + f * 2);
     rot('AlaI', 0, 0, 10 + f * 50); rot('AlaD', 0, 0, -10 - f * 50);
     for (const p of ['PataDI','PataDD']) { rot(p, -45); rot(p + '2', 60); }
     for (const p of ['PataTI','PataTD']) { rot(p, 40); rot(p + '2', -30); }
     rot('Cuello', 10); rot('Cabeza', -6);
-    rot('Cola1', 8 + Math.sin(t * 2.5) * 6); rot('Cola2', Math.sin(t * 2.5 - 0.6) * 10); rot('Cola3', Math.sin(t * 2.5 - 1.2) * 14); },
+    rot('Cola1', 8 + sin(t * 2.5) * 6); rot('Cola2', sin(t * 2.5 - 0.6) * 10); rot('Cola3', sin(t * 2.5 - 1.2) * 14); },
   quieto() {},
 };
 window.pose = (anim, t, camAng, dist, ty) => {
-  for (const n in nodes) if (base[n]) { nodes[n].rotation.set(0, 0, 0); nodes[n].position.copy(base[n]); }
-  (ANIM[anim] || ANIM.quieto)(t);
+  for (const r of roots) { cur = r;
+    for (const n in r.nd) { r.nd[n].rotation.set(0, 0, 0); r.nd[n].position.copy(r.bs[n]); }
+    (ANIM[anim] || ANIM.quieto)(t);
+    if (r.defecto) expresion(r, anim, t);
+    if (P.get('spin')) r.root.rotation.y = t * 1.2; }
   const a = R(camAng ?? 215), d = dist ?? 7.5, cy = ty ?? 1.3;
   cam.position.set(Math.sin(a) * d, cy + d * 0.38, Math.cos(a) * d); cam.lookAt(0, cy, 0);
-  if (root && P.get('spin')) root.rotation.y = t * 1.2;
   renderer.render(scene, cam);
 };
 </script></body></html>

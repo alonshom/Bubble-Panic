@@ -1,0 +1,34 @@
+{
+ "reposo": {
+  "ojos": "defecto",
+  "boca": "defecto"
+ },
+ "caminar": {
+  "ojos": "defecto",
+  "boca": "defecto"
+ },
+ "correr": {
+  "ojos": "decidido",
+  "boca": "abierta"
+ },
+ "susto": {
+  "ojos": "susto",
+  "boca": "grito"
+ },
+ "feliz": {
+  "ojos": "feliz",
+  "boca": "abierta"
+ },
+ "comer": {
+  "ojos": "feliz",
+  "boca": "mastica"
+ },
+ "dormir": {
+  "ojos": "cerrado",
+  "boca": "dormido"
+ },
+ "brazos": {
+  "ojos": "estrellas",
+  "boca": "sonrisa"
+ }
+}

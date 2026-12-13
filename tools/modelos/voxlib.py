@@ -66,7 +66,9 @@ class FaceCanvas:
                 self.px(xx, yy, col)
 
     def get(self, x, y):
-        return self.p[int(x), int(y)]
+        x = min(max(int(x), 0), self.w - 1)
+        y = min(max(int(y), 0), self.h - 1)
+        return self.p[x, y]
 
 
 FACES = {
@@ -81,7 +83,8 @@ FACES = {
 
 
 class Box:
-    def __init__(self, size, center, color, bevel=0.06, paint=None, noise=0.05, border=-0.12, rot=None, light=True):
+    def __init__(self, size, center, color, bevel=0.06, paint=None, noise=0.05, border=-0.12, rot=None, light=True,
+                 studs=None, face=None):
         self.size = np.array(size, float)
         self.center = np.array(center, float)
         self.color = color
@@ -91,6 +94,8 @@ class Box:
         self.border = border
         self.rot = rot  # (eje 'x'|'y'|'z', grados) alrededor del centro
         self.light = light  # sombreado por cara (arriba claro, abajo oscuro)
+        self.studs = studs  # None = lo que diga el modelo; True/False para forzar
+        self.face = face or {}  # pintura que va ENCIMA de los studs (caras, ojos): nombre cara -> fn(canvas)
 
 
 class Part:
@@ -106,9 +111,71 @@ class Part:
         return b
 
 
+def studs(c, pitch, size=None, geo=False):
+    """Studs (estilo STUD). Con geo=True los studs son bloquecitos 3D de verdad (la malla los crea) y aquí
+    solo se pinta una sombrita en su base; devuelve sus posiciones (s, t, ancho, alto) en 0..1 de la cara.
+    Con geo=False se dibuja el relieve en la textura."""
+    size = size or max(3, round(pitch * (0.66 if geo else 0.56)))
+    nx, ny = (c.w - 2) // pitch, (c.h - 2) // pitch
+    ox = (c.w - nx * pitch) // 2 + (pitch - size) // 2
+    oy = (c.h - ny * pitch) // 2 + (pitch - size) // 2
+    pos = []
+    for j in range(ny):
+        for i in range(nx):
+            x0, y0 = ox + i * pitch, oy + j * pitch
+            if geo:
+                pos.append(((x0 + size / 2) / c.w, (y0 + size / 2) / c.h, size / c.w, size / c.h))
+                for k in range(-1, size + 1):  # contorno oscuro en la base (oclusión)
+                    for (xx, yy) in ((x0 + k, y0 - 1), (x0 + k, y0 + size), (x0 - 1, y0 + k), (x0 + size, y0 + k)):
+                        if 0 <= xx < c.w and 0 <= yy < c.h:
+                            c.px(xx, yy, shade(c.get(xx, yy), -0.16))
+                continue
+            for yy in range(size):
+                for xx in range(size):
+                    if yy == 0 or xx == 0:
+                        f = 0.3
+                    elif yy == size - 1 or xx == size - 1:
+                        f = -0.24
+                    else:
+                        f = 0.07
+                    c.px(x0 + xx, y0 + yy, shade(c.get(x0 + xx, y0 + yy), f))
+            for k in range(1, size + 1):  # sombrita proyectada
+                c.px(x0 + size, y0 + k, shade(c.get(x0 + size, y0 + k), -0.1))
+                c.px(x0 + k, y0 + size, shade(c.get(x0 + k, y0 + size), -0.1))
+    return pos
+
+
+def celda_stud(col, n=32):
+    """Un cuadrito de n x n px con UN stud en relieve (como la textura de studs de Roblox)."""
+    img = Image.new("RGB", (n, n), col)
+    p = img.load()
+    a, b = n // 4, n - n // 4 - 1  # el stud ocupa la mitad central
+    e = max(1, n // 16)
+    for y in range(a, b + 1):
+        for x in range(a, b + 1):
+            if y < a + e or x < a + e:
+                f = 0.3
+            elif y > b - e or x > b - e:
+                f = -0.26
+            else:
+                f = 0.05
+            p[x, y] = shade(col, f)
+    for k in range(a + 1, b + 2):  # sombra
+        if b + 1 < n:
+            p[b + 1, k] = shade(col, -0.12)
+            p[k, b + 1] = shade(col, -0.12)
+    return img
+
+
 class Model:
-    def __init__(self, name, seed=1):
+    def __init__(self, name, seed=1, px=None, stud_pitch=None, stud_geo=False, stud_alto=0.035, voxel=None):
         self.name = name
+        self.redondeo = 0.4  # en modo cubitos: cuánto se redondean las esquinas (0 = cajas)
+        self.voxel = voxel  # si es un número: el modelo se arma con cubitos de ese tamaño (1 stud por cubito)
+        self.stud_geo = stud_geo  # studs como geometría 3D (sobresalen de verdad)
+        self.stud_alto = stud_alto  # cuánto sobresalen (studs)
+        self.px = px or PX  # pixeles de textura por stud
+        self.stud_pitch = stud_pitch  # None = sin studs; si no, cada cuántos pixeles va un stud
         self.parts = []
         self.rng = random.Random(seed)
 
@@ -118,15 +185,17 @@ class Model:
         return p
 
     # ------------------------------------------------------------ construcción
-    def build(self, path_glb, path_png=None, upscale=4, atlas_size=None):
+    def build(self, path_glb, path_png=None, upscale=None, atlas_size=None):
+        if self.voxel:
+            return self._build_vox(path_glb, path_png)
         faces = []  # (part, box, facename, canvas)
         for part in self.parts:
             for b in part.boxes:
                 for fn, (n, u, v) in FACES.items():
                     au = int(np.argmax(np.abs(u)))
                     av = int(np.argmax(np.abs(v)))
-                    w = max(2, int(round(b.size[au] * PX)))
-                    h = max(2, int(round(b.size[av] * PX)))
+                    w = max(2, int(round(b.size[au] * self.px)))
+                    h = max(2, int(round(b.size[av] * self.px)))
                     base = b.color
                     if b.light:
                         base = shade(base, {"py": 0.10, "ny": -0.22, "px": -0.06, "nx": -0.06, "pz": -0.12, "nz": 0.0}[fn])
@@ -136,6 +205,16 @@ class Model:
                         fnp(c)
                     if "*" in b.paint and fn in b.paint:
                         b.paint["*"](c)
+                    usar = b.studs if b.studs is not None else (self.stud_pitch is not None)
+                    if getattr(b.face.get(fn), "sin_studs", False):
+                        usar = False
+                    c.studs = []
+                    if usar and self.stud_pitch and min(w, h) >= self.stud_pitch:
+                        geo = self.stud_geo and fn != "ny"
+                        c.studs = studs(c, self.stud_pitch, geo=geo)
+                    fpost = b.face.get(fn) or b.face.get("*")
+                    if fpost:
+                        fpost(c)
                     faces.append([part, b, fn, c])
         # empaquetado simple por estantes (con 1 px de margen repetido)
         faces_sorted = sorted(range(len(faces)), key=lambda i: -faces[i][3].h)
@@ -171,6 +250,8 @@ class Model:
             pad.paste(pad.crop((c.w, 0, c.w + 1, c.h + 2)), (c.w + 1, 0))
             atlas.paste(pad, (px_ - 1, py_ - 1))
             faces[i].append((px_, py_))
+        if upscale is None:
+            upscale = max(1, 1024 // size)  # textura final de hasta 1024 (lo máximo que usa Roblox)
         big = atlas.resize((size * upscale, size * upscale), Image.NEAREST)
         self.atlas = big
         self.atlas_px = size
@@ -192,6 +273,138 @@ class Model:
         self._write_glb(path_glb, out, big)
         if path_png:
             big.save(path_png)
+        return out
+
+    # ------------------------------------------------------------ modo CUBITOS (voxel + textura de studs)
+    def _lienzos(self, b):
+        """Pinta las 6 caras de una caja (sin ruido, sin borde, sin studs) y las devuelve por nombre."""
+        out = {}
+        for fn, (n, u, v) in FACES.items():
+            au, av = int(np.argmax(np.abs(u))), int(np.argmax(np.abs(v)))
+            w = max(2, int(round(b.size[au] * self.px)))
+            h = max(2, int(round(b.size[av] * self.px)))
+            c = FaceCanvas(w, h, b.color, self.rng, 0, 0)
+            fnp = b.paint.get(fn) or b.paint.get("*")
+            if fnp:
+                fnp(c)
+            if "*" in b.paint and fn in b.paint:
+                b.paint["*"](c)
+            fpost = b.face.get(fn) or b.face.get("*")
+            if fpost:
+                fpost(c)
+            out[fn] = c
+        return out
+
+    @staticmethod
+    def _rot(b):
+        R = np.eye(3)
+        if b.rot:
+            ax, deg = b.rot
+            t = math.radians(deg)
+            cs, sn = math.cos(t), math.sin(t)
+            R = {"x": np.array([[1, 0, 0], [0, cs, -sn], [0, sn, cs]]),
+                 "y": np.array([[cs, 0, sn], [0, 1, 0], [-sn, 0, cs]]),
+                 "z": np.array([[cs, -sn, 0], [sn, cs, 0], [0, 0, 1]])}[ax]
+        return R
+
+    def _build_vox(self, path_glb, path_png):
+        vs = float(self.voxel)
+        CEL = 32
+        luz = {"py": 0.05, "ny": -0.12, "px": -0.03, "nx": -0.03, "pz": -0.06, "nz": 0.0}
+        celdas = {}  # (color, cara) -> índice
+        piezas = []
+        for part in self.parts:
+            vox = {}
+            for b in part.boxes:
+                R = self._rot(b)
+                hs = b.size / 2
+                he = np.maximum(hs, vs * 0.5 + 1e-4)  # lo delgado queda de al menos 1 cubito
+                r = min(max(float(b.bevel) * 1.6, float(he.min()) * self.redondeo), float(he.min()) * 0.95)
+                esq = np.abs(R) @ he
+                lo = np.floor((b.center - esq) / vs).astype(int)
+                hi = np.ceil((b.center + esq) / vs).astype(int)
+                lien = self._lienzos(b)
+                bmin, bmax = np.full(3, 1e9), np.full(3, -1e9)
+                for i in range(lo[0], hi[0] + 1):
+                    for j in range(lo[1], hi[1] + 1):
+                        for k in range(lo[2], hi[2] + 1):
+                            p = (np.array([i, j, k], float) + 0.5) * vs
+                            q = R.T @ (p - b.center)
+                            d = np.abs(q) - (he - r)
+                            dist = np.linalg.norm(np.maximum(d, 0)) + min(float(d.max()), 0.0)
+                            if dist <= r + 1e-6:
+                                vox[(i, j, k)] = (b, R, q, he, lien)
+                                bmin = np.minimum(bmin, p - vs / 2)
+                                bmax = np.maximum(bmax, p + vs / 2)
+                b.vbounds = (bmin, bmax)
+            V, N, UV, I, cols = [], [], [], [], []
+            for (i, j, k), (b, R, q, he, lien) in vox.items():
+                for fn, (nn, u, v) in FACES.items():
+                    if (i + nn[0], j + nn[1], k + nn[2]) in vox:
+                        continue
+                    nw = np.array(nn, float)
+                    nl = R.T @ nw
+                    a = int(np.argmax(np.abs(nl)))
+                    fl = {(0, 1): "px", (0, -1): "nx", (1, 1): "py", (1, -1): "ny", (2, 1): "pz", (2, -1): "nz"}[(a, 1 if nl[a] > 0 else -1)]
+                    _, ul, vl = FACES[fl]
+                    ul, vl = np.array(ul, float), np.array(vl, float)
+                    au, av = int(np.argmax(np.abs(ul))), int(np.argmax(np.abs(vl)))
+                    c = lien[fl]
+                    ss = (float(q @ ul) / he[au] + 1) / 2
+                    tt = (float(q @ vl) / he[av] + 1) / 2
+                    # color del cubito: miro 5x5 puntos de su cara; si un detalle (no el color base) cubre
+                    # al menos 1/4, gana el detalle (así ojos, fosas y manchas chiquitas no desaparecen)
+                    du, dv = vs / (2 * he[au]) / 2, vs / (2 * he[av]) / 2
+                    cuenta = {}
+                    for a_ in (-1, -0.5, 0, 0.5, 1):
+                        for b_ in (-1, -0.5, 0, 0.5, 1):
+                            cc = c.get((ss + a_ * du * 0.9) * c.w, (tt + b_ * dv * 0.9) * c.h)
+                            cuenta[cc] = cuenta.get(cc, 0) + 1
+                    col = max(cuenta, key=cuenta.get)
+                    det = [(k_, n_) for k_, n_ in cuenta.items() if k_ != tuple(b.color)]
+                    if det:
+                        kd, nd = max(det, key=lambda x: x[1])
+                        if nd >= 6:
+                            col = kd
+                    col = shade(col, luz[fn])
+                    key = (col, fn)
+                    if key not in celdas:
+                        celdas[key] = len(celdas)
+                    uu, vv = np.array(u, float), np.array(v, float)
+                    cen = (np.array([i, j, k], float) + 0.5) * vs + nw * vs / 2
+                    eu, ev = uu * vs / 2, vv * vs / 2
+                    pts = (cen - eu - ev, cen + eu - ev, cen + eu + ev, cen - eu + ev)
+                    base = len(V)
+                    for pt, st in zip(pts, ((0, 0), (1, 0), (1, 1), (0, 1))):
+                        V.append(pt - part.pivot)
+                        N.append(nw)
+                        UV.append((celdas[key], st))
+                    if np.dot(np.cross(pts[1] - pts[0], pts[2] - pts[0]), nw) > 0:
+                        I += [base, base + 1, base + 2, base, base + 2, base + 3]
+                    else:
+                        I += [base, base + 2, base + 1, base, base + 3, base + 2]
+            piezas.append((part, V, N, UV, I))
+        # atlas: una celdita con un stud por cada (color, cara)
+        n = max(1, math.ceil(math.sqrt(len(celdas))))
+        A = 1
+        while A < n * CEL:
+            A *= 2
+        img = Image.new("RGB", (A, A), (255, 0, 255))
+        for (col, fn), idx in celdas.items():
+            img.paste(celda_stud(col, CEL), ((idx % n) * CEL, (idx // n) * CEL))
+        out = []
+        for part, V, N, UV, I in piezas:
+            uv = []
+            for idx, (s_, t_) in UV:
+                x0, y0 = (idx % n) * CEL, (idx // n) * CEL
+                uv.append(((x0 + 0.5 + s_ * (CEL - 1)) / A, (y0 + 0.5 + t_ * (CEL - 1)) / A))
+            out.append((part, np.array(V, np.float32).reshape(-1, 3), np.array(N, np.float32).reshape(-1, 3),
+                        np.array(uv, np.float32).reshape(-1, 2), np.array(I, np.uint32)))
+        self.atlas = img
+        self.atlas_px = A
+        self._write_glb(path_glb, out, img)
+        if path_png:
+            img.save(path_png)
         return out
 
     def _bevel_box(self, b, fmap, pivot, V, N, UV, I, A):
@@ -245,6 +458,7 @@ class Model:
                 N.append(R @ n)
                 UV.append(uvof(fn, s, t))
             I += wind(pts, n, base)
+        self._studs3d(b, fmap, hs, R, tr, V, N, UV, I, uvof)
         if bv <= 0:
             return
         # tiras de bisel: entre caras vecinas, unir los vértices más cercanos
@@ -305,6 +519,43 @@ class Model:
                         I += [base, base + 1, base + 2]
                     else:
                         I += [base, base + 2, base + 1]
+
+    def _studs3d(self, b, fmap, hs, R, tr, V, N, UV, I, uvof):
+        """Cada stud: un bloquecito con la tapa un poco más chica (parece biselado). 5 caras = 10 triángulos."""
+        h = self.stud_alto
+        for fn, (n, u, v) in FACES.items():
+            if fn not in fmap or not getattr(fmap[fn][0], "studs", None):
+                continue
+            n, u, v = np.array(n, float), np.array(u, float), np.array(v, float)
+            au, av, an = int(np.argmax(np.abs(u))), int(np.argmax(np.abs(v))), int(np.argmax(np.abs(n)))
+            cen = n * hs[an]
+            for (s0, t0, ws, wt) in fmap[fn][0].studs:
+                p0 = cen + u * hs[au] * (2 * s0 - 1) + v * hs[av] * (2 * t0 - 1)
+                a, bb = u * hs[au] * ws, v * hs[av] * wt  # medio ancho en u y v
+                k = 0.78  # tapa más chica
+                base = [p0 - a - bb, p0 + a - bb, p0 + a + bb, p0 - a + bb]
+                top = [p0 + n * h + (q - p0) * k for q in base]
+                uvc = uvof(fn, s0, t0)
+                quads = [(top, n)]
+                for i in range(4):
+                    j = (i + 1) % 4
+                    side = [base[i], base[j], top[j], top[i]]
+                    mid = (base[i] + base[j]) / 2 - p0
+                    sn = mid / (np.linalg.norm(mid) + 1e-9)
+                    sn = sn + n * 0.35
+                    quads.append((side, sn / np.linalg.norm(sn)))
+                for pts, nrm in quads:
+                    i0 = len(V)
+                    for p in pts:
+                        V.append(tr(p))
+                        N.append(R @ nrm)
+                        UV.append(uvc)
+                    q = [tr(p) for p in pts]
+                    cr = np.cross(q[1] - q[0], q[2] - q[0])
+                    if np.dot(cr, R @ nrm) > 0:
+                        I += [i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3]
+                    else:
+                        I += [i0, i0 + 2, i0 + 1, i0, i0 + 3, i0 + 2]
 
     # ------------------------------------------------------------ glb
     def _write_glb(self, path, meshes, img):
@@ -370,7 +621,7 @@ class Model:
             if ch:
                 nodes[i]["children"] = ch
         gltf = {
-            "asset": {"version": "2.0", "generator": "voxlib cazadores-de-orbes"},
+            "asset": {"version": "2.0", "generator": "voxlib bubble-panic"},
             "scene": 0, "scenes": [{"name": self.name, "nodes": roots}],
             "nodes": nodes, "meshes": mesh_list, "accessors": accs, "bufferViews": views,
             "buffers": [{"byteLength": 0}],
