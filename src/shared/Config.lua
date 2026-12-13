@@ -3,7 +3,7 @@
 
 local Config = {}
 
-Config.Version = "0.3.0"
+Config.Version = "0.4.0"
 
 -- Nombre del DataStore. En Studio se usa SIEMPRE la copia de prueba. (Guardado: Etapa 2)
 Config.DataStore = {
@@ -13,7 +13,7 @@ Config.DataStore = {
 
 -- Guardado (Etapa 2)
 Config.Datos = {
-	Version = 1, -- súbela al cambiar la forma de los datos y agrega una migración en Datos.lua
+	Version = 2, -- súbela al cambiar la forma de los datos y agrega una migración en Datos.lua
 	Reintentos = 5,
 	AutoguardadoSegundos = 60,
 	BloqueoSegundos = 180, -- un bloqueo de sesión sin renovar por más tiempo se considera viejo
@@ -51,27 +51,33 @@ Config.Soplido = {
 	-- Distancia = DistanciaMaxima(Pulmones) * promedio de las dos barras
 }
 
--- Pulmones: la "fuerza". DistanciaMaxima = Base + PorRaiz * raíz(Pulmones)
+-- Pulmones: la "fuerza". El alcance sale de esta tabla { Pulmones, studs } (interpolada en escala log).
+-- Cada punto deja justo al inicio de una zona (ver Config.Zonas): Bosque 50, Desierto 400, Nieve 3K...
 Config.Pulmones = {
 	Iniciales = 1,
-	DistanciaBase = 40,
-	DistanciaPorRaiz = 12,
+	Alcance = {
+		{ 0, 50 }, { 50, 78 }, { 400, 138 }, { 3000, 198 }, { 25000, 258 }, { 250000, 318 }, { 5000000, 372 },
+	},
+	PerfectoDesde = 0.9, -- promedio de las barras para "¡PERFECTO!"
+	PerfectoSuerte = 1.5, -- suerte extra de un soplido perfecto
 }
 
--- Mapa del prototipo (bloques grises). Eje +Z = hacia el Sendero de Zonas.
+-- Mapa estilo bloques. Eje +Z = hacia el Sendero de Zonas.
 Config.Mapa = {
 	Corrales = 6,
-	Separacion = 48, -- distancia en X entre corrales
-	CorralAncho = 40,
-	CorralFondo = 28,
-	CorralZ = -32, -- centro del corral
+	Separacion = 64, -- distancia en X entre corrales
+	CorralAncho = 56,
+	CorralFondo = 46,
+	CorralZ = -43, -- centro del corral
 	PlataformaZ = -10, -- plataforma de soplado delante del corral
-	CampoX = 150, -- el campo va de -CampoX a +CampoX
-	CampoZFin = 185,
-	ParedAlto = 8,
+	CampoX = 200, -- el campo va de -CampoX a +CampoX
+	CampoZFin = 365,
+	ParedAlto = 18,
+	Losa = 16, -- tamaño de los cuadros del pasto (dos tonos)
 	AnimalesPorZona = 10, -- si la zona no dice Cantidad
 	RespawnSegundos = 3,
 	VelocidadPaseo = 4,
+	Navidad = true, -- adornos de temporada (luces, pinos, duende). false = sin adornos
 }
 
 Config.Rarezas = {
@@ -136,48 +142,160 @@ Config.Animales = {
 	Fennec = { Nombre = "Fennec", Rareza = "Raro", Color = Color3.fromRGB(240, 210, 160), Cabeza = Color3.fromRGB(250, 225, 180) },
 	Camello = { Nombre = "Camello", Rareza = "Epico", Color = Color3.fromRGB(200, 160, 100), Cabeza = Color3.fromRGB(215, 175, 115) },
 	GatoEsfinge = { Nombre = "Gato Esfinge", Rareza = "Legendario", Color = Color3.fromRGB(230, 190, 90), Cabeza = Color3.fromRGB(60, 90, 180) },
+
+	Pinguino = { Nombre = "Pingüino", Rareza = "Comun", Color = Color3.fromRGB(40, 45, 60), Cabeza = Color3.fromRGB(40, 45, 60) },
+	Foca = { Nombre = "Foca", Rareza = "PocoComun", Color = Color3.fromRGB(170, 180, 195), Cabeza = Color3.fromRGB(190, 200, 215) },
+	ZorroArtico = { Nombre = "Zorro Ártico", Rareza = "Raro", Color = Color3.fromRGB(245, 248, 255), Cabeza = Color3.fromRGB(235, 240, 250) },
+	Reno = { Nombre = "Reno", Rareza = "Epico", Color = Color3.fromRGB(150, 100, 65), Cabeza = Color3.fromRGB(170, 120, 80) },
+	OsoPolar = { Nombre = "Oso Polar", Rareza = "Legendario", Color = Color3.fromRGB(250, 250, 255), Cabeza = Color3.fromRGB(240, 240, 250) },
+
+	PezGlobo = { Nombre = "Pez Globo", Rareza = "Comun", Color = Color3.fromRGB(255, 200, 80), Cabeza = Color3.fromRGB(255, 210, 100) },
+	Medusa = { Nombre = "Medusa", Rareza = "PocoComun", Color = Color3.fromRGB(255, 150, 220), Cabeza = Color3.fromRGB(255, 180, 230) },
+	Tortuga = { Nombre = "Tortuga", Rareza = "Raro", Color = Color3.fromRGB(90, 170, 90), Cabeza = Color3.fromRGB(140, 200, 120) },
+	Pulpo = { Nombre = "Pulpo", Rareza = "Epico", Color = Color3.fromRGB(240, 110, 120), Cabeza = Color3.fromRGB(250, 130, 140) },
+	Ballenita = { Nombre = "Ballenita", Rareza = "Legendario", Color = Color3.fromRGB(80, 130, 220), Cabeza = Color3.fromRGB(110, 160, 235) },
+
+	AjoloteLava = { Nombre = "Ajolote de Lava", Rareza = "Comun", Color = Color3.fromRGB(255, 120, 90), Cabeza = Color3.fromRGB(255, 150, 110) },
+	CabraBrasa = { Nombre = "Cabra Brasa", Rareza = "PocoComun", Color = Color3.fromRGB(80, 70, 75), Cabeza = Color3.fromRGB(255, 140, 50) },
+	TortugaMagma = { Nombre = "Tortuga Magma", Rareza = "Raro", Color = Color3.fromRGB(60, 50, 55), Cabeza = Color3.fromRGB(255, 100, 40) },
+	Fenix = { Nombre = "Fénix", Rareza = "Epico", Color = Color3.fromRGB(255, 90, 40), Cabeza = Color3.fromRGB(255, 200, 60) },
+	DragonBrasa = { Nombre = "Dragón Brasa", Rareza = "Mitico", Color = Color3.fromRGB(200, 40, 50), Cabeza = Color3.fromRGB(255, 160, 40) },
 }
 
 -- Zonas: van una detrás de otra en el Sendero. ZDesde/ZHasta = franja del campo.
 -- Base = $/s base de los animales de esa zona. Suerte = multiplica tamaños y mutaciones.
+-- Tonos = los dos colores del pasto a cuadros; Muro = tierra + borde; Deco = adornos de la zona.
 Config.Zonas = {
 	{
-		Id = "Pradera", Nombre = "Pradera Pompa", ZDesde = 5, ZHasta = 65, Suerte = 1, Base = 1, Cantidad = 24, -- más animales: es la zona al alcance al empezar
-		Color = Color3.fromRGB(110, 200, 90),
+		Id = "Pradera", Nombre = "Pradera Pompa", Icono = "🌼", ZDesde = 5, ZHasta = 65, Suerte = 1, Base = 1, Cantidad = 24,
+		Color = Color3.fromRGB(110, 200, 90), Tonos = { Color3.fromRGB(84, 214, 64), Color3.fromRGB(110, 232, 84) },
+		Muro = { Color3.fromRGB(150, 100, 60), Color3.fromRGB(125, 82, 50), Color3.fromRGB(84, 214, 64) }, Deco = "flores",
 		Animales = {
 			{ "Pollito", 32 }, { "Conejito", 26 }, { "Patito", 14 }, { "Cerdito", 12 }, { "Ovejita", 6 },
 			{ "Vaquita", 5 }, { "Erizo", 2.5 }, { "Ciervo", 2 }, { "CaballoBrillo", 0.4 }, { "Dragoncito", 0.1 },
 		},
 	},
 	{
-		Id = "Bosque", Nombre = "Bosque Burbuja", ZDesde = 65, ZHasta = 125, Suerte = 1.5, Base = 6,
-		Color = Color3.fromRGB(50, 130, 70),
+		Id = "Bosque", Nombre = "Bosque Burbuja", Icono = "🌲", ZDesde = 65, ZHasta = 125, Suerte = 1.5, Base = 6,
+		Color = Color3.fromRGB(50, 130, 70), Tonos = { Color3.fromRGB(46, 160, 70), Color3.fromRGB(62, 182, 86) },
+		Muro = { Color3.fromRGB(120, 85, 55), Color3.fromRGB(100, 70, 45), Color3.fromRGB(46, 160, 70) }, Deco = "arboles",
 		Animales = { { "Ardilla", 60 }, { "Zorro", 28 }, { "Buho", 9 }, { "Oso", 2.5 }, { "Lobo", 0.5 } },
 	},
 	{
-		Id = "Desierto", Nombre = "Desierto Jabón", ZDesde = 125, ZHasta = 185, Suerte = 2, Base = 40,
-		Color = Color3.fromRGB(225, 195, 120),
+		Id = "Desierto", Nombre = "Desierto Jabón", Icono = "🌵", ZDesde = 125, ZHasta = 185, Suerte = 2, Base = 40,
+		Color = Color3.fromRGB(225, 195, 120), Tonos = { Color3.fromRGB(240, 205, 120), Color3.fromRGB(250, 220, 145) },
+		Muro = { Color3.fromRGB(215, 160, 90), Color3.fromRGB(195, 140, 75), Color3.fromRGB(250, 220, 145) }, Deco = "cactus",
 		Animales = { { "Lagartija", 60 }, { "Suricata", 28 }, { "Fennec", 9 }, { "Camello", 2.5 }, { "GatoEsfinge", 0.5 } },
+	},
+	{
+		Id = "Nieve", Nombre = "Nieve Espuma", Icono = "❄", ZDesde = 185, ZHasta = 245, Suerte = 3, Base = 300,
+		Color = Color3.fromRGB(225, 240, 255), Tonos = { Color3.fromRGB(225, 240, 255), Color3.fromRGB(200, 225, 250) },
+		Muro = { Color3.fromRGB(150, 185, 225), Color3.fromRGB(130, 165, 210), Color3.fromRGB(250, 252, 255) }, Deco = "pinos",
+		Animales = { { "Pinguino", 55 }, { "Foca", 28 }, { "ZorroArtico", 11 }, { "Reno", 5 }, { "OsoPolar", 1 } },
+	},
+	{
+		Id = "Arrecife", Nombre = "Arrecife Burbuja", Icono = "🐚", ZDesde = 245, ZHasta = 305, Suerte = 5, Base = 2500,
+		Color = Color3.fromRGB(80, 200, 230), Tonos = { Color3.fromRGB(245, 225, 170), Color3.fromRGB(235, 210, 150) },
+		Muro = { Color3.fromRGB(70, 160, 210), Color3.fromRGB(55, 135, 190), Color3.fromRGB(90, 220, 235) }, Deco = "agua",
+		Animales = { { "PezGlobo", 55 }, { "Medusa", 28 }, { "Tortuga", 11 }, { "Pulpo", 5 }, { "Ballenita", 1 } },
+	},
+	{
+		Id = "Volcan", Nombre = "Volcán Hervor", Icono = "🔥", ZDesde = 305, ZHasta = 365, Suerte = 8, Base = 25000,
+		Color = Color3.fromRGB(90, 60, 70), Tonos = { Color3.fromRGB(95, 70, 80), Color3.fromRGB(110, 82, 92) },
+		Muro = { Color3.fromRGB(60, 40, 70), Color3.fromRGB(45, 30, 55), Color3.fromRGB(255, 120, 40) }, Deco = "lava",
+		Animales = { { "AjoloteLava", 55 }, { "CabraBrasa", 28 }, { "TortugaMagma", 11 }, { "Fenix", 5 }, { "DragonBrasa", 1 } },
 	},
 }
 
--- Jabones: el equipado multiplica la Suerte (tamaños y mutaciones). Etapa 1: 3 jabones.
+-- Jabones (la "comida" de la tienda): el equipado multiplica la Suerte (tamaños y mutaciones).
+-- Nivel = nivel de soplador que pide (se sube en la Recámara de Globo). Rareza = color de la carta.
 Config.Jabones = {
-	{ Id = "Comun", Nombre = "Jabón Común", Precio = 0, Suerte = 1 },
-	{ Id = "Lavanda", Nombre = "Jabón de Lavanda", Precio = 100, Suerte = 2 },
-	{ Id = "Menta", Nombre = "Jabón de Menta", Precio = 1500, Suerte = 4 },
+	{ Id = "Comun", Nombre = "Jabón Común", Precio = 0, Suerte = 1, Nivel = 1, Rareza = "Comun", Color = Color3.fromRGB(235, 235, 240) },
+	{ Id = "Lavanda", Nombre = "Jabón de Lavanda", Precio = 100, Suerte = 2, Nivel = 2, Rareza = "PocoComun", Color = Color3.fromRGB(185, 150, 255) },
+	{ Id = "Menta", Nombre = "Jabón de Menta", Precio = 1500, Suerte = 4, Nivel = 3, Rareza = "PocoComun", Color = Color3.fromRGB(120, 240, 190) },
+	{ Id = "Miel", Nombre = "Jabón de Miel", Precio = 20000, Suerte = 7, Nivel = 5, Rareza = "Raro", Color = Color3.fromRGB(255, 190, 60) },
+	{ Id = "Perla", Nombre = "Jabón de Perla", Precio = 250000, Suerte = 12, Nivel = 7, Rareza = "Raro", Color = Color3.fromRGB(245, 240, 250) },
+	{ Id = "Rubi", Nombre = "Jabón Rubí", Precio = 3000000, Suerte = 20, Nivel = 9, Rareza = "Epico", Color = Color3.fromRGB(240, 60, 90) },
+	{ Id = "Esmeralda", Nombre = "Jabón Esmeralda", Precio = 40000000, Suerte = 35, Nivel = 11, Rareza = "Epico", Color = Color3.fromRGB(50, 210, 110) },
+	{ Id = "Arcoiris", Nombre = "Jabón Arcoíris", Precio = 600000000, Suerte = 60, Nivel = 13, Rareza = "Legendario", Color = Color3.fromRGB(255, 120, 210) },
+	{ Id = "Estelar", Nombre = "Jabón Estelar", Precio = 10000000000, Suerte = 100, Nivel = 15, Rareza = "Mitico", Color = Color3.fromRGB(120, 150, 255) },
+	{ Id = "Cosmico", Nombre = "Jabón Cósmico", Precio = 200000000000, Suerte = 180, Nivel = 18, Rareza = "Secreto", Color = Color3.fromRGB(110, 60, 200) },
 }
 
 Config.Corral = {
 	EspaciosIniciales = 8,
-	Columnas = 4,
+	EspaciosMax = 24, -- espacios que existen en el mapa
+	AmpliarDe = 2, -- cada mejora da 2 espacios
+	PrecioAmpliar = 2000, -- 8 -> 10 cuesta esto
+	FactorAmpliar = 4, -- cada mejora cuesta x4 la anterior
+	Columnas = 6,
 	SegundosPorCobro = 1, -- cada cuánto se suman las monedas pendientes
 }
 
+Config.Mochila = { Max = 60 }
+Config.Venta = { SegundosDeIngreso = 120 } -- vender un animal da su $/s x esto
+
+-- Ganancias mientras no estás (con lo que tenías en el corral).
+Config.Offline = { MinimoSegundos = 60, MaximoHoras = 8, Factor = 1 }
+
+-- Recámara de Globo: dentro farmeas Pulmones por segundo (tocar la pantalla = x2).
+-- Los Pulmones ganados ahí también llenan la barra de NIVEL; cada nivel da Pulmones extra y
+-- desbloquea jabones. Mejorar la recámara se paga con monedas (tabla del plan, sección 1.7).
+Config.Recamara = {
+	Niveles = {
+		{ Nombre = "Madera", PorSegundo = 1, Precio = 0, Color = Color3.fromRGB(170, 120, 70) },
+		{ Nombre = "Piedra", PorSegundo = 3, Precio = 500, Color = Color3.fromRGB(150, 150, 160) },
+		{ Nombre = "Metal", PorSegundo = 10, Precio = 8000, Color = Color3.fromRGB(120, 140, 170) },
+		{ Nombre = "Cristal", PorSegundo = 40, Precio = 150000, Color = Color3.fromRGB(140, 220, 255) },
+		{ Nombre = "Oro", PorSegundo = 200, Precio = 4000000, Color = Color3.fromRGB(255, 205, 60) },
+		{ Nombre = "Estrellas", PorSegundo = 1000, Precio = 150000000, Color = Color3.fromRGB(150, 90, 255) },
+	},
+	MultiToque = 2, -- tocar la pantalla dentro de la recámara
+	ToqueDuraSegundos = 0.6, -- cuánto dura el x2 después de cada toque
+	ToquesMaxPorSegundo = 12,
+	XPBase = 30, -- XP del nivel 1 -> 2
+	XPFactor = 1.35, -- cada nivel pide x esto
+	BonoNivel = 5, -- Pulmones extra al subir: BonoNivel x nivel
+	Radio = 7, -- hay que estar así de cerca del centro para farmear
+}
+
+-- Índice: atrapar cada animal de una zona -> RECLAMAR = suerte permanente.
+Config.Indice = { SuertePorZona = 0.1 }
+
+-- Eventos del servidor (plan 1.11) y reparto de regalos de temporada.
+Config.Eventos = {
+	Viento = { CadaMinutos = 30, DuraMinutos = 5, Alcance = 1.3 }, -- burbujas +30% más lejos
+	Arcoiris = { CadaMinutos = 60, DuraMinutos = 10, Suerte = 2 }, -- x2 suerte en el servidor
+	Estrella = { CadaMinutos = 15 }, -- aparece un animal raro brillante
+	Regalos = { CadaMinutos = 30, TicketPorAtrapado = 1, DineroPorTicket = 60 }, -- segundos de tu $/s por ticket
+}
+
 Config.Pomperos = {} -- Etapa 7: 6 pomperos (las barras bajan más lento)
-Config.Recamara = {} -- Etapa 6: Recámara de Globo (Pulmones por segundo, mejoras con monedas)
 Config.Pases = {} -- Etapa 10: IDs de GamePass
-Config.Productos = {} -- Etapa 10: IDs de Developer Products
+-- Developer Products (Robux). 0 = todavía no creado: el botón no aparece.
+Config.Productos = {
+	OfflineX2 = 0, -- "2X" en la ventana de bienvenida
+}
 Config.Skins = {} -- Etapa 10
+
+-- Sonidos: sube los archivos de arte/audio con el Asset Manager y pega aquí los IDs
+-- ("rbxassetid://123..."). Vacío = no suena (el juego funciona igual).
+Config.Sonidos = {
+	Musica = "", -- musica_pompas.ogg (144 BPM, en bucle)
+	MusicaVolumen = 0.35,
+	MusicaVolumenVuelo = 0.6,
+	Pop = "", -- pop.ogg
+	Soplar = "", -- soplar.ogg
+	Moneda = "", -- moneda.ogg
+	Nivel = "", -- nivel.ogg
+	Perfecto = "", -- perfecto.ogg
+	Letra = "", -- letra.ogg
+	Nuevo = "", -- nuevo.ogg
+	Compra = "", -- compra.ogg
+	Venta = "", -- venta.ogg
+	Boton = "", -- boton.ogg
+	Error = "", -- error.ogg
+	Susto = "", -- susto.ogg
+}
 
 return Config

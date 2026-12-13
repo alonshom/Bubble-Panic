@@ -2,7 +2,7 @@
 
 Marca con [x] lo terminado. El Claude que termine algo lo actualiza aquí y hace commit.
 
-Etapa actual: **3 (arte estilo STUD)**
+Etapa actual: **3 (arte estilo STUD)** + v0.4.0 (sistemas del video de referencia, adelantados de las etapas 4–11)
 
 ## Etapa 0 — Preparación
 - [x] Repositorio en GitHub (alonshom/Bubble-Panic)
@@ -52,7 +52,23 @@ Etapa actual: **3 (arte estilo STUD)**
 - [ ] 13 Lanzamiento y marketing
 - [ ] 14 Después del lanzamiento
 
+## v0.4.0 — sistemas sumados desde el video de referencia (adaptados a Bubble Panic)
+- [x] Mapa de bloques: pasto a cuadros de dos tonos, muros de tierra a cuadros con borde de pasto, 6 zonas (+Nieve, Arrecife, Volcán) con adornos, arcos con nombre y suerte, línea blanca central
+- [x] Corrales grandes con cerca de madera y luces navideñas, 24 espacios (8 al inicio), cartel "🐾 8 > 10 — $2K", montón de billetes que se recoge tocándolo, plataforma naranja/amarilla
+- [x] Recámara de Globo (Etapa 6 adelantada): Pulmones/s, tocar = x2, barra de NIVEL, ¡SUBIR DE NIVEL! (+Pulmones), PARAR, 6 mejoras con monedas, aura en el avatar
+- [x] 10 jabones con nivel requerido, tienda de cartas deslizables (rareza = color, naranja si alcanza, rojo si no), aviso "¡Nuevo jabón desbloqueado!"
+- [x] Vuelo: la cámara sigue tu burbuja; cartel con la zona y la suerte que sube; ¡PERFECTO! (barras ≥ 90%) = suerte x1,5
+- [x] Tarjeta: nombre que se revela letra por letra, etiqueta ¡NUEVO!, suerte del soplido
+- [x] Mis animales: corral + mochila, GUARDAR / COLOCAR / VENDER (con SÍ/NO), EQUIPAR LO MEJOR, ampliar
+- [x] Índice por zona con siluetas; zona completa = RECLAMAR +10% suerte para siempre
+- [x] Ganancias offline ("¡Bienvenido de nuevo!", máx. 8 h) + botón 2X con Robux (aparece cuando pongas el ID en Config.Productos.OfflineX2)
+- [x] Eventos: Viento a favor, Hora Arcoíris, Animal Estrella, Reparto de regalos con tickets (gratis, nadie pierde), duende Pompón, tablero
+- [x] Música 144 BPM y 12 efectos (tools/audio, archivos en arte/audio). Falta subirlos y pegar los IDs en Config.Sonidos
+- [x] Datos versión 2 (migración automática), ProcessReceipt idempotente (Compras.lua)
+- [ ] Probar todo en Studio (2 jugadores) y en celular
+
 ## Registro (lo más nuevo arriba)
+- v0.4.0: se sumaron los sistemas del video de referencia, adaptados a nuestro juego (ver la sección v0.4.0). Falta probar en Studio y subir los sonidos.
 - v0.3.0 (parte 1): animales con rig y animaciones en el juego. Sin importar los .glb se ven hechos de bloques (respaldo). La Pradera vuelve a 10 animales (los del plan, con arte). Falta probar en Studio.
 - v0.2.1: cámara mira al campo al aparecer, 24 animales en la Pradera (antes 10), el aviso va debajo de la tarjeta "1 en X". Falta comprobar en Studio (rápido) y la carrera de 2 s desde el Desierto (necesita la ayuda de prueba).
 - Etapa 2 probada en Studio: PruebaDatos 15 PASS / 0 FAIL; dinero, pendiente, pulmones, corral y mochila se conservan; el animal en brazos pasa a la mochila. Capturas en v2.

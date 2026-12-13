@@ -21,6 +21,7 @@ type Salvaje = {
 	Destino: Vector3,
 	Reservado: boolean,
 	Pausa: number?,
+	Estrella: boolean?,
 }
 
 local Animales = {}
@@ -174,10 +175,31 @@ function Animales.ProbEspecie(zona: number, especieId: string): number
 	return total > 0 and w / total or 0
 end
 
-local function aparecer(zona: number)
-	local especie = elegirEspecie(zona)
-	local modelo = Animales.Modelo(especie, 1, nil)
+local function aparecer(zona: number, forzada: string?, estrella: boolean?)
+	local especie = forzada or elegirEspecie(zona)
+	local modelo = Animales.Modelo(especie, estrella and 1.4 or 1, estrella and Color3.fromRGB(255, 225, 80) or nil)
 	etiqueta(modelo, especie)
+	if estrella then
+		local cuerpo = modelo.PrimaryPart :: BasePart
+		local brillo = Instance.new("Sparkles")
+		brillo.SparkleColor = Color3.fromRGB(255, 230, 90)
+		brillo.Parent = cuerpo
+		local h = Instance.new("Highlight")
+		h.FillColor = Color3.fromRGB(255, 220, 80)
+		h.FillTransparency = 0.6
+		h.OutlineColor = Color3.fromRGB(255, 255, 255)
+		h.Parent = modelo
+		local et = modelo.PrimaryPart:FindFirstChild("Etiqueta") :: BillboardGui?
+		if et then
+			et.MaxDistance = 400
+			et.AlwaysOnTop = true
+			local tl = et:FindFirstChildOfClass("TextLabel")
+			if tl then
+				tl.Text = "⭐ " .. tl.Text .. " ⭐"
+			end
+		end
+		modelo:SetAttribute("Estrella", true)
+	end
 	local pos = puntoEnZona(zona)
 	modelo:PivotTo(CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0))
 	modelo:SetAttribute("Anim", "caminar")
@@ -188,7 +210,21 @@ local function aparecer(zona: number)
 		Zona = zona,
 		Destino = puntoEnZona(zona),
 		Reservado = false,
+		Estrella = estrella,
 	})
+end
+
+-- Animal Estrella: uno de los dos más raros de una zona al azar, grande y dorado (suerte x3).
+-- Devuelve el nombre del animal y de la zona.
+function Animales.AparecerEstrella(): (string?, string?)
+	local zona = rng:NextInteger(1, #Config.Zonas)
+	local lista = table.clone(Config.Zonas[zona].Animales)
+	table.sort(lista, function(a, b)
+		return a[2] < b[2]
+	end)
+	local especie = lista[rng:NextInteger(1, math.min(2, #lista))][1]
+	aparecer(zona, especie, true)
+	return Config.Animales[especie].Nombre, Config.Zonas[zona].Nombre
 end
 
 local function quitar(s: Salvaje)
@@ -199,7 +235,9 @@ local function quitar(s: Salvaje)
 	if s.Modelo then
 		s.Modelo:Destroy()
 	end
-	task.delay(M.RespawnSegundos, aparecer, s.Zona)
+	if not s.Estrella then
+		task.delay(M.RespawnSegundos, aparecer, s.Zona)
+	end
 end
 
 -- Mueve un modelo hacia un punto a cierta velocidad. Devuelve true si llegó.

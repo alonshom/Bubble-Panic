@@ -10,6 +10,13 @@ local NOMBRES = {
 	"Recoger", -- cliente -> servidor
 	"Colocar", -- cliente -> servidor: (numeroDeEspacio)
 	"Tienda", -- cliente -> servidor: ("Comprar", id) / ("Equipar", id)
+	"Inventario", -- servidor -> cliente: { Corral = {...}, Mochila = {...}, Indice = {...}, Premios = {...} }
+	"Animales", -- cliente -> servidor: ("Vender", id) / ("Guardar", id) / ("Colocar", id) / ("Mejor") / ("Ampliar") / ("Pedir")
+	"Recamara", -- cliente -> servidor: ("Salir") / ("Toque", n) / ("Mejorar"); servidor -> cliente: ("Nivel", nivel, bono)
+	"Offline", -- servidor -> cliente: (cantidad, segundos); cliente -> servidor: ("Reclamar") / ("X2")
+	"Indice", -- cliente -> servidor: ("Reclamar", zonaId)
+	"Ajustes", -- cliente -> servidor: (clave, valor)
+	"Sonido", -- servidor -> cliente: (nombre)
 }
 
 local carpeta = ReplicatedStorage:FindFirstChild("Remotes")
@@ -30,9 +37,13 @@ for _, nombre in ipairs(NOMBRES) do
 	Remotos[nombre] = r
 end
 
--- Mensaje corto en pantalla para un jugador.
-function Remotos.Avisar(jugador: Player, texto: string)
-	Remotos.Notificar:FireClient(jugador, texto)
+-- Mensaje corto en pantalla para un jugador. color: "verde" | "azul" | "rojo" | "oro" (opcional)
+function Remotos.Avisar(jugador: Player, texto: string, color: string?)
+	Remotos.Notificar:FireClient(jugador, texto, color)
+end
+
+function Remotos.Sonar(jugador: Player, nombre: string)
+	Remotos.Sonido:FireClient(jugador, nombre)
 end
 
 return Remotos

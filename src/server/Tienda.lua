@@ -1,4 +1,4 @@
--- Tienda de jabones (Etapa 1: 3 jabones). Todo se valida en el servidor.
+-- Tienda de jabones (10 jabones, cada uno pide un nivel de soplador). Todo se valida en el servidor.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -19,15 +19,22 @@ local function comprar(jugador: Player, id: any)
 		Estado.Publicar(jugador)
 		return
 	end
+	if d.Nivel < jabon.Nivel then
+		Remotos.Sonar(jugador, "Error")
+		Remotos.Avisar(jugador, "Necesitas nivel " .. jabon.Nivel .. " (sube de nivel en tu Recámara de Globo)", "rojo")
+		return
+	end
 	if d.Dinero < jabon.Precio then
-		Remotos.Avisar(jugador, "Te faltan " .. Formulas.Dinero(jabon.Precio - d.Dinero))
+		Remotos.Sonar(jugador, "Error")
+		Remotos.Avisar(jugador, "Te faltan " .. Formulas.Dinero(jabon.Precio - d.Dinero), "rojo")
 		return
 	end
 	d.Dinero -= jabon.Precio
 	d.Jabones[jabon.Id] = true
 	d.Jabon = jabon.Id
 	Estado.Publicar(jugador)
-	Remotos.Avisar(jugador, "¡Compraste " .. jabon.Nombre .. "!")
+	Remotos.Sonar(jugador, "Compra")
+	Remotos.Avisar(jugador, "¡Compraste " .. jabon.Nombre .. "!", "verde")
 end
 
 local function equipar(jugador: Player, id: any)

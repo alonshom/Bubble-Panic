@@ -10,6 +10,7 @@ local Mapa = require(script.Parent.Mapa)
 local Estado = require(script.Parent.Estado)
 local Animales = require(script.Parent.Animales)
 local Corral = require(script.Parent.Corral)
+local Eventos = require(script.Parent.Eventos)
 
 local S = Config.Soplido
 local rng = Random.new()
@@ -57,13 +58,18 @@ local function liberarHumanoide(s: Sesion)
 	end
 end
 
-local function revelar(jugador: Player, especie: string, zona: number)
+-- Suerte de un soplido sin contar la zona: jabón x Índice x eventos x perfecto.
+local function suerteExtra(d, perfecto: boolean): number
+	local jabon = Formulas.Jabon(d.Jabon)
+	return (jabon and jabon.Suerte or 1) * Estado.SuerteIndice(d) * Eventos.Suerte() * (perfecto and Config.Pulmones.PerfectoSuerte or 1)
+end
+
+local function revelar(jugador: Player, especie: string, zona: number, extra: number)
 	local d = Estado.Obtener(jugador)
 	if not d then
 		return
 	end
-	local jabon = Formulas.Jabon(d.Jabon)
-	local suerte = Config.Zonas[zona].Suerte * (jabon and jabon.Suerte or 1)
+	local suerte = Config.Zonas[zona].Suerte * extra
 	local pt, tt = Formulas.Pesos(Config.Tamanos, suerte)
 	local tam, pTam = Formulas.Elegir(Config.Tamanos, pt, tt, rng)
 	local pm, tm = Formulas.Pesos(Config.Mutaciones, suerte)
@@ -84,7 +90,10 @@ local function revelar(jugador: Player, especie: string, zona: number)
 		Ingreso = Formulas.Ingreso(especie, zona, tam.Id, mut.Id),
 		UnoEn = Formulas.UnoEn(prob),
 	}
-	Remotos.Revelar:FireClient(jugador, datos)
+	local aviso = table.clone(datos)
+	aviso.Nuevo = Corral.EsNuevo(jugador, especie)
+	aviso.Suerte = suerte
+	Remotos.Revelar:FireClient(jugador, aviso)
 	Corral.Dar(jugador, datos)
 end
 
@@ -114,7 +123,9 @@ local function terminar(jugador: Player, s: Sesion)
 		return
 	end
 
-	local distancia = Formulas.DistanciaMaxima(d.Pulmones) * promedio
+	local perfecto = promedio >= Config.Pulmones.PerfectoDesde
+	local extra = suerteExtra(d, perfecto)
+	local distancia = Formulas.DistanciaMaxima(d.Pulmones) * promedio * Eventos.Alcance()
 	local plataforma = Mapa.Plataforma(indice).Position
 	local destino = Mapa.LimitarAlCampo(Vector3.new(plataforma.X, 1, plataforma.Z) + s.Dir * distancia)
 	local personaje = jugador.Character
@@ -122,7 +133,7 @@ local function terminar(jugador: Player, s: Sesion)
 	local origen = (raiz and raiz.Position or plataforma) + Vector3.new(0, 1.5, 0) + s.Dir * 2
 	local vuelo = math.max(S.VueloSegundosMin, (destino - origen).Magnitude * S.VueloSegundosPorStud)
 
-	Remotos.SoplidoCliente:FireClient(jugador, "Fin", promedio, distancia)
+	Remotos.SoplidoCliente:FireClient(jugador, "Fin", promedio, distancia, perfecto, extra)
 	Remotos.Efectos:FireAllClients("Vuelo", origen, destino, vuelo, jugador.UserId)
 
 	ocupado[jugador] = true
@@ -136,9 +147,12 @@ local function terminar(jugador: Player, s: Sesion)
 		return
 	end
 	local especie, zona = salvaje.Especie, salvaje.Zona
+	if salvaje.Estrella then
+		extra *= 3
+	end
 	local llego = Animales.Asustar(salvaje, jugador)
 	if llego and jugador.Parent then
-		revelar(jugador, especie, zona)
+		revelar(jugador, especie, zona, extra)
 	end
 	ocupado[jugador] = nil
 end
@@ -152,6 +166,9 @@ local function empezar(jugador: Player, dirCruda: any)
 	end
 	if Corral.EstaCargando(jugador) then
 		return rechazar("Primero lleva tu animal al corral")
+	end
+	if jugador:GetAttribute("EnRecamara") then
+		return rechazar("Sal de la Recámara de Globo para soplar")
 	end
 	if os.clock() - (ultimoFin[jugador] or 0) < S.EsperaEntreSoplidos then
 		return rechazar("")

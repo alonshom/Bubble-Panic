@@ -2,6 +2,7 @@
 -- la MISMA tabla que se guarda: cambiar d.Dinero aquí es lo que luego se guarda.
 -- Publica lo que el cliente necesita como atributos del Player (solo lectura para el cliente).
 local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -27,6 +28,12 @@ function Estado.Crear(jugador: Player, d)
 		table.insert(d.Mochila, d.EnBrazos)
 		d.EnBrazos = nil
 	end
+	-- cada animal lleva un Id para que la interfaz pueda nombrarlo (vender, guardar...)
+	for _, lista in ipairs({ d.Corral, d.Mochila }) do
+		for _, a in ipairs(lista) do
+			a.Id = a.Id or Estado.NuevoId()
+		end
+	end
 	datos[jugador] = d
 
 	local ls = Instance.new("Folder")
@@ -41,6 +48,19 @@ function Estado.Crear(jugador: Player, d)
 	end
 	Estado.Publicar(jugador)
 	return d
+end
+
+function Estado.NuevoId(): string
+	return string.sub(HttpService:GenerateGUID(false), 1, 8)
+end
+
+-- Suerte permanente del Índice (zonas completadas y reclamadas).
+function Estado.SuerteIndice(d): number
+	local n = 0
+	for _ in pairs(d.IndicePremios) do
+		n += 1
+	end
+	return 1 + n * Config.Indice.SuertePorZona
 end
 
 function Estado.Obtener(jugador: Player)
@@ -73,6 +93,21 @@ function Estado.Publicar(jugador: Player)
 	jugador:SetAttribute("JabonesTienes", table.concat(tienes, ","))
 	jugador:SetAttribute("Mochila", #d.Mochila)
 	jugador:SetAttribute("Pendiente", math.floor(d.Pendiente))
+	jugador:SetAttribute("Nivel", d.Nivel)
+	jugador:SetAttribute("XP", d.XP)
+	jugador:SetAttribute("XPNecesaria", Formulas.XPNecesaria(d.Nivel))
+	jugador:SetAttribute("Recamara", d.Recamara)
+	jugador:SetAttribute("Espacios", d.Espacios)
+	jugador:SetAttribute("EnCorral", #d.Corral)
+	jugador:SetAttribute("Tickets", d.Tickets)
+	jugador:SetAttribute("SuerteIndice", Estado.SuerteIndice(d))
+	jugador:SetAttribute("Musica", d.Ajustes.Musica ~= false)
+	jugador:SetAttribute("EfectosSonido", d.Ajustes.Efectos ~= false)
+	local ingreso = 0
+	for _, a in ipairs(d.Corral) do
+		ingreso += a.Ingreso or 0
+	end
+	jugador:SetAttribute("Ingreso", ingreso)
 end
 
 function Estado.SumarDinero(jugador: Player, cantidad: number)

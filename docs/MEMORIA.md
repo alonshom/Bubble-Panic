@@ -84,6 +84,15 @@ Resumen de todo lo decidido con el usuario. Actualízalo cuando se decida algo n
 - Los .glb se importan en ServerStorage.ModelosAnimales.<Especie>; los MeshParts deben llamarse
   como la pieza (Cuerpo, Cabeza, Ojos_redondo...). Sin importar, el juego usa bloques de respaldo.
 
+## v0.4.0: lo que se tomó del video de referencia (dic. 2026)
+- El usuario pidió "replicar TODO" de un juego de lanzar comida. Regla: GANA LO ACORDADO. Se tomaron los
+  TIPOS de mecánica con nombres, arte, colores y música propios (no se copia su interfaz ni su mapa 1:1).
+- Comida → JABONES (ya acordados). Portal de nivel → RECÁMARA DE GLOBO (ya acordada, ahora con nivel y x2).
+  Barra de lanzar → siguen las DOS barras de pulmón (¡PERFECTO! si llegas a 90%).
+  Teletransporte con el animal → NO: el animal sigue corriendo a tus brazos y lo llevas al corral.
+  Rifa navideña → Reparto de regalos GRATIS con tickets (nadie pierde; público infantil).
+- Sonidos: sintetizados con tools/audio/generar_audio.py (originales). Los IDs van en Config.Sonidos.
+
 ## Preguntas pendientes para el usuario
 - PC: ¿teclas A y D para los pulmones, u otras?
 - Recámara de Globo: ¿Pulmones solo estando dentro (así está ahora) o también afuera más lento?

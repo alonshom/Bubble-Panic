@@ -11,6 +11,8 @@ local Config = require(Shared:WaitForChild("Config"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Interfaz = require(script.Parent.Interfaz)
+local Efectos = require(script.Parent.Efectos)
+local Sonidos = require(script.Parent.Sonidos)
 
 local S = Config.Soplido
 local jugador = Players.LocalPlayer
@@ -191,7 +193,7 @@ function Soplar.Iniciar()
 		return Enum.ContextActionResult.Pass
 	end, false, S.TeclaSoplar, Enum.KeyCode.ButtonX)
 
-	Remotes.SoplidoCliente.OnClientEvent:Connect(function(evento, a, b)
+	Remotes.SoplidoCliente.OnClientEvent:Connect(function(evento, a, b, perfecto, extra)
 		if evento == "Empezado" then
 			alEmpezar(a)
 		elseif evento == "Rechazado" then
@@ -199,8 +201,12 @@ function Soplar.Iniciar()
 			Interfaz.Avisar(a)
 		elseif evento == "Fin" then
 			terminarLocal()
-			if b and b > 0 then
-				Interfaz.Avisar("¡Soplido al " .. math.floor(a * 100 + 0.5) .. "%! Llegó a " .. math.floor(b) .. " studs")
+			Efectos.SuerteExtra = tonumber(extra) or 1
+			if perfecto then
+				Sonidos.Tocar("Perfecto")
+				Interfaz.Grande("¡PERFECTO!", "🍀 Suerte x" .. Config.Pulmones.PerfectoSuerte .. " en este soplido", Color3.fromRGB(120, 255, 140))
+			elseif b and b > 0 then
+				Interfaz.Avisar("¡Soplido al " .. math.floor(a * 100 + 0.5) .. "%! Llegó a " .. math.floor(b) .. " studs", "azul")
 			end
 		end
 	end)
@@ -220,7 +226,8 @@ function Soplar.Iniciar()
 
 		-- predicción: dónde caería si terminara ahora
 		local promedio = (izq + der) / 2
-		local distancia = (jugador:GetAttribute("DistMax") or 0) * promedio
+		local viento = (ReplicatedStorage:GetAttribute("VientoHasta") or 0) > Workspace:GetServerTimeNow() and Config.Eventos.Viento.Alcance or 1
+		local distancia = (jugador:GetAttribute("DistMax") or 0) * promedio * viento
 		local p = plataforma()
 		if p then
 			local destino = Vector3.new(p.Position.X, 1, p.Position.Z) + direccion() * distancia
@@ -228,7 +235,7 @@ function Soplar.Iniciar()
 			local zz = math.clamp(destino.Z, Config.Zonas[1].ZDesde, Config.Mapa.CampoZFin - 3)
 			marca.CFrame = CFrame.new(zx, 1.15, zz) * CFrame.Angles(0, 0, math.rad(90))
 			local zona = Formulas.ZonaEnZ(zz)
-			prediccion.Text = (zona and Config.Zonas[zona].Nombre or "Cerca") .. " · " .. math.floor(promedio * 100) .. "%"
+			prediccion.Text = (zona and (Config.Zonas[zona].Icono .. " " .. Config.Zonas[zona].Nombre) or "Cerca") .. " · " .. math.floor(promedio * 100) .. "%" .. (promedio >= Config.Pulmones.PerfectoDesde and " · ¡PERFECTO!" or "")
 		end
 
 		if os.clock() - ultimoEnvio >= 0.1 then

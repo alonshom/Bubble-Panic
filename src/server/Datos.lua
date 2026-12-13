@@ -45,6 +45,18 @@ local function plantilla()
 		Corral = {}, -- lista de animales con su campo Espacio
 		Pendiente = 0,
 		Atrapados = 0,
+		-- versión 2 (v0.4.0)
+		Nivel = 1, -- nivel de soplador (barra de la Recámara)
+		XP = 0,
+		Recamara = 1, -- nivel de la Recámara de Globo
+		Espacios = Config.Corral.EspaciosIniciales,
+		Indice = {}, -- [especie] = veces atrapado
+		IndicePremios = {}, -- [zonaId] = true
+		Tickets = 0,
+		UltimaVez = 0, -- os.time() del último guardado (ganancias offline)
+		OfflinePendiente = 0,
+		Recibos = {}, -- PurchaseId ya entregados (Robux, idempotente)
+		Ajustes = { Musica = true, Efectos = true },
 	}
 end
 
@@ -52,6 +64,18 @@ end
 local MIGRACIONES: { [number]: (any) -> () } = {
 	[1] = function(_d)
 		-- versión 1: primera versión guardada (no hay nada que convertir)
+	end,
+	[2] = function(d)
+		-- versión 2: nivel, recámara, espacios, índice, offline... (los rellena completar()).
+		-- El índice arranca con lo que ya tenías en el corral y la mochila.
+		d.Indice = d.Indice or {}
+		for _, lista in ipairs({ d.Corral or {}, d.Mochila or {} }) do
+			for _, a in ipairs(lista) do
+				if type(a) == "table" and a.Especie then
+					d.Indice[a.Especie] = (d.Indice[a.Especie] or 0) + 1
+				end
+			end
+		end
 	end,
 }
 
@@ -233,6 +257,7 @@ function Datos.Guardar(jugador: Player, soltar: boolean)
 		task.wait(0.1)
 	end
 	guardando[jugador] = true
+	datos.UltimaVez = os.time()
 	local resultado = Datos._Guardar(store :: DataStore, clave(jugador), ID_SERVIDOR, datos, soltar)
 	guardando[jugador] = nil
 	if resultado == "perdida" then

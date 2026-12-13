@@ -3,10 +3,35 @@ local Config = require(script.Parent.Config)
 
 local Formulas = {}
 
--- Distancia máxima de la burbuja según los Pulmones.
+-- Distancia máxima de la burbuja según los Pulmones (tabla Config.Pulmones.Alcance, escala log).
 function Formulas.DistanciaMaxima(pulmones: number): number
-	local p = Config.Pulmones
-	return p.DistanciaBase + p.DistanciaPorRaiz * math.sqrt(math.max(pulmones, 0))
+	local t = Config.Pulmones.Alcance
+	local x = math.log10(1 + math.max(pulmones, 0))
+	for i = 1, #t - 1 do
+		local a, b = t[i], t[i + 1]
+		local xa, xb = math.log10(1 + a[1]), math.log10(1 + b[1])
+		if x <= xb then
+			return a[2] + (b[2] - a[2]) * (x - xa) / (xb - xa)
+		end
+	end
+	return t[#t][2]
+end
+
+-- XP (Pulmones ganados en la Recámara) que pide pasar del nivel n al n+1.
+function Formulas.XPNecesaria(nivel: number): number
+	local r = Config.Recamara
+	return math.floor(r.XPBase * r.XPFactor ^ (nivel - 1))
+end
+
+-- Precio para ampliar el corral teniendo `espacios`.
+function Formulas.PrecioAmpliar(espacios: number): number
+	local c = Config.Corral
+	local paso = (espacios - c.EspaciosIniciales) / c.AmpliarDe
+	return math.floor(c.PrecioAmpliar * c.FactorAmpliar ^ paso)
+end
+
+function Formulas.PrecioVenta(ingreso: number): number
+	return math.floor(ingreso * Config.Venta.SegundosDeIngreso)
 end
 
 -- Un paso de una barra de pulmón: baja sola por el tiempo y sube por los toques.

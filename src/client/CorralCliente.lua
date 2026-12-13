@@ -1,10 +1,13 @@
 -- Corral del lado del cliente: mientras cargas un animal, tus espacios libres brillan
--- y muestran "Colocar animal". Solo en TU corral.
+-- y muestran "Colocar animal". Solo en TU corral. Los espacios bloqueados muestran un candado
+-- y de tus animales saltan números "+$X" de vez en cuando.
 local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local Formulas = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Formulas"))
 local jugador = Players.LocalPlayer
 
 local CorralCliente = {}
@@ -35,7 +38,7 @@ local function actualizar()
 	end
 	for _, espacio in ipairs(corral:GetChildren()) do
 		local numero = espacio:GetAttribute("Numero")
-		if espacio:IsA("BasePart") and numero and not espacio:GetAttribute("Ocupado") then
+		if espacio:IsA("BasePart") and numero and not espacio:GetAttribute("Ocupado") and not espacio:GetAttribute("Bloqueado") then
 			local brillo = Instance.new("Highlight")
 			brillo.FillColor = Color3.fromRGB(120, 255, 140)
 			brillo.FillTransparency = 0.5
@@ -59,7 +62,82 @@ local function actualizar()
 	end
 end
 
+local candados: { Instance } = {}
+local function ponerCandados()
+	for _, c in ipairs(candados) do
+		c:Destroy()
+	end
+	table.clear(candados)
+	local corral = miCorral()
+	if not corral then
+		return
+	end
+	for _, espacio in ipairs(corral:GetChildren()) do
+		if espacio:IsA("BasePart") and espacio:GetAttribute("Numero") and espacio:GetAttribute("Bloqueado") then
+			local g = Instance.new("BillboardGui")
+			g.Size = UDim2.fromOffset(40, 40)
+			g.StudsOffset = Vector3.new(0, 1.5, 0)
+			g.MaxDistance = 60
+			g.Parent = espacio
+			local t = Instance.new("TextLabel")
+			t.BackgroundTransparency = 1
+			t.Size = UDim2.fromScale(1, 1)
+			t.TextScaled = true
+			t.Text = "🔒"
+			t.Parent = g
+			table.insert(candados, g)
+		end
+	end
+end
+
+local function numeroDinero(modelo: Model)
+	local base = modelo.PrimaryPart
+	local ingreso = modelo:GetAttribute("Ingreso")
+	if not base or type(ingreso) ~= "number" then
+		return
+	end
+	local _, caja = modelo:GetBoundingBox()
+	local g = Instance.new("BillboardGui")
+	g.Size = UDim2.fromOffset(120, 30)
+	g.StudsOffset = Vector3.new(0, caja.Y + 2, 0)
+	g.MaxDistance = 70
+	g.Parent = base
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.Font = Enum.Font.FredokaOne
+	t.TextScaled = true
+	t.TextColor3 = Color3.fromRGB(255, 80, 80)
+	t.TextStrokeTransparency = 0
+	t.Text = "+" .. Formulas.Dinero(ingreso * 3)
+	t.Parent = g
+	TweenService:Create(g, TweenInfo.new(1.2), { StudsOffset = g.StudsOffset + Vector3.new(0, 3, 0) }):Play()
+	TweenService:Create(t, TweenInfo.new(1.2), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	task.delay(1.25, function()
+		g:Destroy()
+	end)
+end
+
 function CorralCliente.Iniciar()
+	task.spawn(function()
+		while true do
+			task.wait(3)
+			local corral = miCorral()
+			if corral then
+				for _, m in ipairs(corral:GetChildren()) do
+					if m:IsA("Model") and m:GetAttribute("Ingreso") then
+						task.delay(math.random() * 2, numeroDinero, m)
+					end
+				end
+			end
+		end
+	end)
+	jugador:GetAttributeChangedSignal("Espacios"):Connect(function()
+		task.wait(0.2)
+		ponerCandados()
+	end)
+	jugador:GetAttributeChangedSignal("Corral"):Connect(ponerCandados)
+	task.delay(2, ponerCandados)
 	jugador:GetAttributeChangedSignal("Cargando"):Connect(actualizar)
 	jugador:GetAttributeChangedSignal("Corral"):Connect(actualizar)
 	actualizar()
