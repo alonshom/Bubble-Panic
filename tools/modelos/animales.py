@@ -28,10 +28,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from voxlib import Model, shade, hexc  # noqa: E402
 
 PX = 64       # pixeles de textura por stud de tamaño
-PITCH = 9     # un stud cada 9 px (~0,14 studs)
+PITCH = 20    # un stud cada 20 px (~0,31 studs): studs GRANDES, pocos por cara
 STUD3D = False  # (prueba descartada) studs como bloquecitos 3D
 STUD_ALTO = 0.035
-VOXEL = 0.1  # el modelo se arma con cubitos de 0,08 studs; cada cubito lleva un stud en la textura
+VOXEL = None  # (None = bloques/tablas con textura de studs) o p.ej. 0.1 = el modelo se arma con cubitos de 0,08 studs; cada cubito lleva un stud en la textura
 
 OUT = (28, 22, 34)        # contorno de ojos y bocas
 WHITE = (252, 252, 250)
@@ -712,8 +712,10 @@ BOCAS_EXTRA = ["abierta", "grito", "mastica", "plana", "dormido", "sonrisa"]
 
 def frente_vox(b):
     """z de la cara de adelante de una caja ya hecha cubitos (rejilla de VOXEL)."""
+    if not VOXEL:
+        return float(b.center[2] - b.size[2] / 2)
     z = float(b.center[2] - max(b.size[2] / 2, VOXEL * 0.5))
-    return math.ceil(z / VOXEL - 0.5) * VOXEL if VOXEL else z
+    return math.ceil(z / VOXEL - 0.5) * VOXEL
 
 
 def poner_cubos(m, nombre, padre, pivot, grid, ancho, centro, frente, capas):
@@ -735,7 +737,25 @@ def poner_cubos(m, nombre, padre, pivot, grid, ancho, centro, frente, capas):
     # ejes: columnas hacia -X (la derecha de quien mira de frente), filas hacia abajo, capas hacia el frente (-Z)
     origen = (centro[0] + ancho / 2, centro[1] + H * lado / 2, frente)
     p = m.part(nombre, pivot, padre)
-    p.cubos = (lado, cub, origen, ((-1, 0, 0), (0, -1, 0), (0, 0, -1)))
+    if VOXEL:
+        p.cubos = (lado, cub, origen, ((-1, 0, 0), (0, -1, 0), (0, 0, -1)))
+        return p
+    # modo bloques: juntar cuadraditos seguidos del mismo color (por fila y capa) en un solo bloque liso
+    for k in (0, 1):
+        for y in range(H):
+            x = 0
+            while x < W:
+                col = cub.get((x, y, k))
+                if col is None:
+                    x += 1
+                    continue
+                x1 = x
+                while cub.get((x1 + 1, y, k)) == col:
+                    x1 += 1
+                n = x1 - x + 1
+                cen = (origen[0] - (x + n / 2) * lado, origen[1] - (y + 0.5) * lado, origen[2] - (k + 0.5) * lado)
+                p.box((n * lado, lado, lado), cen, col, bevel=0, studs=False, noise=0)
+                x = x1 + 1
     return p
 
 
@@ -763,7 +783,7 @@ def exportar(fn, out):
         for b in p.boxes:
             b.noise = min(b.noise, 0.015)
             if not VOXEL and b.bevel <= 0.08:  # los redondeos grandes a propósito (medusa, pez, lana) se quedan
-                b.bevel = min(b.bevel, 0.035)
+                b.bevel = min(b.bevel, 0.012)  # esquinas casi rectas
             b.border = max(b.border, -0.08) if b.border else b.border
     nombre = m.name
     carpeta = os.path.join(out, nombre)
