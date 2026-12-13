@@ -50,6 +50,9 @@ Resumen de todo lo decidido con el usuario. Actualízalo cuando se decida algo n
 - Capturas de pruebas: ventana real de Studio maximizada, en
   C:\Users\aloon\Downloads\bubble-panic-pruebas\<etapa>\
 - No insertar modelos gratuitos. Usar el DataStore de prueba. Avisar y apagar ayudas de prueba.
+- Proyecto local: C:\Users\aloon\Documents\Bubble-Panic (clonado con git). Los cambios llegan con `git pull`, no con zips.
+- Rojo corre DENTRO DE VS CODE (icono "Bubble Panic" del escritorio lo abre todo). No abrir otro `rojo serve` en PowerShell.
+- El lugar "Bubble Panic" ya está guardado en Roblox con API Services activado. No crear otro.
 - Quiere ahorrar créditos: sesiones cortas, una etapa por sesión, /clear entre etapas.
 
 ## Preguntas pendientes para el usuario

@@ -18,9 +18,8 @@ docs/ESTADO.md. Si la etapa es grande, divídela en partes (1.1, 1.2…) y haz U
 
 ## 2. Hacer
 - Código en src/ siguiendo CLAUDE.md. Números nuevos → Config.lua.
-- Si `rojo serve` no está corriendo en la carpeta del repo, inícialo en una ventana aparte
-  (cierra antes cualquier rojo viejo: `Get-Process rojo -ErrorAction SilentlyContinue | Stop-Process`).
-  Si el plugin no está conectado, pide al usuario: Plugins > Rojo > Connect (Okay).
+- Rojo corre dentro de VS Code (icono "Bubble Panic" del escritorio). Si no está conectado, pide al
+  usuario abrirlo y en Studio: Plugins > Rojo > Connect (Okay). No abras otro rojo serve en PowerShell.
 - Modelos 3D: usa tools/modelos (requiere Python 3 con Pillow y numpy; si faltan, pide permiso
   para `pip install pillow numpy`). Importar a Roblox lo hace el usuario: Studio > Importador 3D >
   archivo .glb; pídele el ID de malla y ponlo en Config.
