@@ -159,7 +159,9 @@ def boca(c, cx, cy, w, tipo):
 
 class Cara:
     """La cara NO se pinta en la textura: se guarda dónde van los ojos y la boca (Decals que el juego cambia
-    según la animación). ojos/boca = tipo por defecto (la "personalidad" del animal), ver caras.py."""
+    según la animación). ojos/boca = tipo por defecto (la "personalidad" del animal), ver caras.py.
+    El frente de la cabeza va LISO (sin studs)."""
+    sin_studs = True
 
     def __init__(self, ojos="redondo", ojo_y=0.4, sep=0.25, boca=None, boca_y=0.78, boca_w=0.2, fondo=None):
         self.ojos, self.ojo_y, self.sep = ojos, ojo_y, sep
@@ -613,7 +615,7 @@ def Vaquita():
     return "cuadrupedo", cuadrupedo(
         "Vaquita", 61, color=WHITE, cuerpo=(1.25, 1.0, 1.5), pata_alto=0.46, pata_grueso=0.32, pezuna=black,
         cabeza=(1.0, 0.9, 0.86), hocico=(0.74, 0.38, 0.22), hocico_color=snout,
-        cara=Cara("cuadrado", ojo_y=0.32, sep=0.26), cara_hocico=Hocico(snout, True, None, fosas="cerdo"),
+        cara=Cara("cuadrado", ojo_y=0.3, sep=0.2), cara_hocico=Hocico(snout, True, None, fosas="cerdo"),
         orejas="laterales", oreja_color=WHITE, oreja_dentro=hexc("ffa3b8"), cola="borla", cola_color=WHITE,
         cuerpo_pint=p_manchas(rng, black, 2, 6, 11), cabeza_pint=p_manchas(rng, black, 1, 5, 8), extras=extra)
 
@@ -719,6 +721,9 @@ def frente_vox(b):
     return math.ceil(z / VOXEL - 0.5) * VOXEL
 
 
+GROSOR_CARA = 0.015  # ojos y boca: casi pegados a la cara (no sobresalen)
+
+
 def poner_cubos(m, nombre, padre, pivot, grid, ancho, centro, frente, capas):
     """Agrega una pieza hecha de cubitos a partir de una rejilla de colores (ojos o boca)."""
     W, H = len(grid[0]), len(grid)
@@ -731,7 +736,7 @@ def poner_cubos(m, nombre, padre, pivot, grid, ancho, centro, frente, capas):
                 continue
             col = tuple(grid[y][x][:3])
             cub[(x, y, 0)] = col
-            if capas(grid, x, y, vacio):
+            if VOXEL and capas(grid, x, y, vacio):
                 cub[(x, y, 1)] = col
     if not cub:
         return None
@@ -754,8 +759,8 @@ def poner_cubos(m, nombre, padre, pivot, grid, ancho, centro, frente, capas):
                 while cub.get((x1 + 1, y, k)) == col:
                     x1 += 1
                 n = x1 - x + 1
-                cen = (origen[0] - (x + n / 2) * lado, origen[1] - (y + 0.5) * lado, origen[2] - (k + 0.5) * lado)
-                p.box((n * lado, lado, lado), cen, col, bevel=0, studs=False, noise=0).cubito = True
+                cen = (origen[0] - (x + n / 2) * lado, origen[1] - (y + 0.5) * lado, origen[2] - GROSOR_CARA / 2)
+                p.box((n * lado, lado, GROSOR_CARA), cen, col, bevel=0, studs=False, noise=0, light=False).cubito = True
                 x = x1 + 1
     return p
 
@@ -787,6 +792,14 @@ TABLAS = [(0.92, 0.86, 0.12), (0.74, 0.64, 0.10)]  # (ancho, fondo, alto) relati
 TABLAS_ABAJO = [(0.94, 0.9, 0.12), (0.8, 0.74, 0.10)]
 
 
+class Liso:
+    """Cara sin studs (para las tablas que tapan el frente de la cabeza)."""
+    sin_studs = True
+
+    def __call__(self, c):
+        pass
+
+
 def escalar(m, k):
     for p in m.parts:
         p.pivot = p.pivot * k
@@ -807,13 +820,14 @@ def tablear(m):
             cy = float(b.center[1]) - H / 2 + H * sum(t[2] for t in TABLAS_ABAJO) + H * core / 2
             arriba, abajo = cy + H * core / 2, cy - H * core / 2
             pint = {k: v for k, v in b.paint.items()}
+            liso = {"nz": Liso()} if getattr(b.face.get("nz"), "sin_studs", False) else None
             for lista, sg in ((TABLAS, 1), (TABLAS_ABAJO, -1)):
                 y = arriba if sg > 0 else abajo
                 for fw, fd, fh in lista:
                     h = H * fh
                     c = (b.center[0], y + sg * h / 2, b.center[2] + D * (1 - fd) * 0.12)  # un poco hacia atrás
                     nb = type(b)((W * fw, h, D * fd), c, b.color, bevel=b.bevel, paint=pint, noise=b.noise,
-                                 border=b.border, light=b.light, studs=b.studs)
+                                 border=b.border, light=b.light, studs=b.studs, face=liso)
                     nuevas.append(nb)
                     y += sg * h
             b.size = b.size.copy()
