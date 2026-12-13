@@ -52,8 +52,17 @@ Resumen de todo lo decidido con el usuario. Actualízalo cuando se decida algo n
 - No insertar modelos gratuitos. Usar el DataStore de prueba. Avisar y apagar ayudas de prueba.
 - Proyecto local: C:\Users\aloon\Documents\Bubble-Panic (clonado con git). Los cambios llegan con `git pull`, no con zips.
 - Rojo corre DENTRO DE VS CODE (icono "Bubble Panic" del escritorio lo abre todo). No abrir otro `rojo serve` en PowerShell.
+- Plugin Rojo: solo RojoManagedPlugin.rbxm (lo instala `rojo plugin install`). La copia de la Tienda se desinstaló porque las dos se peleaban (WebSocket error 400).
+- Git en Windows usa CRLF al sacar archivos; .gitattributes fuerza LF. Las diferencias solo de fin de línea no importan.
 - El lugar "Bubble Panic" ya está guardado en Roblox con API Services activado. No crear otro.
 - Quiere ahorrar créditos: sesiones cortas, una etapa por sesión, /clear entre etapas.
+
+## Decisiones del prototipo (Etapa 1, revisables)
+- La especie que atrapas es la del animal que asustas (los raros brillan y tienen ★ para apuntarles).
+  El JABÓN y la zona dan SUERTE: suben la chance de tamaños grandes y mutaciones.
+- Hay que estar en tu plataforma de soplado (delante del corral) para soplar. Tecla E o botón SOPLAR.
+- Distancia máxima = 40 + 12 × raíz(Pulmones). Con 1 Pulmón solo llegas a la Pradera.
+- Config.Pruebas (solo en Studio) da Pulmones/Dinero para probar zonas lejanas: dejar en false.
 
 ## Preguntas pendientes para el usuario
 - PC: ¿teclas A y D para los pulmones, u otras?

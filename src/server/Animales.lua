@@ -1,0 +1,274 @@
+-- Animales salvajes del Sendero de Zonas: aparecen, pasean, se asustan con el ¡POP!
+-- y corren hacia el jugador. Modelos de prototipo hechos con bloques (Etapa 3: modelos reales).
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Formulas = require(Shared:WaitForChild("Formulas"))
+local Remotos = require(script.Parent.Remotos)
+local Mapa = require(script.Parent.Mapa)
+
+local M = Config.Mapa
+local rng = Random.new()
+
+type Salvaje = {
+	Modelo: Model,
+	Especie: string,
+	Zona: number,
+	Destino: Vector3,
+	Reservado: boolean,
+}
+
+local Animales = {}
+local salvajes: { Salvaje } = {}
+
+local function parte(nombre: string, tam: Vector3, color: Color3, padre: Instance): Part
+	local p = Instance.new("Part")
+	p.Name = nombre
+	p.Size = tam
+	p.Color = color
+	p.Material = Enum.Material.SmoothPlastic
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = padre
+	return p
+end
+
+-- Modelo de prototipo: cuerpo, cabeza, 4 patas y ojos. Mira hacia -Z (frente de Roblox).
+-- La base del modelo (pies) queda en el origen del pivote.
+function Animales.Modelo(especieId: string, escala: number, mutacionId: string?): Model
+	local especie = Config.Animales[especieId]
+	local rareza = Config.Rarezas[especie.Rareza]
+	local mut = mutacionId and Formulas.PorId(Config.Mutaciones, mutacionId)
+	local colorCuerpo = (mut and mut.Color) or especie.Color
+	local colorCabeza = (mut and mut.Color) and especie.Color or especie.Cabeza
+	local e = escala
+
+	local modelo = Instance.new("Model")
+	modelo.Name = especieId
+	local cuerpo = parte("Cuerpo", Vector3.new(2.2, 1.6, 3) * e, colorCuerpo, modelo)
+	cuerpo.CFrame = CFrame.new(0, 1.9 * e, 0)
+	local cabeza = parte("Cabeza", Vector3.new(1.8, 1.7, 1.7) * e, colorCabeza, modelo)
+	cabeza.CFrame = CFrame.new(0, 2.9 * e, -1.6 * e)
+	for _, ox in ipairs({ -0.7, 0.7 }) do
+		local ojo = parte("Ojo", Vector3.new(0.35, 0.45, 0.1) * e, Color3.fromRGB(30, 30, 40), modelo)
+		ojo.CFrame = CFrame.new(ox * 0.6 * e, 3.05 * e, -2.46 * e)
+	end
+	for i, pos in ipairs({ Vector3.new(-0.7, 0, -0.9), Vector3.new(0.7, 0, -0.9), Vector3.new(-0.7, 0, 0.9), Vector3.new(0.7, 0, 0.9) }) do
+		local pata = parte("Pata" .. i, Vector3.new(0.6, 1.1, 0.6) * e, especie.Color:Lerp(Color3.new(0, 0, 0), 0.25), modelo)
+		pata.CFrame = CFrame.new(pos.X * e, 0.55 * e, pos.Z * e)
+	end
+	if mut and mut.Id ~= "Ninguna" then
+		local brillo = Instance.new("Sparkles")
+		brillo.SparkleColor = mut.Color
+		brillo.Parent = cuerpo
+	end
+
+	-- pivote en los pies
+	local base = Instance.new("Part")
+	base.Name = "Base"
+	base.Size = Vector3.new(0.2, 0.2, 0.2)
+	base.Transparency = 1
+	base.Anchored = true
+	base.CanCollide = false
+	base.CanQuery = false
+	base.CanTouch = false
+	base.CFrame = CFrame.new()
+	base.Parent = modelo
+	modelo.PrimaryPart = base
+
+	-- brillo de rareza (para que den ganas de apuntarles)
+	if rareza.Orden >= 3 then
+		local luz = Instance.new("PointLight")
+		luz.Color = rareza.Color
+		luz.Range = 10 * e
+		luz.Brightness = 2
+		luz.Parent = cuerpo
+	end
+	if rareza.Orden >= 4 then
+		local h = Instance.new("Highlight")
+		h.FillTransparency = 1
+		h.OutlineColor = rareza.Color
+		h.DepthMode = Enum.HighlightDepthMode.Occluded
+		h.Parent = modelo
+	end
+	modelo:SetAttribute("Especie", especieId)
+	return modelo
+end
+
+local function etiqueta(modelo: Model, especieId: string)
+	local especie = Config.Animales[especieId]
+	local rareza = Config.Rarezas[especie.Rareza]
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Etiqueta"
+	gui.Size = UDim2.fromOffset(140, 34)
+	gui.StudsOffset = Vector3.new(0, 4.6, 0)
+	gui.MaxDistance = rareza.Orden >= 3 and 220 or 70
+	gui.Parent = modelo.PrimaryPart
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Font = Enum.Font.FredokaOne
+	t.TextScaled = true
+	t.TextColor3 = rareza.Color
+	t.TextStrokeTransparency = 0.3
+	t.Text = (rareza.Orden >= 3 and "★ " or "") .. especie.Nombre
+	t.Parent = gui
+end
+
+local function puntoEnZona(zona: number): Vector3
+	local z = Config.Zonas[zona]
+	return Vector3.new(rng:NextNumber(-M.CampoX + 6, M.CampoX - 6), 1, rng:NextNumber(z.ZDesde + 4, z.ZHasta - 4))
+end
+
+local function elegirEspecie(zona: number): string
+	local lista = Config.Zonas[zona].Animales
+	local total = 0
+	for _, par in ipairs(lista) do
+		total += par[2]
+	end
+	local r = rng:NextNumber() * total
+	for _, par in ipairs(lista) do
+		r -= par[2]
+		if r <= 0 then
+			return par[1]
+		end
+	end
+	return lista[1][1]
+end
+
+-- Probabilidad de que en esa zona aparezca esa especie (para el "1 en X").
+function Animales.ProbEspecie(zona: number, especieId: string): number
+	local total, w = 0, 0
+	for _, par in ipairs(Config.Zonas[zona].Animales) do
+		total += par[2]
+		if par[1] == especieId then
+			w = par[2]
+		end
+	end
+	return total > 0 and w / total or 0
+end
+
+local function aparecer(zona: number)
+	local especie = elegirEspecie(zona)
+	local modelo = Animales.Modelo(especie, 1, nil)
+	etiqueta(modelo, especie)
+	local pos = puntoEnZona(zona)
+	modelo:PivotTo(CFrame.new(pos) * CFrame.Angles(0, rng:NextNumber(0, math.pi * 2), 0))
+	modelo.Parent = Mapa.Carpeta("Animales")
+	table.insert(salvajes, {
+		Modelo = modelo,
+		Especie = especie,
+		Zona = zona,
+		Destino = puntoEnZona(zona),
+		Reservado = false,
+	})
+end
+
+local function quitar(s: Salvaje)
+	local i = table.find(salvajes, s)
+	if i then
+		table.remove(salvajes, i)
+	end
+	if s.Modelo then
+		s.Modelo:Destroy()
+	end
+	task.delay(M.RespawnSegundos, aparecer, s.Zona)
+end
+
+-- Mueve un modelo hacia un punto a cierta velocidad. Devuelve true si llegó.
+local function avanzar(modelo: Model, hacia: Vector3, velocidad: number, dt: number): boolean
+	local actual = modelo:GetPivot().Position
+	local delta = Vector3.new(hacia.X - actual.X, 0, hacia.Z - actual.Z)
+	local dist = delta.Magnitude
+	if dist < 0.5 then
+		return true
+	end
+	local paso = math.min(dist, velocidad * dt)
+	local nueva = actual + delta.Unit * paso
+	nueva = Vector3.new(nueva.X, 1, nueva.Z)
+	-- el frente del modelo es -Z: mirar hacia el destino
+	modelo:PivotTo(CFrame.lookAt(nueva, nueva + delta.Unit))
+	return dist - paso < 0.5
+end
+
+function Animales.Iniciar()
+	for zona = 1, #Config.Zonas do
+		for _ = 1, M.AnimalesPorZona do
+			aparecer(zona)
+		end
+	end
+	RunService.Heartbeat:Connect(function(dt)
+		for _, s in ipairs(salvajes) do
+			if not s.Reservado and s.Modelo.Parent then
+				if avanzar(s.Modelo, s.Destino, M.VelocidadPaseo, dt) then
+					s.Destino = puntoEnZona(s.Zona)
+				end
+			end
+		end
+	end)
+end
+
+-- El animal libre más cercano a un punto (dentro del radio).
+function Animales.MasCercano(pos: Vector3, radio: number): Salvaje?
+	local mejor, mejorDist = nil, radio
+	for _, s in ipairs(salvajes) do
+		if not s.Reservado then
+			local p = s.Modelo:GetPivot().Position
+			local d = Vector3.new(p.X - pos.X, 0, p.Z - pos.Z).Magnitude
+			if d <= mejorDist then
+				mejor, mejorDist = s, d
+			end
+		end
+	end
+	return mejor
+end
+
+-- Susto + carrera hacia el jugador. Espera hasta que llega. Devuelve true si llegó.
+function Animales.Asustar(s: Salvaje, jugador: Player): boolean
+	s.Reservado = true
+	local modelo = s.Modelo
+	Remotos.Efectos:FireAllClients("Susto", modelo)
+
+	-- salto de susto
+	local inicio = modelo:GetPivot()
+	local t = 0
+	while t < 0.35 do
+		t += RunService.Heartbeat:Wait()
+		local y = math.sin(math.clamp(t / 0.35, 0, 1) * math.pi) * 2.5
+		modelo:PivotTo(inicio + Vector3.new(0, y, 0))
+	end
+	modelo:PivotTo(inicio)
+	task.wait(0.15)
+
+	-- carrera hacia el jugador
+	local limite = os.clock() + 10
+	local llego = false
+	while os.clock() < limite do
+		local dt = RunService.Heartbeat:Wait()
+		local personaje = jugador.Character
+		local raiz = personaje and personaje:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not raiz or not jugador.Parent then
+			break
+		end
+		if avanzar(modelo, raiz.Position, Config.Soplido.VelocidadCarrera, dt) then
+			llego = true
+			break
+		end
+		local p = modelo:GetPivot().Position
+		if Vector3.new(p.X - raiz.Position.X, 0, p.Z - raiz.Position.Z).Magnitude < 3.5 then
+			llego = true
+			break
+		end
+	end
+	quitar(s)
+	return llego
+end
+
+return Animales
