@@ -28,6 +28,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from voxlib import Model, shade, hexc  # noqa: E402
 
 PX = 64       # pixeles de textura por stud de tamaño
+ESTILO = "tablas"  # relieve: "tablas" (rectángulos de tamaños distintos) o "studs"
 PITCH = 20    # un stud cada 20 px (~0,31 studs): studs GRANDES, pocos por cara
 STUD3D = False  # (prueba descartada) studs como bloquecitos 3D
 STUD_ALTO = 0.035
@@ -779,6 +780,7 @@ def capas_boca(grid, x, y, vacio):
 def exportar(fn, out):
     import caras
     familia, m = fn()
+    m.estilo = ESTILO
     for p in m.parts:  # plástico: casi sin ruido
         for b in p.boxes:
             b.noise = min(b.noise, 0.015)

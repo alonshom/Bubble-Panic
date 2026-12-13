@@ -168,6 +168,50 @@ def celda_stud(col, n=32):
     return img
 
 
+def tablas(c, pitch, rng, vacio=0.12):
+    """Relieve de TABLAS: rectángulos en relieve de tamaños distintos (1x1 a 3x2 unidades), puestos al azar
+    como piezas encajadas, con huecos. Se ve menos cuadriculado que una rejilla de studs."""
+    nx, ny = max(1, c.w // pitch), max(1, c.h // pitch)
+    ux, uy = c.w / nx, c.h / ny
+    libre = [[True] * nx for _ in range(ny)]
+    celdas = [(i, j) for j in range(ny) for i in range(nx)]
+    rng.shuffle(celdas)
+    m = max(2, round(pitch * 0.13))  # separación entre tablas
+    e = max(1, round(pitch * 0.1))   # borde con luz/sombra
+    for i, j in celdas:
+        if not libre[j][i]:
+            continue
+        opciones = [(3, 1), (2, 1), (1, 2), (2, 2), (1, 1), (3, 2), (1, 3)]
+        rng.shuffle(opciones)
+        w = h = 1
+        for (a, b) in opciones:
+            if i + a <= nx and j + b <= ny and all(libre[j + y][i + x] for y in range(b) for x in range(a)):
+                w, h = a, b
+                break
+        for y in range(h):
+            for x in range(w):
+                libre[j + y][i + x] = False
+        if rng.random() < vacio:
+            continue
+        x0, y0 = round(i * ux) + m, round(j * uy) + m
+        x1, y1 = round((i + w) * ux) - m - 1, round((j + h) * uy) - m - 1
+        if x1 - x0 < 2 * e + 1 or y1 - y0 < 2 * e + 1:
+            continue
+        for yy in range(y0, y1 + 1):
+            for xx in range(x0, x1 + 1):
+                if yy < y0 + e or xx < x0 + e:
+                    f = 0.24
+                elif yy > y1 - e or xx > x1 - e:
+                    f = -0.22
+                else:
+                    f = 0.05
+                c.px(xx, yy, shade(c.get(xx, yy), f))
+        for k in range(x0 + 1, x1 + 2):  # sombra abajo
+            c.px(k, y1 + 1, shade(c.get(k, y1 + 1), -0.12))
+        for k in range(y0 + 1, y1 + 2):  # sombra a la derecha
+            c.px(x1 + 1, k, shade(c.get(x1 + 1, k), -0.12))
+
+
 class Model:
     def __init__(self, name, seed=1, px=None, stud_pitch=None, stud_geo=False, stud_alto=0.035, voxel=None):
         self.name = name
@@ -212,7 +256,10 @@ class Model:
                     c.studs = []
                     if usar and self.stud_pitch and min(w, h) >= self.stud_pitch:
                         geo = self.stud_geo and fn != "ny"
-                        c.studs = studs(c, self.stud_pitch, geo=geo)
+                        if getattr(self, "estilo", "studs") == "tablas":
+                            tablas(c, self.stud_pitch, self.rng)
+                        else:
+                            c.studs = studs(c, self.stud_pitch, geo=geo)
                     fpost = b.face.get(fn) or b.face.get("*")
                     if fpost:
                         fpost(c)
