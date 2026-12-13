@@ -250,6 +250,12 @@ function Animales.Asustar(s: Salvaje, jugador: Player): boolean
 	-- carrera hacia el jugador
 	local limite = os.clock() + 10
 	local llego = false
+	local raiz0 = jugador.Character and jugador.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local velocidad = Config.Soplido.VelocidadCarrera
+	if raiz0 then
+		local dist = (modelo:GetPivot().Position - raiz0.Position).Magnitude
+		velocidad = math.max(velocidad, dist / Config.Soplido.CarreraSegundosMax)
+	end
 	while os.clock() < limite do
 		local dt = RunService.Heartbeat:Wait()
 		local personaje = jugador.Character
@@ -257,7 +263,7 @@ function Animales.Asustar(s: Salvaje, jugador: Player): boolean
 		if not raiz or not jugador.Parent then
 			break
 		end
-		if avanzar(modelo, raiz.Position, Config.Soplido.VelocidadCarrera, dt) then
+		if avanzar(modelo, raiz.Position, velocidad, dt) then
 			llego = true
 			break
 		end

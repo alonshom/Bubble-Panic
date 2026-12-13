@@ -15,6 +15,25 @@ function Formulas.PasoBarra(valor: number, dt: number, toques: number): number
 	return math.clamp(valor - s.BajadaPorSegundo * dt + toques * s.SubidaPorToque, 0, 1)
 end
 
+-- Dirección horizontal de la burbuja (la usan cliente y servidor, así coinciden).
+-- Si miras hacia atrás (al corral) se refleja hacia el campo; nunca va de costado pegada al borde.
+function Formulas.DireccionSoplido(dir: Vector3): Vector3?
+	local d = Vector3.new(dir.X, 0, dir.Z)
+	if d.Magnitude < 0.01 then
+		return nil
+	end
+	d = d.Unit
+	if d.Z < 0 then
+		d = Vector3.new(d.X, 0, -d.Z)
+	end
+	local zMin = Config.Soplido.DireccionZMin
+	if d.Z < zMin then
+		local lado = d.X >= 0 and 1 or -1
+		d = Vector3.new(lado * math.sqrt(1 - zMin * zMin), 0, zMin)
+	end
+	return d
+end
+
 function Formulas.Zona(indice: number)
 	return Config.Zonas[indice]
 end

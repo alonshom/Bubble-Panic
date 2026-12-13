@@ -64,6 +64,15 @@ Resumen de todo lo decidido con el usuario. Actualízalo cuando se decida algo n
 - Distancia máxima = 40 + 12 × raíz(Pulmones). Con 1 Pulmón solo llegas a la Pradera.
 - Config.Pruebas (solo en Studio) da Pulmones/Dinero para probar zonas lejanas: dejar en false.
 
+## Guardado (Etapa 2)
+- Clave "u_<UserId>". Registro = { Datos, Version, Sesion = {Servidor, Tiempo}, GuardadoEn }.
+- Bloqueo: si otro servidor tiene la sesión, se espera hasta 30 s (Config.Datos.EsperaBloqueoSegundos);
+  luego solo se roba si tiene más de 180 s sin renovarse (el autoguardado de 60 s lo renueva). Si no, kick.
+- Si al guardar la sesión es de otro servidor → NO se guarda ("perdida") y se expulsa: así no se duplica.
+- Con la ayuda de prueba (Config.Pruebas) la partida NO se guarda.
+- Para cambiar la forma de los datos: subir Config.Datos.Version y agregar MIGRACIONES[n] en Datos.lua.
+- Prueba: en Studio, Play, comando del servidor: require(game.ServerScriptService.Server.PruebaDatos).Correr()
+
 ## Preguntas pendientes para el usuario
 - PC: ¿teclas A y D para los pulmones, u otras?
 - Recámara de Globo: ¿Pulmones solo estando dentro (así está ahora) o también afuera más lento?

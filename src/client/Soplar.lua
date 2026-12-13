@@ -33,16 +33,7 @@ local marca: Part
 
 local function direccion(): Vector3
 	local camara = Workspace.CurrentCamera
-	local d = camara.CFrame.LookVector
-	d = Vector3.new(d.X, 0, d.Z)
-	if d.Magnitude < 0.01 then
-		return Vector3.new(0, 0, 1)
-	end
-	d = d.Unit
-	if d.Z < 0.2 then
-		local lado = d.X >= 0 and 1 or -1
-		d = Vector3.new(lado * 0.98, 0, 0.2).Unit
-	end
+	local d = Formulas.DireccionSoplido(camara.CFrame.LookVector) or Vector3.new(0, 0, 1)
 	return d
 end
 

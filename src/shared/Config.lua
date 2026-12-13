@@ -3,12 +3,21 @@
 
 local Config = {}
 
-Config.Version = "0.1.0"
+Config.Version = "0.2.0"
 
 -- Nombre del DataStore. En Studio se usa SIEMPRE la copia de prueba. (Guardado: Etapa 2)
 Config.DataStore = {
 	Real = "BubblePanic_Data_v1",
 	Prueba = "BubblePanic_Data_v1_PRUEBA",
+}
+
+-- Guardado (Etapa 2)
+Config.Datos = {
+	Version = 1, -- súbela al cambiar la forma de los datos y agrega una migración en Datos.lua
+	Reintentos = 5,
+	AutoguardadoSegundos = 60,
+	BloqueoSegundos = 180, -- un bloqueo de sesión sin renovar por más tiempo se considera viejo
+	EsperaBloqueoSegundos = 30, -- cuánto esperar a que otro servidor suelte los datos
 }
 
 -- AYUDA DE PRUEBA: solo funciona en Studio y solo si Activo = true.
@@ -31,9 +40,12 @@ Config.Soplido = {
 	RadioPlataforma = 14, -- hay que estar así de cerca de tu plataforma de soplado
 	VueloSegundosMin = 0.8,
 	VueloSegundosPorStud = 0.012,
-	AlturaArco = 0.35, -- altura del arco = distancia * esto
+	AlturaArco = 0.15, -- altura del arco = distancia * esto
+	AlturaArcoMax = 18, -- tope para que la burbuja no se esconda detrás de la barra de arriba
+	DireccionZMin = 0.3, -- la burbuja siempre va hacia el campo (si miras al corral, se refleja)
 	RadioSusto = 22, -- el ¡POP! asusta al animal más cercano dentro de este radio
-	VelocidadCarrera = 38, -- studs/s del animal asustado corriendo hacia ti
+	VelocidadCarrera = 38, -- studs/s mínimos del animal asustado corriendo hacia ti
+	CarreraSegundosMax = 2.2, -- si está lejos corre más rápido para llegar en este tiempo
 	TeclaSoplar = Enum.KeyCode.E,
 	TeclasPC = { Izquierdo = Enum.KeyCode.A, Derecho = Enum.KeyCode.D },
 	-- Distancia = DistanciaMaxima(Pulmones) * promedio de las dos barras

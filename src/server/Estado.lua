@@ -1,4 +1,5 @@
--- Estado de cada jugador en memoria (el guardado en DataStore llega en la Etapa 2).
+-- Estado de cada jugador en memoria. Los datos vienen de Datos.Cargar (DataStore) y son
+-- la MISMA tabla que se guarda: cambiar d.Dinero aquí es lo que luego se guarda.
 -- Publica lo que el cliente necesita como atributos del Player (solo lectura para el cliente).
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,16 +15,18 @@ local function pruebasActivas(): boolean
 	return Config.Pruebas.Activo == true and RunService:IsStudio()
 end
 
-function Estado.Crear(jugador: Player)
+function Estado.Crear(jugador: Player, d)
 	local pruebas = pruebasActivas()
-	local d = {
-		Dinero = pruebas and Config.Pruebas.Dinero or 0,
-		Pulmones = pruebas and Config.Pruebas.Pulmones or Config.Pulmones.Iniciales,
-		Jabon = "Comun",
-		Jabones = { Comun = true },
-		Mochila = {}, -- animales que no cupieron en el corral
-		Pendiente = 0, -- monedas del corral sin recoger
-	}
+	if pruebas then
+		-- con la ayuda de prueba la partida NO se guarda (ver Datos.lua), así que se puede pisar
+		d.Dinero = math.max(d.Dinero, Config.Pruebas.Dinero)
+		d.Pulmones = math.max(d.Pulmones, Config.Pruebas.Pulmones)
+	end
+	-- animal que estaba en brazos cuando el servidor se cerró: a la mochila
+	if d.EnBrazos then
+		table.insert(d.Mochila, d.EnBrazos)
+		d.EnBrazos = nil
+	end
 	datos[jugador] = d
 
 	local ls = Instance.new("Folder")

@@ -1,5 +1,8 @@
 -- El corral de cada jugador: cargar el animal en brazos, colocarlo en un espacio,
 -- generar monedas y recogerlas. (Mochila completa: Etapa 5)
+-- Lo que hay en el corral se guarda en los datos del jugador (d.Corral, cada animal con su Espacio).
+-- El animal en brazos también se anota (d.EnBrazos) para que no se pierda si el servidor se cae:
+-- al volver a entrar aparece en la mochila.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -56,6 +59,36 @@ local function ponerEnBrazos(jugador: Player)
 	i.ModeloCargado = modelo
 end
 
+-- Pone el modelo del animal en un espacio del corral.
+local function mostrar(i: Info, numero: number, datos)
+	local corral = Mapa.Corral(i.Indice)
+	local espacio = corral and corral:FindFirstChild("Espacio_" .. numero) :: BasePart?
+	if not espacio then
+		return
+	end
+	local tam = Formulas.PorId(Config.Tamanos, datos.Tamano)
+	local modelo = Animales.Modelo(datos.Especie, tam and tam.Escala or 1, datos.Mutacion)
+	modelo:PivotTo(CFrame.new(espacio.Position + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, math.pi, 0))
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromOffset(110, 28)
+	gui.StudsOffset = Vector3.new(0, 5 * (tam and tam.Escala or 1), 0)
+	gui.MaxDistance = 80
+	gui.Parent = modelo.PrimaryPart
+	local t = Instance.new("TextLabel")
+	t.Size = UDim2.fromScale(1, 1)
+	t.BackgroundTransparency = 1
+	t.Font = Enum.Font.FredokaOne
+	t.TextScaled = true
+	t.TextColor3 = Color3.fromRGB(120, 255, 120)
+	t.TextStrokeTransparency = 0.2
+	t.Text = "+" .. Formulas.Dinero(datos.Ingreso) .. "/s"
+	t.Parent = gui
+	modelo.Parent = corral
+	espacio:SetAttribute("Ocupado", true)
+	i.Espacios[numero] = datos
+	i.Modelos[numero] = modelo
+end
+
 local function cartelTexto(indice: number): TextLabel?
 	local corral = Mapa.Corral(indice)
 	local poste = corral and corral:FindFirstChild("Cartel")
@@ -73,8 +106,26 @@ local function espacioLibre(i: Info): number?
 end
 
 function Corral.Entrar(jugador: Player, indice: number)
-	info[jugador] = { Indice = indice, Espacios = {}, Modelos = {}, Cargando = nil, ModeloCargado = nil }
+	local i: Info = { Indice = indice, Espacios = {}, Modelos = {}, Cargando = nil, ModeloCargado = nil }
+	info[jugador] = i
 	jugador:SetAttribute("Cargando", false)
+	-- reconstruir el corral guardado (lo que no sea válido va a la mochila)
+	local d = Estado.Obtener(jugador)
+	if d then
+		local validos = {}
+		for _, datos in ipairs(d.Corral) do
+			local n = datos.Espacio
+			if type(n) == "number" and n >= 1 and n <= Config.Corral.EspaciosIniciales and not i.Espacios[n] and Config.Animales[datos.Especie] then
+				table.insert(validos, datos)
+				mostrar(i, n, datos)
+			else
+				datos.Espacio = nil
+				table.insert(d.Mochila, datos)
+			end
+		end
+		d.Corral = validos
+		Estado.Publicar(jugador)
+	end
 	jugador.CharacterAdded:Connect(function()
 		task.wait(0.2)
 		ponerEnBrazos(jugador)
@@ -99,6 +150,12 @@ function Corral.Salir(jugador: Player)
 	if i.ModeloCargado then
 		i.ModeloCargado:Destroy()
 	end
+	-- el animal que llevabas en brazos se guarda en la mochila
+	local d = Estado.Obtener(jugador)
+	if d and i.Cargando then
+		table.insert(d.Mochila, i.Cargando)
+		d.EnBrazos = nil
+	end
 	info[jugador] = nil
 end
 
@@ -116,11 +173,14 @@ function Corral.Dar(jugador: Player, datos)
 	end
 	if not espacioLibre(i) then
 		table.insert(d.Mochila, datos)
+		d.Atrapados += 1
 		Estado.Publicar(jugador)
 		Remotos.Avisar(jugador, "¡Tu corral está lleno! El animal fue a tu mochila.")
 		return
 	end
 	i.Cargando = datos
+	d.EnBrazos = datos
+	d.Atrapados += 1
 	jugador:SetAttribute("Cargando", true)
 	ponerEnBrazos(jugador)
 	Remotos.Avisar(jugador, "Lleva tu animal al corral")
@@ -157,27 +217,13 @@ local function colocar(jugador: Player, numero: any)
 		i.ModeloCargado = nil
 	end
 
-	local tam = Formulas.PorId(Config.Tamanos, datos.Tamano)
-	local modelo = Animales.Modelo(datos.Especie, tam and tam.Escala or 1, datos.Mutacion)
-	modelo:PivotTo(CFrame.new(espacio.Position + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, math.pi, 0))
-	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(110, 28)
-	gui.StudsOffset = Vector3.new(0, 5 * (tam and tam.Escala or 1), 0)
-	gui.MaxDistance = 80
-	gui.Parent = modelo.PrimaryPart
-	local t = Instance.new("TextLabel")
-	t.Size = UDim2.fromScale(1, 1)
-	t.BackgroundTransparency = 1
-	t.Font = Enum.Font.FredokaOne
-	t.TextScaled = true
-	t.TextColor3 = Color3.fromRGB(120, 255, 120)
-	t.TextStrokeTransparency = 0.2
-	t.Text = "+" .. Formulas.Dinero(datos.Ingreso) .. "/s"
-	t.Parent = gui
-	modelo.Parent = corral
-	espacio:SetAttribute("Ocupado", true)
-	i.Espacios[numero] = datos
-	i.Modelos[numero] = modelo
+	datos.Espacio = numero
+	local d = Estado.Obtener(jugador)
+	if d then
+		table.insert(d.Corral, datos)
+		d.EnBrazos = nil
+	end
+	mostrar(i, numero, datos)
 	Remotos.Avisar(jugador, "¡" .. Config.Animales[datos.Especie].Nombre .. " ya genera +" .. Formulas.Dinero(datos.Ingreso) .. "/s!")
 end
 

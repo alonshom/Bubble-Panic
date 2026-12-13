@@ -29,7 +29,7 @@ end
 local function vuelo(origen: Vector3, destino: Vector3, duracion: number)
 	local burbuja = bola(3, Color3.fromRGB(170, 230, 255), 0.45)
 	burbuja.Parent = Workspace
-	local altura = (destino - origen).Magnitude * Config.Soplido.AlturaArco
+	local altura = math.min((destino - origen).Magnitude * Config.Soplido.AlturaArco, Config.Soplido.AlturaArcoMax)
 	local t = 0
 	local conexion
 	conexion = RunService.RenderStepped:Connect(function(dt)

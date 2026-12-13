@@ -5,12 +5,14 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Remotos = require(script.Remotos)
 local Mapa = require(script.Mapa)
+local Datos = require(script.Datos)
 local Estado = require(script.Estado)
 local Animales = require(script.Animales)
 local Corral = require(script.Corral)
 local Soplido = require(script.Soplido)
 local Tienda = require(script.Tienda)
 
+Datos.Iniciar()
 Mapa.Construir()
 Animales.Iniciar()
 Corral.Iniciar()
@@ -18,7 +20,15 @@ Soplido.Iniciar()
 Tienda.Iniciar()
 
 local function entrar(jugador: Player)
-	Estado.Crear(jugador)
+	local d = Datos.Cargar(jugador) -- espera; nil = expulsado o ya se fue
+	if not d then
+		return
+	end
+	if not jugador.Parent then
+		Datos.Salir(jugador) -- se fue mientras cargaba: soltar el bloqueo
+		return
+	end
+	Estado.Crear(jugador, d)
 	local indice = Mapa.AsignarCorral(jugador)
 	if not indice then
 		Remotos.Avisar(jugador, "El servidor está lleno de corrales. Prueba otro servidor.")
@@ -44,6 +54,7 @@ Players.PlayerRemoving:Connect(function(jugador)
 	Soplido.Salir(jugador)
 	Corral.Salir(jugador)
 	Mapa.LiberarCorral(jugador)
+	Datos.Salir(jugador) -- guarda y suelta el bloqueo (después de que Corral pase a la mochila lo que llevabas)
 	Estado.Quitar(jugador)
 end)
 

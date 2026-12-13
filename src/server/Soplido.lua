@@ -36,16 +36,10 @@ local function limpiarDir(dir: any): Vector3?
 	if typeof(dir) ~= "Vector3" then
 		return nil
 	end
-	local d = Vector3.new(dir.X, 0, dir.Z)
-	if d.Magnitude < 0.01 or d.Magnitude ~= d.Magnitude then
-		return nil
+	if dir.Magnitude ~= dir.Magnitude then
+		return nil -- NaN
 	end
-	d = d.Unit
-	if d.Z < 0.2 then
-		local lado = d.X >= 0 and 1 or -1
-		d = Vector3.new(lado * 0.98, 0, 0.2).Unit
-	end
-	return d
+	return Formulas.DireccionSoplido(dir)
 end
 
 local function toquesValidos(n: any): number?

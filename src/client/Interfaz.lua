@@ -123,7 +123,7 @@ function Interfaz.Revelar(datos)
 	TweenService:Create(tarjeta, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.fromOffset(420, 290) }):Play()
 	local esta = {}
 	tarjeta:SetAttribute("Token", tostring(esta))
-	task.delay(7, function()
+	task.delay(12, function()
 		if tarjeta:GetAttribute("Token") == tostring(esta) then
 			tarjeta.Visible = false
 		end
