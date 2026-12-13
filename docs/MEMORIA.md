@@ -1,0 +1,58 @@
+# Memoria del proyecto Bubble Panic
+
+Resumen de todo lo decidido con el usuario. Actualízalo cuando se decida algo nuevo.
+
+## De dónde viene
+- El usuario tenía otro juego, "Cazadores de Orbes" (otro repositorio). NO tiene relación con este:
+  no copiar nada de allí salvo el generador de modelos (ya copiado en tools/modelos).
+- Le gustan los juegos "estilo stud" populares en Roblox (robar brainrots, robar huevos, lanzar
+  comida a animales, disparar a animales). Tomamos SOLO el tipo de mecánica: nombres, arte,
+  mapas y textos son 100% nuestros.
+- Quiere un juego "dopaminérgico": siempre pasa algo, números que crecen, rarezas "1 en X",
+  muchos animales, mapa compacto alrededor de tu base ("corral").
+
+## Estilo visual (aprobado)
+- Piloto aprobado: Dragoncito y Huevo Pradera (arte/referencias). El usuario dijo "Está hermoso".
+- Bloques con biselado suave, texturas pixel art, sombreado por cara, colores vivos.
+- Animales NO totalmente cúbicos: partes separadas con pivote (cabeza, patas, cola, alas),
+  ojos grandes con brillo, mejillas, hocico. Animación POR CÓDIGO con los pivotes.
+- Pocas miles de caras por animal (va a celular). 6 familias base para hacer muchos rápido.
+- Letras de UI/logo: Titan One o Luckiest Guy (Google Fonts).
+
+## La mecánica (versión final, decidida por el usuario)
+1. Apuntas con la cámara. Marca de destino en el suelo que se aleja/acerca según la fuerza.
+2. Soplar: aparecen DOS barras (pulmón izquierdo y derecho). Se llenan TOCANDO RÁPIDO
+   (tocar y soltar, NO mantener). Celular: un pulgar en cada barra. PC: A y D (por confirmar).
+3. Las barras BAJAN SOLAS como presión que se escapa.
+4. El soplido dura un tiempo fijo (3 s, ajustable en Config). Al final:
+   promedio = (izquierda + derecha) / 2. Distancia = distancia máxima de tus Pulmones × promedio.
+5. La burbuja vuela en arco y EXPLOTA (¡POP!) al llegar. Asusta al animal MÁS CERCANO a la
+   explosión: salta con cara de susto y CORRE HACIA EL JUGADOR (animación), salta a sus brazos.
+6. Tarjeta "1 en X" (rareza, tamaño, mutación, $/s).
+7. El jugador lleva el animal en brazos y lo coloca en un espacio de su CORRAL → genera $/s.
+- Zonas más lejanas = animales más raros. Es la ÚNICA forma de conseguir animales.
+- Descartado (no volver a proponer): cebo/golosinas, cañón, dados, burbuja cohete, viaje con
+  minijuego, burbuja en equipo, robar a otros, que la burbuja reviente por inflarla mucho.
+
+## Progresión
+- PULMONES = la "fuerza". Se farmean CON EL TIEMPO dentro de la RECÁMARA DE GLOBO del corral.
+  Los globos NO se compran. La recámara se MEJORA CON MONEDAS (más Pulmones por segundo).
+- Jabones (10): mejoran la rareza. Pomperos (6): las barras bajan más lento.
+- Gran Pop = renacer. Índice, logros, ganancias offline, tablero.
+
+## Monetización (ver PLAN.md parte 2)
+- Pases, productos, skins compradas Y que salen al azar jugando, pase de temporada.
+- Nada engañoso: público infantil. Probabilidades visibles antes de pagar.
+
+## Preferencias del usuario
+- Español sencillo, paso a paso con clics. Usuario de Windows (PowerShell, VS Code, Roblox Studio,
+  Rojo, Claude Code con Studio MCP).
+- Capturas de pruebas: ventana real de Studio maximizada, en
+  C:\Users\aloon\Downloads\bubble-panic-pruebas\<etapa>\
+- No insertar modelos gratuitos. Usar el DataStore de prueba. Avisar y apagar ayudas de prueba.
+- Quiere ahorrar créditos: sesiones cortas, una etapa por sesión, /clear entre etapas.
+
+## Preguntas pendientes para el usuario
+- PC: ¿teclas A y D para los pulmones, u otras?
+- Recámara de Globo: ¿Pulmones solo estando dentro (así está ahora) o también afuera más lento?
+- Logo final con el nombre "Bubble Panic" (el logo viejo decía otro nombre).
