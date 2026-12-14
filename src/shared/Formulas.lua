@@ -23,6 +23,61 @@ function Formulas.XPNecesaria(nivel: number): number
 	return math.floor(r.XPBase * r.XPFactor ^ (nivel - 1))
 end
 
+-- Número romano (2 -> "II", 14 -> "XIV"). Desde 4000 se escribe con cifras.
+local ROMANOS = { { 1000, "M" }, { 900, "CM" }, { 500, "D" }, { 400, "CD" }, { 100, "C" }, { 90, "XC" }, { 50, "L" }, { 40, "XL" }, { 10, "X" }, { 9, "IX" }, { 5, "V" }, { 4, "IV" }, { 1, "I" } }
+function Formulas.Romano(n: number): string
+	n = math.floor(n)
+	if n < 1 or n >= 4000 then
+		return tostring(n)
+	end
+	local partes = {}
+	for _, par in ipairs(ROMANOS) do
+		while n >= par[1] do
+			table.insert(partes, par[2])
+			n -= par[1]
+		end
+	end
+	return table.concat(partes)
+end
+
+-- Globo de la Recámara número n (sin fin). Devuelve { Nombre, Color, Material, PorSegundo, Precio, Arcoiris }.
+-- Después del último de la lista sigue con números romanos: Supernova II, Supernova III...
+function Formulas.Globo(n: number)
+	n = math.max(1, math.floor(tonumber(n) or 1))
+	local r = Config.Recamara
+	local lista = r.Globos
+	local base = lista[math.min(n, #lista)]
+	local nombre = base.Nombre
+	local color = base.Color
+	if n > #lista then
+		nombre ..= " " .. Formulas.Romano(n - #lista + 1)
+		color = Color3.fromHSV((n * 0.13) % 1, 0.7, 1)
+	end
+	return {
+		Nombre = nombre,
+		Color = color,
+		Material = base.Material,
+		Arcoiris = base.Arcoiris,
+		PorSegundo = math.floor(r.PorSegundoBase * r.PorSegundoFactor ^ (n - 1) + 0.5),
+		Precio = n <= 1 and 0 or math.floor(r.PrecioBase * r.PrecioFactor ^ (n - 2)),
+	}
+end
+
+-- MAYÚSCULAS que también cambian las letras con acento (string.upper no lo hace).
+local ACENTOS = { ["á"] = "Á", ["é"] = "É", ["í"] = "Í", ["ó"] = "Ó", ["ú"] = "Ú", ["ñ"] = "Ñ", ["ü"] = "Ü" }
+function Formulas.Mayus(s: string): string
+	s = string.upper(s)
+	for min, may in pairs(ACENTOS) do
+		s = string.gsub(s, min, may)
+	end
+	return s
+end
+
+-- "1 ticket" / "3 tickets" / "1.250 tickets"
+function Formulas.Plural(n: number, singular: string, plural: string?): string
+	return Formulas.Miles(n) .. " " .. (n == 1 and singular or (plural or (singular .. "s")))
+end
+
 -- Precio para ampliar el corral teniendo `espacios`.
 function Formulas.PrecioAmpliar(espacios: number): number
 	local c = Config.Corral
@@ -125,14 +180,23 @@ function Formulas.Ingreso(especieId: string, zonaIndice: number, tamanoId: strin
 	return zona.Base * rareza.Mult * (tam and tam.Mult or 1) * (mut and mut.Mult or 1)
 end
 
--- Miles con punto: 2601 -> "2.601"
+-- Miles con punto: 2601 -> "2.601" (sin notación científica aunque el número sea enorme)
 function Formulas.Miles(n: number): string
-	local s = tostring(math.floor(n + 0.5))
+	n = tonumber(n) or 0
+	if n ~= n then
+		return "0"
+	end
+	local signo = n < 0 and "-" or ""
+	n = math.abs(n)
+	if n == math.huge then
+		return signo .. "∞"
+	end
+	local s = string.format("%.0f", math.floor(n + 0.5))
 	local out = s:reverse():gsub("(%d%d%d)", "%1."):reverse()
 	if out:sub(1, 1) == "." then
 		out = out:sub(2)
 	end
-	return out
+	return (s == "0" and "" or signo) .. out
 end
 
 -- "1 en X" a partir de una probabilidad.
@@ -145,29 +209,41 @@ end
 
 local SUFIJOS = { "", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc" }
 
--- Número corto: 1234 -> "1,23K", 2500000 -> "2,5M"
+-- Número corto: 1234 -> "1,23K", 2500000 -> "2,5M", 999999 -> "1M"
 function Formulas.Corto(n: number): string
 	n = tonumber(n) or 0
+	if n ~= n then
+		return "0"
+	end
 	local negativo = n < 0
 	n = math.abs(n)
+	if n == math.huge then
+		return (negativo and "-" or "") .. "∞"
+	end
 	local i = 1
 	while n >= 1000 and i < #SUFIJOS do
 		n /= 1000
 		i += 1
 	end
-	local s
-	if i == 1 then
-		if n == math.floor(n) then
-			s = tostring(math.floor(n))
-		else
-			s = string.format("%.1f", n)
+	local function cifras(x: number): string
+		if i == 1 then
+			if x == math.floor(x) then
+				return string.format("%.0f", x)
+			end
+			return string.format("%.1f", x)
+		elseif x < 10 then
+			return string.format("%.2f", x)
+		elseif x < 100 then
+			return string.format("%.1f", x)
 		end
-	elseif n < 10 then
-		s = string.format("%.2f", n)
-	elseif n < 100 then
-		s = string.format("%.1f", n)
-	else
-		s = string.format("%.0f", n)
+		return string.format("%.0f", x)
+	end
+	local s = cifras(n)
+	-- al redondear puede llegar a 1000 (999,96K -> "1000K"): pasa al sufijo siguiente (1M)
+	if (tonumber(s) or 0) >= 1000 and i < #SUFIJOS then
+		n /= 1000
+		i += 1
+		s = cifras(n)
 	end
 	if s:find("%.") then
 		s = (s:gsub("0+$", ""))

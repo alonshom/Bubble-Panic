@@ -124,8 +124,10 @@ local function construirTienda()
 		crear("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 170)), Rotation = 90 }, carta)
 		texto({ Text = j.Nombre, Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 0, 24), ZIndex = 24 }, carta)
 		texto({ Text = rareza.Nombre, TextColor3 = rareza.Color, Position = UDim2.fromOffset(6, 30), Size = UDim2.new(1, -12, 0, 16), ZIndex = 24 }, carta)
-		-- jabón 3D girando
-		local vp = crear("ViewportFrame", { BackgroundTransparency = 1, Position = UDim2.new(0, 10, 0, 48), Size = UDim2.new(1, -20, 0.42, 0), ZIndex = 24, Ambient = Color3.fromRGB(180, 180, 190), LightColor = Color3.new(1, 1, 1) }, carta)
+		-- jabón 3D girando: usa el espacio que queda entre la rareza y la línea de suerte (en pantallas
+		-- muy bajitas se achica, pero nunca tapa el texto ni el botón)
+		local vp = crear("ViewportFrame", { BackgroundTransparency = 1, Position = UDim2.new(0, 10, 0, 48), Size = UDim2.new(1, -20, 1, -116), ZIndex = 24, Ambient = Color3.fromRGB(180, 180, 190), LightColor = Color3.new(1, 1, 1) }, carta)
+		crear("UISizeConstraint", { MinSize = Vector2.new(0, 0) }, vp)
 		local barra = crear("Part", { Anchored = true, Size = Vector3.new(3, 1.3, 2), Color = j.Color, Material = Enum.Material.SmoothPlastic }, vp)
 		crear("Part", { Anchored = true, Size = Vector3.new(2.2, 0.2, 1.3), CFrame = CFrame.new(0, 0.7, 0), Color = j.Color:Lerp(Color3.new(1, 1, 1), 0.4), Material = Enum.Material.SmoothPlastic }, vp)
 		for k = 1, 3 do
@@ -134,9 +136,9 @@ local function construirTienda()
 		local cam = crear("Camera", { FieldOfView = 40, CFrame = CFrame.lookAt(Vector3.new(3.5, 3, 4.5), Vector3.new(0, 0.6, 0)) }, vp)
 		vp.CurrentCamera = cam
 		barra:SetAttribute("Gira", true)
-		texto({ Text = "🍀 Suerte x" .. j.Suerte, TextColor3 = Color3.fromRGB(150, 255, 150), Position = UDim2.new(0, 6, 0.6, 0), Size = UDim2.new(1, -12, 0, 20), ZIndex = 24 }, carta)
-		texto({ Text = "Nivel " .. j.Nivel, Position = UDim2.new(0, 6, 0.6, 22), Size = UDim2.new(1, -12, 0, 18), ZIndex = 24 }, carta)
-		local b = Interfaz.Boton("Accion", C.Naranja, { Text = "", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, -16, 0, 38), ZIndex = 24 }, carta)
+		-- suerte y nivel en UNA línea, pegada justo encima del botón (el botón ya no la tapa)
+		texto({ Text = "🍀 Suerte x" .. j.Suerte .. " · Nivel " .. j.Nivel, TextColor3 = Color3.fromRGB(150, 255, 150), AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -46), Size = UDim2.new(1, -12, 0, 20), ZIndex = 24 }, carta)
+		local b = Interfaz.Boton("Accion", C.Naranja, { Text = "", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -6), Size = UDim2.new(1, -16, 0, 34), ZIndex = 24 }, carta)
 		b.Activated:Connect(function()
 			local tienes = string.split(tostring(jugador:GetAttribute("JabonesTienes") or ""), ",")
 			Remotes.Tienda:FireServer(table.find(tienes, j.Id) and "Equipar" or "Comprar", j.Id)
@@ -182,7 +184,7 @@ local function filaAnimal(a, orden: number, enCorral: boolean)
 	redondear(marco, 8)
 	Retratos.Poner(marco, a.Especie)
 	local x = 76
-	etiqueta(f, string.upper(rareza.Nombre), rareza.Color, UDim2.fromOffset(x, 6), 82)
+	etiqueta(f, Formulas.Mayus(rareza.Nombre), rareza.Color, UDim2.fromOffset(x, 6), 82)
 	local ex = x + 86
 	if tam and tam.Nombre ~= "" then
 		etiqueta(f, tam.Nombre, C.Azul, UDim2.fromOffset(ex, 6), 66)
@@ -350,7 +352,7 @@ local function lineasEvento(): { string }
 		vh > n and ("🌬 Viento a favor: ¡ACTIVO! (" .. reloj(vh - n) .. ") burbujas +30% más lejos") or ("🌬 Viento a favor en " .. reloj(a("VientoProximo") - n)),
 		ah > n and ("🌈 Hora Arcoíris: ¡ACTIVA! (" .. reloj(ah - n) .. ") x2 suerte") or ("🌈 Hora Arcoíris en " .. reloj(a("ArcoirisProximo") - n)),
 		"⭐ Animal Estrella en " .. reloj(a("EstrellaProximo") - n),
-		"🎁 PRÓXIMO REPARTO " .. reloj(a("RegalosProximo") - n) .. "  ·  tienes " .. tostring(jugador:GetAttribute("Tickets") or 0) .. " tickets",
+		"🎁 PRÓXIMO REPARTO " .. reloj(a("RegalosProximo") - n) .. "  ·  tienes " .. Formulas.Plural(jugador:GetAttribute("Tickets") or 0, "ticket"),
 	}
 end
 

@@ -1,7 +1,9 @@
 -- Corral del lado del cliente: mientras cargas un animal, tus espacios libres brillan
 -- y muestran "Colocar animal". Solo en TU corral. Los espacios bloqueados muestran un candado
--- y de tus animales saltan números "+$X" de vez en cuando.
+-- y de tus animales saltan números "+$X" de vez en cuando. Los focos de Navidad de las cercas
+-- parpadean por grupos (así se notan también de día).
 local Players = game:GetService("Players")
+local CollectionService = game:GetService("CollectionService")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -118,7 +120,25 @@ local function numeroDinero(modelo: Model)
 	end)
 end
 
+-- Focos de Navidad: la mitad prendida (neón) y la otra mitad apagada (más oscura), y se turnan.
+local function parpadearLuces()
+	local turno = 0
+	while true do
+		task.wait(0.6)
+		turno = 1 - turno
+		for _, luz in ipairs(CollectionService:GetTagged("LuzNavidad")) do
+			local base = luz:GetAttribute("ColorBase")
+			if luz:IsA("BasePart") and typeof(base) == "Color3" then
+				local prendida = luz:GetAttribute("Grupo") == turno
+				luz.Material = prendida and Enum.Material.Neon or Enum.Material.SmoothPlastic
+				luz.Color = prendida and base or base:Lerp(Color3.new(0, 0, 0), 0.6)
+			end
+		end
+	end
+end
+
 function CorralCliente.Iniciar()
+	task.spawn(parpadearLuces)
 	task.spawn(function()
 		while true do
 			task.wait(3)

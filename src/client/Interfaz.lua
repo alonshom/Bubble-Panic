@@ -99,7 +99,7 @@ end
 function Interfaz.BotonIcono(nombre: string, icono: string, etiqueta: string, color: Color3, padre: Instance): TextButton
 	local b = Interfaz.Boton(nombre, color, { Text = "", Size = UDim2.fromOffset(64, 64) }, padre)
 	texto({ Name = "Icono", Text = icono, Size = UDim2.fromScale(1, 0.78), Position = UDim2.fromScale(0, -0.02) }, b)
-	texto({ Name = "Etiqueta", Text = etiqueta, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.78, 0), Size = UDim2.new(1.5, 0, 0, 20), ZIndex = 3 }, b)
+	texto({ Name = "Etiqueta", Text = etiqueta, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.78, 0), Size = UDim2.new(1.4, 0, 0, 20), ZIndex = 3 }, b)
 	local badge = crear("TextLabel", {
 		Name = "Badge", Text = "!", Visible = false, Font = FUENTE, TextScaled = true, TextColor3 = Color3.new(1, 1, 1),
 		BackgroundColor3 = C.Rojo, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -4, 0, 4), Size = UDim2.fromOffset(22, 22), ZIndex = 4,
@@ -256,7 +256,7 @@ local function cartaRevelar(datos)
 	tarjeta.UnoEn.Text = "[" .. datos.UnoEn .. "]  ·  🍀 Suerte x" .. Formulas.Corto(datos.Suerte or 1)
 	tarjeta.Extra.Text = table.concat(extra, " · ")
 	tarjeta.Extra.Visible = false
-	tarjeta.Rareza.Text = string.upper(rareza.Nombre)
+	tarjeta.Rareza.Text = Formulas.Mayus(rareza.Nombre)
 	tarjeta.Rareza.TextColor3 = rareza.Color
 	tarjeta.Rareza.Visible = false
 	tarjeta.Ingreso.Text = "+" .. Formulas.Dinero(datos.Ingreso) .. "/s"
@@ -271,7 +271,7 @@ local function cartaRevelar(datos)
 	TweenService:Create(escala, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 
 	-- el nombre se revela letra por letra
-	local nombre = string.upper(especie.Nombre)
+	local nombre = Formulas.Mayus(especie.Nombre)
 	local letras = {}
 	for _, cp in utf8.codes(nombre) do
 		table.insert(letras, utf8.char(cp))
@@ -439,9 +439,10 @@ function Interfaz.Iniciar()
 	crear("UIListLayout", { Padding = UDim.new(0, 4), HorizontalAlignment = Enum.HorizontalAlignment.Center }, avisos)
 	crear("UISizeConstraint", { MaxSize = Vector2.new(560, 160) }, avisos)
 
-	-- izquierda: Jabones, Índice, Animales
-	local izq = crear("Frame", { Name = "Izquierda", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.42, 0), Size = UDim2.fromOffset(70, 260) }, gui)
-	crear("UIListLayout", { Padding = UDim.new(0, 26), HorizontalAlignment = Enum.HorizontalAlignment.Center }, izq)
+	-- izquierda, en 2 columnas: Jabones, Índice, Animales, Evento y Ajustes (las etiquetas de abajo
+	-- miden 90 px: con 30 px entre columnas no se tocan y la primera no se sale de la pantalla)
+	local izq = crear("Frame", { Name = "Izquierda", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 16, 0.42, 0), Size = UDim2.fromOffset(160, 260) }, gui)
+	crear("UIGridLayout", { CellSize = UDim2.fromOffset(64, 64), CellPadding = UDim2.fromOffset(30, 30), SortOrder = Enum.SortOrder.LayoutOrder }, izq)
 	local bJabones = Interfaz.BotonIcono("Jabones", "🧼", "Jabones", C.Cian, izq)
 	local bIndice = Interfaz.BotonIcono("Indice", "📘", "Índice", C.Azul, izq)
 	local bAnimales = Interfaz.BotonIcono("Animales", "🐾", "Animales", C.Naranja, izq)
@@ -455,11 +456,13 @@ function Interfaz.Iniciar()
 		Interfaz.Abrir("Animales", true)
 	end)
 
-	-- derecha: Evento y Ajustes
-	local der = crear("Frame", { Name = "Derecha", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.3, 0), Size = UDim2.fromOffset(70, 180) }, gui)
-	crear("UIListLayout", { Padding = UDim.new(0, 26), HorizontalAlignment = Enum.HorizontalAlignment.Center }, der)
-	local bEvento = Interfaz.BotonIcono("Evento", "🎁", "Evento", C.Rojo, der)
-	local bAjustes = Interfaz.BotonIcono("Ajustes", "⚙", "Ajustes", C.Gris, der)
+	-- Evento y Ajustes también a la izquierda (a la derecha los tapaba la lista de jugadores)
+	local bEvento = Interfaz.BotonIcono("Evento", "🎁", "Evento", C.Rojo, izq)
+	local bAjustes = Interfaz.BotonIcono("Ajustes", "⚙", "Ajustes", C.Gris, izq)
+	-- orden fijo en la cuadrícula: Jabones, Índice / Animales, Evento / Ajustes
+	for orden, boton in ipairs({ bJabones, bIndice, bAnimales, bEvento, bAjustes }) do
+		boton.LayoutOrder = orden
+	end
 	bEvento.Activated:Connect(function()
 		Interfaz.Abrir("Evento", true)
 	end)
@@ -470,10 +473,26 @@ function Interfaz.Iniciar()
 
 	-- abajo a la izquierda: tickets, Pulmones (con nivel) y dinero
 	local abajo = crear("Frame", { Name = "Contadores", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -12), Size = UDim2.fromOffset(200, 120) }, gui)
+	Interfaz.Contadores = abajo
 	crear("UIListLayout", { Padding = UDim.new(0, 4), VerticalAlignment = Enum.VerticalAlignment.Bottom, SortOrder = Enum.SortOrder.LayoutOrder }, abajo)
 	local tickets = contador(abajo, 1, "🎟", Color3.fromRGB(255, 120, 120))
 	local pulmones = contador(abajo, 2, "🫁", Color3.fromRGB(120, 200, 255))
 	local dinero = contador(abajo, 3, "💵", Color3.fromRGB(130, 255, 130))
+
+	-- en pantallas bajitas (celular acostado) los botones de la izquierda y los contadores se
+	-- achican un poco para no encimarse
+	local escalaIzq = crear("UIScale", {}, izq)
+	local escalaAbajo = crear("UIScale", {}, abajo)
+	local function ajustarEscala()
+		local alto = gui.AbsoluteSize.Y
+		if alto > 0 then
+			local e = math.clamp((0.58 * alto - 20) / 250, 0.6, 1)
+			escalaIzq.Scale = e
+			escalaAbajo.Scale = e
+		end
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(ajustarEscala)
+	ajustarEscala()
 
 	-- abajo a la derecha: SOPLAR y RECOGER (encima del botón de saltar del celular)
 	local recoger = Interfaz.Boton("Recoger", C.Azul, { Text = "RECOGER", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -238), Size = UDim2.fromOffset(170, 52) }, gui)
@@ -489,7 +508,7 @@ function Interfaz.Iniciar()
 		local ingreso = jugador:GetAttribute("Ingreso") or 0
 		dinero.Text = Formulas.Dinero(jugador:GetAttribute("Dinero") or 0) .. (ingreso > 0 and ("  +" .. Formulas.Corto(ingreso) .. "/s") or "")
 		pulmones.Text = Formulas.Corto(jugador:GetAttribute("Pulmones") or 0) .. "  ·  Nv " .. tostring(jugador:GetAttribute("Nivel") or 1)
-		tickets.Text = tostring(jugador:GetAttribute("Tickets") or 0) .. " tickets"
+		tickets.Text = Formulas.Plural(jugador:GetAttribute("Tickets") or 0, "ticket")
 		local pendiente = jugador:GetAttribute("Pendiente") or 0
 		recoger.Text = pendiente > 0 and ("RECOGER " .. Formulas.Dinero(pendiente)) or "RECOGER"
 		local enRecamara = jugador:GetAttribute("EnRecamara") == true
@@ -519,6 +538,10 @@ function Interfaz.Iniciar()
 			Interfaz.Grande("¡SUBIR DE NIVEL!", "Nivel " .. a .. "  ·  Pulmones +" .. Formulas.Corto(b), Color3.fromRGB(255, 230, 90))
 		elseif evento == "Jabon" then
 			avisoJabon(a)
+		elseif evento == "Globo" then
+			Sonidos.Tocar("Nivel")
+			Interfaz.Destello(Color3.fromRGB(255, 200, 120))
+			Interfaz.Grande("¡GLOBO DE " .. Formulas.Mayus(tostring(a)) .. "!", "🫁 +" .. Formulas.Corto(tonumber(b) or 0) .. " Pulmones por segundo", Color3.fromRGB(255, 160, 220))
 		end
 	end)
 end

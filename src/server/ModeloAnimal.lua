@@ -105,7 +105,7 @@ function ModeloAnimal.Crear(especieId: string, escala: number, colorMutacion: Co
 			local mp = malla:Clone()
 			mp.Name = "Host"
 			mp.Size = pz.Tamano * k
-			mp.CFrame = CFrame.new(pz.Centro * k)
+			mp.CFrame = CFrame.new(pz.Centro * k) * (Config.Arte.GirarMallas and CFrame.Angles(0, math.pi, 0) or CFrame.identity)
 			apagar(mp)
 			mp.CastShadow = not esCara
 			if oculta then

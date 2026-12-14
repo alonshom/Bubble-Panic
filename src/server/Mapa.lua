@@ -1,12 +1,18 @@
 -- Construye el mapa estilo bloques y reparte los corrales.
--- Pasto a cuadros de dos tonos, muros de tierra con borde de pasto, 6 zonas con adornos,
+-- El Sendero es un PASILLO ANGOSTO (48 studs) hundido entre muros altos de tierra a cuadros; arriba
+-- de los muros hay pasto con los adornos de cada zona. En la boca del pasillo hay una franja a
+-- cuadros naranja y amarillo con las 6 plataformas de soplado en fila, cada una del color de su
+-- corral. Los corrales van detrás en 3 columnas de 2 (cada plataforma queda frente a la columna de
+-- su corral) y la plaza a un costado. Pasto a cuadros de dos tonos, 6 zonas con adornos,
 -- corrales con Recámara de Globo, cartel para ampliar y billetes, plaza con puesto de jabones,
 -- tablero de eventos y el duende Pompón. Todo con bloques (Parts): nada de la Toolbox.
 local Workspace = game:GetService("Workspace")
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local CollectionService = game:GetService("CollectionService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Formulas = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Formulas"))
 local M = Config.Mapa
 
 local Mapa = {}
@@ -16,6 +22,10 @@ local duenos: { [number]: Player? } = {}
 local rng = Random.new(7)
 
 local FUENTE = Enum.Font.FredokaOne
+local PLAZA_MEDIO = 46 -- la plaza mide 92 x 92
+-- Corrales en columnas de 2 (adelante y atrás). Mirando hacia el pasillo (como al aparecer), 1-2
+-- quedan a la izquierda, 3-4 al centro y 5-6 a la derecha. Ojo: mirando hacia +Z, la izquierda es +X.
+local FILAS = math.ceil(M.Corrales / M.CorralesPorFila)
 
 local function bloque(nombre: string, tam: Vector3, pos: Vector3, color: Color3, padre: Instance, material: Enum.Material?): Part
 	local p = Instance.new("Part")
@@ -40,10 +50,12 @@ local function adorno(nombre: string, tam: Vector3, pos: Vector3, color: Color3,
 	return p
 end
 
-local function cartel(parte: BasePart, texto: string, alto: number, color: Color3?, ancho: number?): TextLabel
+-- Cartel flotante medido en STUDS (ancho x alto), como un cartel de verdad: de lejos se ve chico,
+-- así los carteles de distintos corrales nunca se enciman en la pantalla.
+local function cartel(parte: BasePart, texto: string, alto: number, color: Color3?, ancho: number?, altoCartel: number?): TextLabel
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Cartel"
-	gui.Size = UDim2.fromOffset(ancho or 260, 60)
+	gui.Size = UDim2.fromScale(ancho or 9, altoCartel or 2.4)
 	gui.StudsOffset = Vector3.new(0, alto, 0)
 	gui.AlwaysOnTop = false
 	gui.MaxDistance = 250
@@ -62,11 +74,11 @@ local function cartel(parte: BasePart, texto: string, alto: number, color: Color
 end
 
 -- Cartel plano pegado a una cara de un bloque (SurfaceGui).
-local function letrero(parte: BasePart, cara: Enum.NormalId, texto: string, fondo: Color3, colorTexto: Color3?): TextLabel
+local function letrero(parte: BasePart, cara: Enum.NormalId, texto: string, fondo: Color3, colorTexto: Color3?, pixeles: number?): TextLabel
 	local sg = Instance.new("SurfaceGui")
 	sg.Name = "Letrero"
 	sg.Face = cara
-	sg.PixelsPerStud = 40
+	sg.PixelsPerStud = pixeles or 40
 	sg.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	sg.Parent = parte
 	local f = Instance.new("Frame")
@@ -134,7 +146,8 @@ local function muroX(z: number, x0: number, x1: number, colores: { Color3 }, pad
 			local c = colores[((i + fila) % 2) + 1]
 			bloque("Muro", Vector3.new(lx, paso, 6), Vector3.new(x0 + (i + 0.5) * lx, fila * paso + paso / 2, z), c, padre)
 		end
-		bloque("Borde", Vector3.new(lx, 2, 7), Vector3.new(x0 + (i + 0.5) * lx, filas * paso + 1, z), colores[3], padre)
+		-- 0,1 más alto que el borde de los muros en Z: donde se cruzan no quedan caras parejas (parpadeo)
+		bloque("Borde", Vector3.new(lx, 2.1, 7), Vector3.new(x0 + (i + 0.5) * lx, filas * paso + 1.05, z), colores[3], padre)
 	end
 end
 
@@ -155,14 +168,31 @@ local function decorarZona(zona, padre: Instance)
 	local f = Instance.new("Folder")
 	f.Name = "Deco_" .. zona.Id
 	f.Parent = padre
+	local puestos: { Vector3 } = {}
 	local function punto(): Vector3
-		-- a los costados del campo, dejando libre el centro (por donde vuela la burbuja)
-		local lado = rng:NextNumber() < 0.5 and -1 or 1
-		local x = lado * rng:NextNumber(40, M.CampoX - 10)
-		local z = rng:NextNumber(zona.ZDesde + 6, zona.ZHasta - 6)
-		return Vector3.new(x, 1, z)
+		-- arriba de los muros (en el pasto de la meseta), a los dos lados del pasillo, separados entre
+		-- sí: dos adornos encimados tendrían caras parejas que parpadean
+		local p = Vector3.zero
+		for _ = 1, 12 do
+			local lado = rng:NextNumber() < 0.5 and -1 or 1
+			local x = lado * rng:NextNumber(M.CampoX + 12, M.CampoX + M.Meseta - 8)
+			local z = rng:NextNumber(zona.ZDesde + 6, zona.ZHasta - 6)
+			p = Vector3.new(x, M.ParedAlto + 1 + rng:NextNumber(0, 0.06), z)
+			local libre = true
+			for _, q in ipairs(puestos) do
+				if (q - p).Magnitude < 10 then
+					libre = false
+					break
+				end
+			end
+			if libre then
+				break
+			end
+		end
+		table.insert(puestos, p)
+		return p
 	end
-	for _ = 1, 12 do
+	for _ = 1, 14 do
 		local p = punto()
 		if zona.Deco == "flores" then
 			local c = ({ Color3.fromRGB(255, 90, 140), Color3.fromRGB(255, 230, 70), Color3.fromRGB(160, 110, 255) })[rng:NextInteger(1, 3)]
@@ -201,19 +231,59 @@ end
 
 -- ───────────────────────────── corrales
 
-function Mapa.XCorral(indice: number): number
-	return (indice - (M.Corrales + 1) / 2) * M.Separacion
+-- Centro del corral: 3 columnas de 2 (en cada columna el impar va adelante y el par atrás). Mirando
+-- hacia el pasillo, la columna 1-2 queda a la izquierda (+X), 3-4 al centro y 5-6 a la derecha (-X):
+-- así las plataformas 1..6, que se leen de izquierda a derecha, quedan frente a la columna de su corral.
+function Mapa.CentroCorral(indice: number): (number, number)
+	local col = math.floor((indice - 1) / FILAS)
+	local fila = (indice - 1) % FILAS
+	local x = ((M.CorralesPorFila - 1) / 2 - col) * M.Separacion
+	return x, M.CorralZ - fila * M.FilaSeparacion
 end
 
+-- X de la plataforma de soplado: todas en fila en la boca del pasillo. Para quien mira hacia el
+-- pasillo (al aparecer, al volver del corral) la 1 queda a la izquierda (+X) y la 6 a la derecha.
+function Mapa.XPlataforma(indice: number): number
+	return ((M.Corrales + 1) / 2 - indice) * M.PlataformaSeparacion
+end
+
+-- Orden en que se reparten los corrales: primero la fila de adelante (la más cerca del pasillo),
+-- empezando por el centro.
+local ORDEN: { number } = {}
+for i = 1, M.Corrales do
+	table.insert(ORDEN, i)
+end
+table.sort(ORDEN, function(a, b)
+	local medio = (M.CorralesPorFila - 1) / 2
+	local fa, fb = (a - 1) % FILAS, (b - 1) % FILAS
+	if fa ~= fb then
+		return fa < fb
+	end
+	local ca, cb = math.abs(math.floor((a - 1) / FILAS) - medio), math.abs(math.floor((b - 1) / FILAS) - medio)
+	if ca ~= cb then
+		return ca < cb
+	end
+	return a < b
+end)
+
+-- Un color por corral (cartel, borde de la plataforma y número) para encontrar el tuyo rápido.
+local COLORES = {
+	Color3.fromRGB(255, 90, 90), Color3.fromRGB(255, 170, 40), Color3.fromRGB(255, 225, 60),
+	Color3.fromRGB(90, 210, 90), Color3.fromRGB(70, 160, 255), Color3.fromRGB(190, 110, 255),
+}
+Mapa.Colores = COLORES
+
 -- Posición de un espacio del corral (6 columnas x 4 filas, en la parte de atrás).
-local function posEspacio(x: number, n: number): Vector3
+local function posEspacio(x: number, cz: number, n: number): Vector3
 	local cols = Config.Corral.Columnas
 	local col = (n - 1) % cols
 	local fila = math.floor((n - 1) / cols)
-	return Vector3.new(x + (col - (cols - 1) / 2) * 8.6, 1.2, M.CorralZ - M.CorralFondo / 2 + 4 + fila * 8.4)
+	return Vector3.new(x + (col - (cols - 1) / 2) * 8.6, 1.2, cz - M.CorralFondo / 2 + 4 + fila * 8.4)
 end
 
-local function cerca(nombre: string, desde: Vector3, hasta: Vector3, padre: Instance)
+-- Cerca de madera. Con Navidad lleva una guirnalda con focos grandes encima (el cliente los hace
+-- parpadear por grupos para que se vean de día). `saltar(p)` = true deja ese foco sin poner.
+local function cerca(nombre: string, desde: Vector3, hasta: Vector3, padre: Instance, saltar: ((Vector3) -> boolean)?)
 	local madera = Color3.fromRGB(150, 100, 55)
 	local clara = Color3.fromRGB(185, 130, 75)
 	local d = hasta - desde
@@ -230,12 +300,22 @@ local function cerca(nombre: string, desde: Vector3, hasta: Vector3, padre: Inst
 		t.CFrame = cf + Vector3.new(0, y, 0)
 	end
 	if M.Navidad then
-		local colores = { Color3.fromRGB(255, 60, 60), Color3.fromRGB(60, 220, 90), Color3.fromRGB(255, 220, 60), Color3.fromRGB(80, 160, 255) }
+		local colores = { Color3.fromRGB(255, 50, 50), Color3.fromRGB(40, 230, 80), Color3.fromRGB(255, 215, 40), Color3.fromRGB(60, 150, 255) }
 		local nl = math.floor(largo / 2.5)
+		-- la guirnalda va apoyada arriba de los postes y los focos, parados encima (se ven de lejos)
+		local cable = adorno("Guirnalda", Vector3.new(0.5, 0.5, largo), medio, Color3.fromRGB(30, 120, 50), padre)
+		cable.CFrame = cf + Vector3.new(0, 4.85, 0)
 		for i = 1, nl do
-			local p = desde + d * (i / (nl + 1)) + Vector3.new(0, 4.3 - math.abs(math.sin(i * 0.9)) * 0.5, 0)
-			local luz = adorno("Luz", Vector3.new(0.5, 0.7, 0.5), p, colores[(i % 4) + 1], padre, Enum.Material.Neon)
-			luz.CastShadow = false
+			local p = desde + d * (i / (nl + 1)) + Vector3.new(0, 5.85, 0)
+			if not (saltar and saltar(p)) then
+				local color = colores[(i % 4) + 1]
+				local luz = adorno("Luz", Vector3.new(1.1, 1.5, 1.1), p, color, padre, Enum.Material.Neon)
+				luz.CFrame = cf.Rotation + p
+				luz.CastShadow = false
+				luz:SetAttribute("Grupo", i % 2)
+				luz:SetAttribute("ColorBase", color)
+				CollectionService:AddTag(luz, "LuzNavidad")
+			end
 		end
 	end
 end
@@ -243,7 +323,7 @@ end
 local function construirRecamara(modelo: Model, x: number, z: number)
 	local r = Instance.new("Model")
 	r.Name = "Recamara"
-	local color = Config.Recamara.Niveles[1].Color
+	local color = Color3.fromRGB(120, 60, 170)
 	local piso = bloque("Centro", Vector3.new(10, 0.6, 10), Vector3.new(x, 1.3, z), Color3.fromRGB(60, 30, 90), r)
 	piso.Material = Enum.Material.Neon
 	piso.Transparency = 0.3
@@ -257,20 +337,27 @@ local function construirRecamara(modelo: Model, x: number, z: number)
 	end
 	local techo = bloque("Techo", Vector3.new(13, 2, 3), Vector3.new(x, 14, z), color, r)
 	techo:SetAttribute("Marco", true)
-	-- el globo gigante que se infla y desinfla (el cliente lo anima)
+	-- el nombre va pegado al techo (por los dos lados): es un letrero de verdad, nunca se encima
+	for _, cara in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
+		letrero(techo, cara, "RECÁMARA DE GLOBO", color)
+	end
+	-- el globo gigante que se infla y desinfla (el cliente lo anima; mide de 5 a 8 studs)
 	local globo = adorno("Globo", Vector3.new(6, 6, 6), Vector3.new(x, 19.5, z), Color3.fromRGB(255, 90, 160), r, Enum.Material.SmoothPlastic)
 	globo.Shape = Enum.PartType.Ball
 	globo:SetAttribute("Y", 19.5)
 	adorno("Nudo", Vector3.new(0.8, 1.2, 0.8), Vector3.new(x, 16.1, z), Color3.fromRGB(230, 70, 140), r)
-	local t = cartel(techo, "RECÁMARA DE GLOBO\nNivel 1 · Madera", 4.5, Color3.fromRGB(255, 200, 240), 300)
-	t.Parent.Name = "Titulo"
+	-- qué globo tiene (lo escribe Recamara.lua): ARRIBA del globo gigante, no adentro
+	local t = cartel(techo, "", 12.5, Color3.fromRGB(255, 200, 240), 11, 3.2)
+	local bb = t.Parent :: BillboardGui
+	bb.Name = "Titulo"
+	bb.MaxDistance = 160
 	r.PrimaryPart = piso
 	r.Parent = modelo
 	-- botón para mejorar la recámara (lo atiende Recamara.lua en el servidor)
 	local pedestal = bloque("Mejorar", Vector3.new(2.4, 3, 2.4), Vector3.new(x - 8.2, 2.5, z + 3.5), Color3.fromRGB(255, 190, 60), r)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "Prompt"
-	prompt.ActionText = "Mejorar recámara"
+	prompt.ActionText = "Mejorar globo"
 	prompt.ObjectText = "Recámara de Globo"
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = 9
@@ -280,41 +367,50 @@ local function construirRecamara(modelo: Model, x: number, z: number)
 end
 
 local function construirCorral(indice: number): Model
-	local x = Mapa.XCorral(indice)
+	local x, cz = Mapa.CentroCorral(indice)
+	local color = COLORES[indice] or Color3.new(1, 1, 1)
 	local modelo = Instance.new("Model")
 	modelo.Name = "Corral_" .. indice
 	modelo:SetAttribute("Indice", indice)
 	modelo:SetAttribute("Dueno", 0)
 
 	local mx, mz = M.CorralAncho / 2, M.CorralFondo / 2
-	local suelo = cuadros("Suelo", x - mx, x + mx, M.CorralZ - mz, M.CorralZ + mz, { Color3.fromRGB(110, 225, 80), Color3.fromRGB(135, 240, 100) }, modelo, 0.55)
-	local base = bloque("Base", Vector3.new(2, 1, 2), Vector3.new(x, 0.5, M.CorralZ), Color3.fromRGB(110, 225, 80), modelo)
+	local suelo = cuadros("Suelo", x - mx, x + mx, cz - mz, cz + mz, { Color3.fromRGB(110, 225, 80), Color3.fromRGB(135, 240, 100) }, modelo, 0.55)
+	suelo.Name = "SueloCorral"
+	local base = bloque("Base", Vector3.new(2, 1, 2), Vector3.new(x, 0.5, cz), Color3.fromRGB(110, 225, 80), modelo)
 	base.Transparency = 1
 	base.CanCollide = false
 	modelo.PrimaryPart = base
-	suelo.Name = "SueloCorral"
 
-	-- cerca de madera (abertura adelante, en el centro)
-	local y = 0
-	local z0, z1 = M.CorralZ - mz, M.CorralZ + mz
-	cerca("Atras", Vector3.new(x - mx, y, z0), Vector3.new(x + mx, y, z0), modelo)
-	cerca("Izq", Vector3.new(x - mx, y, z0), Vector3.new(x - mx, y, z1), modelo)
-	cerca("Der", Vector3.new(x + mx, y, z0), Vector3.new(x + mx, y, z1), modelo)
-	cerca("FrenteI", Vector3.new(x - mx, y, z1), Vector3.new(x - 6, y, z1), modelo)
-	cerca("FrenteD", Vector3.new(x + 6, y, z1), Vector3.new(x + mx, y, z1), modelo)
+	-- cerca de madera con luces (abertura adelante, en el centro)
+	local z0, z1 = cz - mz, cz + mz
+	cerca("Atras", Vector3.new(x - mx, 0, z0), Vector3.new(x + mx, 0, z0), modelo)
+	cerca("Izq", Vector3.new(x - mx, 0, z0), Vector3.new(x - mx, 0, z1), modelo)
+	cerca("Der", Vector3.new(x + mx, 0, z0), Vector3.new(x + mx, 0, z1), modelo)
+	local xAmpliar = x - mx + 8
+	cerca("FrenteI", Vector3.new(x - mx, 0, z1), Vector3.new(x - 6, 0, z1), modelo, function(p)
+		return math.abs(p.X - xAmpliar) < 5.4 -- sin focos detrás del cartel de ampliar
+	end)
+	cerca("FrenteD", Vector3.new(x + 6, 0, z1), Vector3.new(x + mx, 0, z1), modelo)
+	-- portón con el número y el color del corral
+	for _, ox in ipairs({ -6.5, 6.5 }) do
+		bloque("Porton", Vector3.new(1.4, 8, 1.4), Vector3.new(x + ox, 4, z1), color, modelo)
+	end
+	local arco = bloque("PortonArco", Vector3.new(14.4, 2, 1.4), Vector3.new(x, 8.6, z1), color, modelo)
+	letrero(arco, Enum.NormalId.Back, "CORRAL " .. indice, color:Lerp(Color3.new(0, 0, 0), 0.3))
 
-	-- espacios para animales (los bloqueados se ven grises con candado; ver Corral.lua)
+	-- espacios para animales (los bloqueados se ven oscuros con candado; ver Corral.lua)
 	for n = 1, Config.Corral.EspaciosMax do
-		local espacio = bloque("Espacio_" .. n, Vector3.new(7, 0.4, 7), posEspacio(x, n), Color3.fromRGB(200, 200, 205), modelo)
+		local espacio = bloque("Espacio_" .. n, Vector3.new(7, 0.4, 7), posEspacio(x, cz, n), Color3.fromRGB(200, 200, 205), modelo)
 		espacio:SetAttribute("Numero", n)
 	end
 
 	-- cartel con el dueño y las monedas pendientes
-	local poste = bloque("Cartel", Vector3.new(1, 6, 1), Vector3.new(x + 8, 4, z1 - 1.5), Color3.fromRGB(130, 95, 60), modelo)
-	cartel(poste, "Corral libre", 5)
+	local poste = bloque("Cartel", Vector3.new(1, 6, 1), Vector3.new(x + 9, 4, z1 - 1.5), Color3.fromRGB(130, 95, 60), modelo)
+	cartel(poste, "Corral libre", 5, nil, 10, 2.6)
 
 	-- cartel de ampliar (🐾 8 > 10 — $2K) en la cerca de adelante
-	local tabla = bloque("Ampliar", Vector3.new(9, 4.5, 0.6), Vector3.new(x - mx + 8, 4.2, z1 + 0.6), Color3.fromRGB(240, 240, 250), modelo)
+	local tabla = bloque("Ampliar", Vector3.new(9, 4.5, 0.6), Vector3.new(xAmpliar, 4.2, z1 + 0.6), Color3.fromRGB(240, 240, 250), modelo)
 	letrero(tabla, Enum.NormalId.Front, "🐾 8 > 10\n$2K", Color3.fromRGB(40, 35, 70))
 	letrero(tabla, Enum.NormalId.Back, "🐾 8 > 10\n$2K", Color3.fromRGB(40, 35, 70))
 	local pa = Instance.new("ProximityPrompt")
@@ -334,51 +430,82 @@ local function construirCorral(indice: number): Model
 
 	construirRecamara(modelo, x + mx - 9, z1 - 7)
 
-	-- plataforma de lanzamiento a cuadros naranja y amarillo, mirando al Sendero de Zonas
-	local pf = Instance.new("Model")
-	pf.Name = "PlataformaDeco"
-	pf.Parent = modelo
-	for i = 0, 5 do
-		for j = 0, 3 do
-			local c = ((i + j) % 2 == 0) and Color3.fromRGB(255, 150, 40) or Color3.fromRGB(255, 215, 60)
-			bloque("Cuadro", Vector3.new(2, 0.3, 2), Vector3.new(x - 5 + i * 2, 1.2, M.PlataformaZ - 3 + j * 2), c, pf)
-		end
-	end
-	local plataforma = bloque("Plataforma", Vector3.new(12, 1, 8), Vector3.new(x, 0.6, M.PlataformaZ), Color3.fromRGB(255, 180, 50), modelo)
-	cartel(plataforma, "¡Sopla aquí!", 4, Color3.fromRGB(255, 230, 120))
+	-- plataforma de soplado: un cuadro del color del corral sobre la franja a cuadros de la boca del
+	-- pasillo, con borde blanco y un letrero bajito detrás ("3 · Nombre") que se lee al volver del corral
+	local px = Mapa.XPlataforma(indice)
+	local t = M.PlataformaTam
+	local yFranja = 1.2 -- arriba de la franja
+	bloque("Plataforma", Vector3.new(t, 0.5, t), Vector3.new(px, yFranja + 0.25, M.PlataformaZ), color, modelo)
+	bloque("PlataformaBorde", Vector3.new(t + 0.8, 0.3, t + 0.8), Vector3.new(px, yFranja + 0.15, M.PlataformaZ), Color3.new(1, 1, 1), modelo)
+	local tablaP = adorno("CartelPlataforma", Vector3.new(t, 1.6, 0.3), Vector3.new(px, yFranja + 0.8, M.PlataformaZ - t / 2 - 0.9), color:Lerp(Color3.new(0, 0, 0), 0.3), modelo)
+	letrero(tablaP, Enum.NormalId.Front, "Plataforma " .. indice, color:Lerp(Color3.new(0, 0, 0), 0.3))
 
 	modelo.Parent = carpeta:FindFirstChild("Corrales")
 	return modelo
 end
 
--- ───────────────────────────── campo, plaza y alrededores
+-- ───────────────────────────── el pasillo, la plaza y alrededores
+
+-- Franja a cuadros naranja y amarillo en la boca del pasillo (ahí van las 6 plataformas).
+local function construirFranja(padre: Instance)
+	local f = Instance.new("Folder")
+	f.Name = "Franja"
+	f.Parent = padre
+	local X = M.CampoX
+	local z0, z1 = M.FranjaZ, Config.Zonas[1].ZDesde
+	local nx = math.max(1, math.floor(2 * X / 4 + 0.5))
+	local nz = math.max(1, math.floor((z1 - z0) / 3.5 + 0.5))
+	local lx, lz = 2 * X / nx, (z1 - z0) / nz
+	for i = 0, nx - 1 do
+		for j = 0, nz - 1 do
+			local c = ((i + j) % 2 == 0) and Color3.fromRGB(255, 150, 40) or Color3.fromRGB(255, 215, 60)
+			bloque("Cuadro", Vector3.new(lx, 0.4, lz), Vector3.new(-X + (i + 0.5) * lx, 1, z0 + (j + 0.5) * lz), c, f)
+		end
+	end
+end
 
 local function construirCampo()
 	local campo = Instance.new("Folder")
 	campo.Name = "Sendero"
 	campo.Parent = carpeta
 	local X = M.CampoX
+	local A = M.ParedAlto
+	local W = M.Meseta
+	construirFranja(campo)
 	for i, zona in ipairs(Config.Zonas) do
 		local f = cuadros("Zona_" .. zona.Id, -X, X, zona.ZDesde, zona.ZHasta, zona.Tonos, campo)
 		f:SetAttribute("Zona", i)
-		muroZ(-X - 3, zona.ZDesde, zona.ZHasta, zona.Muro, campo)
-		muroZ(X + 3, zona.ZDesde, zona.ZHasta, zona.Muro, campo)
-		-- arco de entrada con el nombre y la suerte
-		local alto = M.ParedAlto + 6
-		for _, sx in ipairs({ -1, 1 }) do
-			adorno("ArcoPilar", Vector3.new(4, alto, 4), Vector3.new(sx * 30, alto / 2, zona.ZDesde), zona.Muro[1], campo)
+		for _, lado in ipairs({ -1, 1 }) do
+			-- meseta: bloque de tierra alto con pasto a cuadros arriba. Empieza 1 stud DENTRO del muro
+			-- a cuadros: si su cara quedara pareja con la del muro, las dos parpadearían.
+			local cx = lado * (X + 1 + (W - 1) / 2)
+			bloque("Meseta", Vector3.new(W - 1, A, zona.ZHasta - zona.ZDesde), Vector3.new(cx, A / 2, (zona.ZDesde + zona.ZHasta) / 2), zona.Muro[2], campo)
+			local x0, x1 = X + 3, X + W
+			if lado < 0 then
+				x0, x1 = -X - W, -X - 3
+			end
+			cuadros("Arriba", x0, x1, zona.ZDesde, zona.ZHasta, zona.Tonos, campo, A + 0.5)
+			-- cara del muro hacia el pasillo, a cuadros, con borde de pasto
+			muroZ(lado * (X + 3), zona.ZDesde, zona.ZHasta, zona.Muro, campo)
 		end
-		local viga = adorno("ArcoViga", Vector3.new(64, 3, 4), Vector3.new(0, alto + 1.5, zona.ZDesde), zona.Muro[3], campo)
-		cartel(viga, zona.Icono .. " " .. zona.Nombre .. "\nSuerte x" .. zona.Suerte, 4, Color3.new(1, 1, 1), 420)
+		-- arco de entrada con el nombre y la suerte pintados en la viga (letrero de verdad: los 6
+		-- arcos se ven uno detrás de otro sin que sus textos se encimen)
+		local alto = A + 8
+		for _, sx in ipairs({ -1, 1 }) do
+			adorno("ArcoPilar", Vector3.new(4, alto, 4), Vector3.new(sx * (X - 2), alto / 2, zona.ZDesde), zona.Muro[1], campo)
+		end
+		local viga = adorno("ArcoViga", Vector3.new(2 * X, 4, 4), Vector3.new(0, alto + 2, zona.ZDesde), zona.Muro[3], campo)
+		letrero(viga, Enum.NormalId.Front, zona.Icono .. " " .. Formulas.Mayus(zona.Nombre) .. "  ·  SUERTE x" .. zona.Suerte, zona.Muro[2], nil, 30)
 		decorarZona(zona, campo)
 	end
-	-- línea blanca en el centro (por donde suele ir la burbuja)
+	-- línea blanca en el centro (por donde vuela la burbuja)
 	for z = Config.Zonas[1].ZDesde + 4, M.CampoZFin - 4, 10 do
 		adorno("Linea", Vector3.new(1, 0.1, 6), Vector3.new(0, 1.05, z), Color3.new(1, 1, 1), campo)
 	end
-	-- fondo
+	-- fondo del pasillo
 	local ultima = Config.Zonas[#Config.Zonas]
-	muroX(M.CampoZFin + 3, -X - 6, X + 6, ultima.Muro, campo)
+	muroX(M.CampoZFin + 3, -X - W - 0.5, X + W + 0.5, ultima.Muro, campo)
+	bloque("Tapa", Vector3.new(2 * (X + W) - 0.2, A, 6), Vector3.new(0, A / 2, M.CampoZFin + 6), ultima.Muro[2], campo)
 end
 
 local function construirPlaza()
@@ -387,12 +514,12 @@ local function construirPlaza()
 	plaza.Parent = carpeta
 	local zc = M.CorralZ - M.CorralFondo / 2 - 26
 	-- suelo de la plaza
-	cuadros("Suelo", -70, 70, zc - 20, zc + 20, { Color3.fromRGB(230, 215, 190), Color3.fromRGB(245, 232, 210) }, plaza, 0.6)
+	cuadros("Suelo", -PLAZA_MEDIO, PLAZA_MEDIO, zc - 22, zc + 22, { Color3.fromRGB(230, 215, 190), Color3.fromRGB(245, 232, 210) }, plaza, 0.6)
 
 	-- puesto de jabones (toldo a rayas)
 	local px = -32
 	local mostrador = bloque("Mostrador", Vector3.new(16, 3.5, 4), Vector3.new(px, 2.3, zc + 3), Color3.fromRGB(160, 105, 60), plaza)
-	for _, ox in ipairs({ -7.5, 7.5 }) do
+	for _, ox in ipairs({ -7.4, 7.4 }) do
 		bloque("Poste", Vector3.new(1, 10, 1), Vector3.new(px + ox, 5.5, zc + 3), Color3.fromRGB(140, 90, 50), plaza)
 	end
 	for k = 0, 7 do
@@ -434,7 +561,7 @@ local function construirPlaza()
 	tt.Name = "Texto"
 	tt.TextXAlignment = Enum.TextXAlignment.Center
 	for _, ox in ipairs({ -8, 8 }) do
-		bloque("PataTablero", Vector3.new(1, 2, 1), Vector3.new(26 + ox, 1, zc - 4), Color3.fromRGB(140, 90, 50), plaza)
+		bloque("PataTablero", Vector3.new(1, 2, 0.8), Vector3.new(26 + ox, 1, zc - 4), Color3.fromRGB(140, 90, 50), plaza)
 	end
 
 	-- el duende Pompón (habla del evento)
@@ -453,7 +580,7 @@ local function construirPlaza()
 	bloque("Cinturon", Vector3.new(2.5, 0.4, 1.7), Vector3.new(dx, 2.2, dz), Color3.fromRGB(40, 30, 30), duende)
 	duende.PrimaryPart = cuerpo
 	duende:PivotTo(CFrame.new(dx, 2.6, dz) * CFrame.Angles(0, math.rad(180), 0))
-	cartel(cuerpo, "Duende Pompón", 5.5, Color3.fromRGB(255, 240, 150), 200)
+	cartel(cuerpo, "Duende Pompón", 5.5, Color3.fromRGB(255, 240, 150), 8, 1.8)
 	local ph = Instance.new("ProximityPrompt")
 	ph.ActionText = "Hablar"
 	ph.ObjectText = "Pompón"
@@ -466,7 +593,7 @@ local function construirPlaza()
 
 	-- adornos de temporada
 	if M.Navidad then
-		for _, p in ipairs({ Vector3.new(-62, 1, zc - 14), Vector3.new(62, 1, zc - 14), Vector3.new(-62, 1, zc + 14), Vector3.new(62, 1, zc + 14) }) do
+		for _, p in ipairs({ Vector3.new(-40, 1, zc - 16), Vector3.new(40, 1, zc - 16), Vector3.new(-40, 1, zc + 16), Vector3.new(40, 1, zc + 16) }) do
 			arbol(p, plaza, Color3.fromRGB(30, 130, 70), 4, true)
 			adorno("Estrella", Vector3.new(1.6, 1.6, 0.6), p + Vector3.new(0, 12.4, 0), Color3.fromRGB(255, 220, 60), plaza, Enum.Material.Neon)
 		end
@@ -476,6 +603,13 @@ local function construirPlaza()
 			adorno("Lazo", Vector3.new(2.5, 2.3, 0.5), r.Position, Color3.new(1, 1, 1), plaza)
 		end
 	end
+	-- se arma en el centro y se mueve a su lugar (a un costado de los corrales)
+	local mover = Vector3.new(M.PlazaX, 0, M.PlazaZ - zc)
+	for _, d in ipairs(plaza:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.CFrame = d.CFrame + mover
+		end
+	end
 	return plaza
 end
 
@@ -483,15 +617,21 @@ local function construirAlrededores()
 	local f = Instance.new("Folder")
 	f.Name = "Alrededores"
 	f.Parent = carpeta
-	local X = M.CampoX
+	-- desde los corrales del lado -X hasta la plaza (lado +X), con 20 studs de margen
+	local xIzq = -math.max((M.CorralesPorFila - 1) / 2 * M.Separacion + M.CorralAncho / 2 + 20, M.CampoX + M.Meseta)
+	local xDer = math.max(M.PlazaX + PLAZA_MEDIO + 6, M.CampoX + M.Meseta)
 	local zFrente = Config.Zonas[1].ZDesde
-	local zAtras = M.CorralZ - M.CorralFondo / 2 - 50
-	-- pasto bajo corrales, plataformas y plaza
-	cuadros("Pasto", -X, X, zAtras, zFrente, { Color3.fromRGB(84, 214, 64), Color3.fromRGB(110, 232, 84) }, f, 0.45)
+	local zAtras = M.CorralZ - (FILAS - 1) * M.FilaSeparacion - M.CorralFondo / 2 - 22
+	-- pasto bajo corrales, plataformas y plaza (llega hasta el muro de adelante, no por debajo de él)
+	cuadros("Pasto", xIzq, xDer, zAtras, zFrente - 6, { Color3.fromRGB(84, 214, 64), Color3.fromRGB(110, 232, 84) }, f, 0.45)
 	local muro = Config.Zonas[1].Muro
-	muroZ(-X - 3, zAtras, zFrente, muro, f)
-	muroZ(X + 3, zAtras, zFrente, muro, f)
-	muroX(zAtras - 3, -X - 6, X + 6, muro, f)
+	-- los muros de los costados terminan donde empieza el muro de adelante (sin caras parejas)
+	muroZ(xIzq - 3, zAtras, zFrente - 6, muro, f)
+	muroZ(xDer + 3, zAtras, zFrente - 6, muro, f)
+	muroX(zAtras - 3, xIzq - 6, xDer + 6, muro, f)
+	-- frente: muro alto a los lados de la boca del pasillo (el único camino es el pasillo)
+	muroX(zFrente - 3, xIzq - 6, -M.CampoX, muro, f)
+	muroX(zFrente - 3, M.CampoX, xDer + 6, muro, f)
 end
 
 local function luces()
@@ -542,7 +682,7 @@ function Mapa.Construir()
 	-- la base vieja del lugar (si existe) queda tapada; el SpawnLocation se mueve a la plaza
 	local spawn = Workspace:FindFirstChildOfClass("SpawnLocation")
 	if spawn then
-		spawn.Position = Vector3.new(0, 1, M.CorralZ - M.CorralFondo / 2 - 26)
+		spawn.Position = Vector3.new(M.PlazaX, 1, M.PlazaZ)
 	end
 end
 
@@ -576,13 +716,22 @@ local function textoDueno(corral: Model, texto: string)
 	end
 end
 
+local function textoPlataforma(indice: number, nombre: string?)
+	local tabla = corrales[indice] and corrales[indice]:FindFirstChild("CartelPlataforma")
+	local t = tabla and tabla:FindFirstChild("Texto", true) :: TextLabel?
+	if t then
+		t.Text = nombre and (indice .. " · " .. nombre) or ("Plataforma " .. indice)
+	end
+end
+
 function Mapa.AsignarCorral(jugador: Player): number?
-	for i = 1, M.Corrales do
+	for _, i in ipairs(ORDEN) do
 		if not duenos[i] then
 			duenos[i] = jugador
 			local corral = corrales[i]
 			corral:SetAttribute("Dueno", jugador.UserId)
 			textoDueno(corral, "Corral de " .. jugador.DisplayName)
+			textoPlataforma(i, jugador.DisplayName)
 			jugador:SetAttribute("Corral", i)
 			return i
 		end
@@ -601,6 +750,7 @@ function Mapa.LiberarCorral(jugador: Player)
 			local corral = corrales[i]
 			corral:SetAttribute("Dueno", 0)
 			textoDueno(corral, "Corral libre")
+			textoPlataforma(i, nil)
 		end
 	end
 end

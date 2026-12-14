@@ -131,6 +131,9 @@ local function terminar(jugador: Player, s: Sesion)
 	local personaje = jugador.Character
 	local raiz = personaje and personaje:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local origen = (raiz and raiz.Position or plataforma) + Vector3.new(0, 1.5, 0) + s.Dir * 2
+	-- la burbuja sale siempre por dentro del pasillo (aunque estés en la orilla de la plataforma)
+	local bordeX = Config.Mapa.CampoX - 1.5
+	origen = Vector3.new(math.clamp(origen.X, -bordeX, bordeX), origen.Y, origen.Z)
 	local vuelo = math.max(S.VueloSegundosMin, (destino - origen).Magnitude * S.VueloSegundosPorStud)
 
 	Remotos.SoplidoCliente:FireClient(jugador, "Fin", promedio, distancia, perfecto, extra)

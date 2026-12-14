@@ -3,7 +3,7 @@
 
 local Config = {}
 
-Config.Version = "0.4.0"
+Config.Version = "0.4.1"
 
 -- Nombre del DataStore. En Studio se usa SIEMPRE la copia de prueba. (Guardado: Etapa 2)
 Config.DataStore = {
@@ -37,7 +37,7 @@ Config.Soplido = {
 	ToquesMaxPorSegundo = 15, -- límite humano por pulmón que revisa el servidor
 	PromedioMinimo = 0.05, -- con menos, la burbuja sale "floja" y no vuela
 	EsperaEntreSoplidos = 0.75, -- segundos
-	RadioPlataforma = 14, -- hay que estar así de cerca de tu plataforma de soplado
+	RadioPlataforma = 6, -- hay que estar así de cerca del centro de tu plataforma de soplado (mide 6x6)
 	VueloSegundosMin = 0.8,
 	VueloSegundosPorStud = 0.012,
 	AlturaArco = 0.15, -- altura del arco = distancia * esto
@@ -63,17 +63,31 @@ Config.Pulmones = {
 }
 
 -- Mapa estilo bloques. Eje +Z = hacia el Sendero de Zonas.
+-- El Sendero es un PASILLO ANGOSTO entre muros altos (como una zanja): -CampoX..+CampoX.
+-- En la boca del pasillo hay una franja a cuadros naranja y amarillo con las 6 plataformas de
+-- soplado en fila (una por corral, del color de su corral). Los corrales van detrás, en 3 columnas
+-- de 2. Mirando hacia el pasillo, la plataforma 1 y la columna 1-2 quedan a la izquierda, 3-4 al
+-- centro y 5-6 a la derecha: cada plataforma queda frente a la columna de su corral. La plaza queda
+-- a un costado (a la izquierda).
 Config.Mapa = {
 	Corrales = 6,
-	Separacion = 64, -- distancia en X entre corrales
+	PlataformaZ = -10, -- fila de plataformas de soplado (en la franja de la boca del pasillo)
+	PlataformaTam = 6, -- cada plataforma mide 6x6
+	PlataformaSeparacion = 7, -- distancia en X entre plataformas
+	FranjaZ = -16, -- la franja a cuadros va desde aquí hasta la entrada del pasillo
+	CorralesPorFila = 3,
+	Separacion = 64, -- distancia en X entre corrales de una misma fila
 	CorralAncho = 56,
 	CorralFondo = 46,
-	CorralZ = -43, -- centro del corral
-	PlataformaZ = -10, -- plataforma de soplado delante del corral
-	CampoX = 200, -- el campo va de -CampoX a +CampoX
+	CorralZ = -46, -- centro de la fila de adelante
+	FilaSeparacion = 58, -- la fila de atrás va más atrás
+	PlazaX = 160, -- centro de la plaza (a un costado)
+	PlazaZ = -70,
+	CampoX = 24, -- ancho del pasillo = 48 studs (angosto, como el video de referencia)
 	CampoZFin = 365,
-	ParedAlto = 18,
-	Losa = 16, -- tamaño de los cuadros del pasto (dos tonos)
+	ParedAlto = 24, -- muros altos a los lados del pasillo; arriba hay pasto con adornos
+	Meseta = 44, -- ancho del pasto de arriba de cada muro
+	Losa = 12, -- tamaño de los cuadros del pasto (dos tonos)
 	AnimalesPorZona = 10, -- si la zona no dice Cantidad
 	RespawnSegundos = 3,
 	VelocidadPaseo = 4,
@@ -116,6 +130,7 @@ Config.Arte = {
 	CarpetaModelos = "ModelosAnimales", -- ServerStorage.ModelosAnimales.<Especie> = modelo importado con el 3D Importer
 	DistanciaAnimar = 150, -- más lejos que esto el cliente no anima (ahorra en celular)
 	EnBrazosEscala = 0.6, -- tamaño del animal cuando lo llevas en brazos
+	GirarMallas = true, -- el 3D Importer deja cada malla mirando al revés: se gira 180° en su centro
 }
 
 Config.Animales = {
@@ -167,7 +182,7 @@ Config.Animales = {
 -- Tonos = los dos colores del pasto a cuadros; Muro = tierra + borde; Deco = adornos de la zona.
 Config.Zonas = {
 	{
-		Id = "Pradera", Nombre = "Pradera Pompa", Icono = "🌼", ZDesde = 5, ZHasta = 65, Suerte = 1, Base = 1, Cantidad = 24,
+		Id = "Pradera", Nombre = "Pradera Pompa", Icono = "🌼", ZDesde = 5, ZHasta = 65, Suerte = 1, Base = 1, Cantidad = 16,
 		Color = Color3.fromRGB(110, 200, 90), Tonos = { Color3.fromRGB(84, 214, 64), Color3.fromRGB(110, 232, 84) },
 		Muro = { Color3.fromRGB(150, 100, 60), Color3.fromRGB(125, 82, 50), Color3.fromRGB(84, 214, 64) }, Deco = "flores",
 		Animales = {
@@ -238,18 +253,30 @@ Config.Venta = { SegundosDeIngreso = 120 } -- vender un animal da su $/s x esto
 -- Ganancias mientras no estás (con lo que tenías en el corral).
 Config.Offline = { MinimoSegundos = 60, MaximoHoras = 8, Factor = 1 }
 
--- Recámara de Globo: dentro farmeas Pulmones por segundo (tocar la pantalla = x2).
+-- Recámara de Globo: dentro INFLAS UN GLOBO y farmeas Pulmones por segundo (tocar = x2).
 -- Los Pulmones ganados ahí también llenan la barra de NIVEL; cada nivel da Pulmones extra y
--- desbloquea jabones. Mejorar la recámara se paga con monedas (tabla del plan, sección 1.7).
+-- desbloquea jabones. El GLOBO se mejora con monedas SIN FIN: Madera, Piedra, Hierro, Oro,
+-- Diamante... y después de la lista sigue con números romanos (Supernova II, III...).
+-- Globo n: PorSegundo = PorSegundoBase x PorSegundoFactor^(n-1); Precio = PrecioBase x PrecioFactor^(n-2).
 Config.Recamara = {
-	Niveles = {
-		{ Nombre = "Madera", PorSegundo = 1, Precio = 0, Color = Color3.fromRGB(170, 120, 70) },
-		{ Nombre = "Piedra", PorSegundo = 3, Precio = 500, Color = Color3.fromRGB(150, 150, 160) },
-		{ Nombre = "Metal", PorSegundo = 10, Precio = 8000, Color = Color3.fromRGB(120, 140, 170) },
-		{ Nombre = "Cristal", PorSegundo = 40, Precio = 150000, Color = Color3.fromRGB(140, 220, 255) },
-		{ Nombre = "Oro", PorSegundo = 200, Precio = 4000000, Color = Color3.fromRGB(255, 205, 60) },
-		{ Nombre = "Estrellas", PorSegundo = 1000, Precio = 150000000, Color = Color3.fromRGB(150, 90, 255) },
+	Globos = {
+		{ Nombre = "Madera", Color = Color3.fromRGB(170, 115, 65), Material = "WoodPlanks" },
+		{ Nombre = "Piedra", Color = Color3.fromRGB(150, 150, 160), Material = "Slate" },
+		{ Nombre = "Hierro", Color = Color3.fromRGB(165, 175, 190), Material = "Metal" },
+		{ Nombre = "Oro", Color = Color3.fromRGB(255, 200, 50), Material = "Foil" },
+		{ Nombre = "Diamante", Color = Color3.fromRGB(130, 230, 255), Material = "Glass" },
+		{ Nombre = "Esmeralda", Color = Color3.fromRGB(60, 220, 120), Material = "Glass" },
+		{ Nombre = "Rubí", Color = Color3.fromRGB(240, 50, 80), Material = "Glass" },
+		{ Nombre = "Amatista", Color = Color3.fromRGB(170, 90, 255), Material = "Glass" },
+		{ Nombre = "Arcoíris", Color = Color3.fromRGB(255, 120, 210), Material = "Neon", Arcoiris = true },
+		{ Nombre = "Galaxia", Color = Color3.fromRGB(90, 60, 220), Material = "Neon" },
+		{ Nombre = "Estrellas", Color = Color3.fromRGB(255, 240, 120), Material = "Neon" },
+		{ Nombre = "Supernova", Color = Color3.fromRGB(170, 110, 255), Material = "ForceField" },
 	},
+	PorSegundoBase = 1,
+	PorSegundoFactor = 3.2,
+	PrecioBase = 500, -- globo 2
+	PrecioFactor = 16,
 	MultiToque = 2, -- tocar la pantalla dentro de la recámara
 	ToqueDuraSegundos = 0.6, -- cuánto dura el x2 después de cada toque
 	ToquesMaxPorSegundo = 12,
@@ -257,6 +284,7 @@ Config.Recamara = {
 	XPFactor = 1.35, -- cada nivel pide x esto
 	BonoNivel = 5, -- Pulmones extra al subir: BonoNivel x nivel
 	Radio = 7, -- hay que estar así de cerca del centro para farmear
+	InflarSegundos = 2.4, -- un globo se infla en este tiempo (la mitad si tocas)
 }
 
 -- Índice: atrapar cada animal de una zona -> RECLAMAR = suerte permanente.

@@ -2,7 +2,7 @@
 
 Marca con [x] lo terminado. El Claude que termine algo lo actualiza aquí y hace commit.
 
-Etapa actual: **3 (arte estilo STUD)** + v0.4.0 (sistemas del video de referencia, adelantados de las etapas 4–11)
+Etapa actual: **3 (arte estilo STUD)** + v0.4.1 (pasillo angosto como el video, globos sin fin con animación de inflar y los 7 arreglos de la prueba de v0.4.0)
 
 ## Etapa 0 — Preparación
 - [x] Repositorio en GitHub (alonshom/Bubble-Panic)
@@ -37,7 +37,8 @@ Etapa actual: **3 (arte estilo STUD)** + v0.4.0 (sistemas del video de referenci
   - [x] Rigs.lua (generado con tools/modelos/rigs_luau.py) + ModeloAnimal.lua (arma el animal: mallas importadas o bloques de respaldo, Motor6D por pieza)
   - [x] Animador.lua (cliente): reposo, caminar, correr, susto, feliz, comer, dormir, brazos, ciclo de corral + caras por animación (parpadeo, masticar)
   - [x] Pradera con los 10 animales del plan (Config.Animales y pesos de la zona)
-  - [ ] Importar los 13 .glb en Studio (ServerStorage.ModelosAnimales) y probar
+  - [ ] Importar los 13 .glb en Studio (ServerStorage.ModelosAnimales) y probar. Se importaron en la prueba de v0.3.0
+        (el lugar NO se guardó) y miraban hacia atrás: v0.4.1 gira cada malla 180° (Config.Arte.GirarMallas). Falta comprobarlo.
   - [ ] Mapa con piezas de arte: corral bonito, plaza con tiendas, sendero, burbuja bonita, Recámara 3D
   - [ ] Prueba en celular
 - [ ] 4 La burbuja completa
@@ -63,11 +64,38 @@ Etapa actual: **3 (arte estilo STUD)** + v0.4.0 (sistemas del video de referenci
 - [x] Índice por zona con siluetas; zona completa = RECLAMAR +10% suerte para siempre
 - [x] Ganancias offline ("¡Bienvenido de nuevo!", máx. 8 h) + botón 2X con Robux (aparece cuando pongas el ID en Config.Productos.OfflineX2)
 - [x] Eventos: Viento a favor, Hora Arcoíris, Animal Estrella, Reparto de regalos con tickets (gratis, nadie pierde), duende Pompón, tablero
-- [x] Música 144 BPM y 12 efectos (tools/audio, archivos en arte/audio). Falta subirlos y pegar los IDs en Config.Sonidos
+- [x] Música 144 BPM y 12 efectos (tools/audio, archivos en arte/audio). Subidos con el Gestor de recursos: IDs en Config.Sonidos
 - [x] Datos versión 2 (migración automática), ProcessReceipt idempotente (Compras.lua)
-- [ ] Probar todo en Studio (2 jugadores) y en celular
+- [x] Probado en Studio con 2 jugadores (26 capturas en v0.4.0): todo bien salvo 7 detalles, arreglados en v0.4.1
+- [ ] Probar en celular
+
+## v0.4.1 — pasillo angosto, globos sin fin y los 7 arreglos
+- [x] Pasillo ANGOSTO como el video: 48 studs entre muros altos de tierra a cuadros (24); arriba de los muros, pasto
+      con los adornos de cada zona. Los arcos llevan el nombre pintado en la viga ("🌼 PRADERA POMPA · SUERTE x1")
+- [x] Franja a cuadros naranja y amarilla en la boca del pasillo con las 6 plataformas en fila (6x6, borde blanco, del
+      color de su corral) y un letrero bajito "3 · Nombre" que se lee al volver del corral. Mirando al pasillo, la 1
+      (roja) queda a la izquierda y la 6 (morada) a la derecha. Para soplar hay que estar sobre tu plataforma
+- [x] Corrales en 3 columnas de 2 detrás de las plataformas, con portón "CORRAL N" de su color. Se reparten primero
+      los de adelante y del centro (3, 1, 5, 4, 2, 6). Plaza a un costado. Muro alrededor: a las zonas solo se va por el pasillo
+- [x] Globos sin fin en la Recámara: Madera, Piedra, Hierro, Oro, Diamante, Esmeralda, Rubí, Amatista, Arcoíris,
+      Galaxia, Estrellas, Supernova y después Supernova II, III... (Formulas.Globo: Pulmones/s x3,2 y precio x16 por globo).
+      Botón MEJORAR GLOBO en el panel de la recámara y en el pedestal; al mejorar sale "¡GLOBO DE ORO!"
+- [x] Animación de inflar: dentro de la recámara el avatar levanta los brazos y sopla un globo de su material, que crece
+      soplo a soplo, se amarra y sale volando (todos lo ven). El globo gigante de la recámara toma el color de tu globo
+- [x] PARAR te deja dentro de tu corral, a un costado de la recámara
+- [x] Los 7 arreglos: COMÚN con tilde en mayúscula (Formulas.Mayus), "1 ticket" (Formulas.Plural), Evento y Ajustes a la
+      izquierda en 2 columnas, carta de jabón sin texto tapado, "RECÁMARA DE GLOBO" pegado al techo (ya no se encima),
+      focos grandes que parpadean (se ven de día) y mallas importadas giradas 180°
+- [x] Carteles flotantes medidos en studs (de lejos se ven chicos y no se enciman); botones de la izquierda, contadores y
+      panel de la recámara se achican en pantallas chicas para no encimarse
+- [x] Revisado sin Studio: compila, chequeo de tipos de Roblox, mapa armado en un Roblox simulado (sin caras que
+      parpadeen) y vistas 3D desde la plataforma
+- [ ] Probar en Studio (2 jugadores) y en celular
 
 ## Registro (lo más nuevo arriba)
+- v0.4.1: pasillo angosto como el video, franja con las 6 plataformas, corrales en 3 columnas, globos sin fin con
+  animación de inflar y los 7 arreglos de la prueba de v0.4.0. Falta probar en Studio.
+- v0.4.0 probada en Studio con 2 jugadores por el Claude local: todo bien salvo 7 detalles. Sonidos subidos (13 IDs).
 - v0.4.0: se sumaron los sistemas del video de referencia, adaptados a nuestro juego (ver la sección v0.4.0). Falta probar en Studio y subir los sonidos.
 - v0.3.0 (parte 1): animales con rig y animaciones en el juego. Sin importar los .glb se ven hechos de bloques (respaldo). La Pradera vuelve a 10 animales (los del plan, con arte). Falta probar en Studio.
 - v0.2.1: cámara mira al campo al aparecer, 24 animales en la Pradera (antes 10), el aviso va debajo de la tarjeta "1 en X". Falta comprobar en Studio (rápido) y la carrera de 2 s desde el Desierto (necesita la ayuda de prueba).

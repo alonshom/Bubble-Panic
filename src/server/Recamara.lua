@@ -1,7 +1,9 @@
--- Recámara de Globo (plan 1.7): en tu corral. Si te paras dentro, farmeas Pulmones por segundo.
+-- Recámara de Globo (plan 1.7): en tu corral. Si te paras dentro, INFLAS TU GLOBO y farmeas
+-- Pulmones por segundo (el globo y la animación de inflar los dibuja RecamaraCliente.lua).
 -- Tocar la pantalla dentro da x2 mientras sigas tocando. Los Pulmones ganados llenan la barra de
 -- NIVEL: al subir de nivel ganas Pulmones extra y se desbloquean jabones nuevos.
--- Mejorar la recámara (más Pulmones por segundo) se paga con monedas. Todo se calcula aquí.
+-- Mejorar el GLOBO (más Pulmones por segundo) se paga con monedas y no tiene fin:
+-- Madera, Piedra, Hierro, Oro, Diamante... Supernova, Supernova II... (Formulas.Globo). Todo se calcula aquí.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -19,32 +21,32 @@ local Recamara = {}
 local ultimoToque: { [Player]: number } = {}
 local ultimoEnvio: { [Player]: number } = {}
 
--- Cambia el color del marco y el título según el nivel.
+-- Pinta la recámara según el globo: el globo gigante de arriba, el cartel y el botón de mejorar.
 local function pintar(indice: number, nivel: number)
 	local r = Mapa.Recamara(indice)
 	if not r then
 		return
 	end
-	local n = R.Niveles[nivel] or R.Niveles[1]
-	for _, p in ipairs(r:GetChildren()) do
-		if p:IsA("BasePart") and p:GetAttribute("Marco") then
-			local oscuro = p.Name == "Columna" and (math.floor(p.Position.Y / 2.4) % 2 == 1)
-			p.Color = oscuro and n.Color:Lerp(Color3.new(0, 0, 0), 0.25) or n.Color
-			p.Material = nivel >= 4 and Enum.Material.Glass or Enum.Material.SmoothPlastic
-		end
+	local g = Formulas.Globo(nivel)
+	local globo = r:FindFirstChild("Globo") :: BasePart?
+	if globo then
+		globo.Color = g.Color
+		globo.Material = (Enum.Material :: any)[g.Material] or Enum.Material.SmoothPlastic
+		globo.Reflectance = g.Material == "Foil" and 0.3 or 0
+		globo.Transparency = g.Material == "Glass" and 0.15 or 0
+		globo:SetAttribute("Arcoiris", g.Arcoiris == true) -- el cliente lo pinta de todos los colores
 	end
 	local techo = r:FindFirstChild("Techo")
 	local titulo = techo and techo:FindFirstChild("Titulo")
 	local t = titulo and titulo:FindFirstChild("Texto") :: TextLabel?
 	if t then
-		t.Text = "RECÁMARA DE GLOBO\nNivel " .. nivel .. " · " .. n.Nombre .. " · +" .. Formulas.Corto(n.PorSegundo) .. "/s"
+		t.Text = "🎈 Globo de " .. g.Nombre .. "\n🫁 +" .. Formulas.Corto(g.PorSegundo) .. " por segundo"
 	end
 	local pedestal = r:FindFirstChild("Mejorar")
 	local prompt = pedestal and pedestal:FindFirstChild("Prompt") :: ProximityPrompt?
 	if prompt then
-		local sig = R.Niveles[nivel + 1]
-		prompt.ObjectText = sig and ("Mejorar a " .. sig.Nombre .. ": " .. Formulas.Dinero(sig.Precio)) or "Recámara al máximo"
-		prompt.Enabled = sig ~= nil
+		local sig = Formulas.Globo(nivel + 1)
+		prompt.ObjectText = "Globo de " .. sig.Nombre .. ": " .. Formulas.Dinero(sig.Precio)
 	end
 end
 
@@ -95,11 +97,7 @@ local function mejorar(jugador: Player)
 	if not d or typeof(indice) ~= "number" then
 		return
 	end
-	local sig = R.Niveles[d.Recamara + 1]
-	if not sig then
-		Remotos.Avisar(jugador, "Tu recámara ya está al máximo", "azul")
-		return
-	end
+	local sig = Formulas.Globo(d.Recamara + 1)
 	if d.Dinero < sig.Precio then
 		Remotos.Sonar(jugador, "Error")
 		Remotos.Avisar(jugador, "Te faltan " .. Formulas.Dinero(sig.Precio - d.Dinero), "rojo")
@@ -110,10 +108,11 @@ local function mejorar(jugador: Player)
 	pintar(indice, d.Recamara)
 	Estado.Publicar(jugador)
 	Remotos.Sonar(jugador, "Compra")
-	Remotos.Avisar(jugador, "¡Recámara de " .. sig.Nombre .. "! +" .. Formulas.Corto(sig.PorSegundo) .. " Pulmones/s", "verde")
+	-- el cliente lo celebra en grande: "¡GLOBO DE ORO!" y cuántos Pulmones por segundo da ahora
+	Remotos.Recamara:FireClient(jugador, "Globo", sig.Nombre, sig.PorSegundo)
 end
 
--- PARAR: te saca de la recámara (un paso hacia adelante).
+-- PARAR: te saca de la recámara a un costado, DENTRO de tu corral, mirando hacia el portón.
 local function salir(jugador: Player)
 	local indice = jugador:GetAttribute("Corral")
 	local personaje = jugador.Character
@@ -121,7 +120,8 @@ local function salir(jugador: Player)
 		return
 	end
 	local centro = Mapa.Recamara(indice).Centro :: BasePart
-	personaje:PivotTo(CFrame.new(centro.Position + Vector3.new(0, 3.5, 9)))
+	local pos = centro.Position + Vector3.new(-(R.Radio + 2), 3.5, 0)
+	personaje:PivotTo(CFrame.lookAt(pos, pos + Vector3.new(0, 0, 1)))
 end
 
 function Recamara.Entrar(jugador: Player)
@@ -187,7 +187,7 @@ function Recamara.Iniciar()
 					end
 					if esta then
 						local tocando = os.clock() - (ultimoToque[jugador] or 0) <= R.ToqueDuraSegundos
-						local n = R.Niveles[d.Recamara] or R.Niveles[1]
+						local n = Formulas.Globo(d.Recamara)
 						local mult = tocando and R.MultiToque or 1
 						jugador:SetAttribute("RecamaraX2", tocando)
 						ganar(jugador, d, n.PorSegundo * mult * PASO)

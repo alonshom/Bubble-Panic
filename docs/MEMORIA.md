@@ -35,8 +35,10 @@ Resumen de todo lo decidido con el usuario. Actualízalo cuando se decida algo n
   minijuego, burbuja en equipo, robar a otros, que la burbuja reviente por inflarla mucho.
 
 ## Progresión
-- PULMONES = la "fuerza". Se farmean CON EL TIEMPO dentro de la RECÁMARA DE GLOBO del corral.
-  Los globos NO se compran. La recámara se MEJORA CON MONEDAS (más Pulmones por segundo).
+- PULMONES = la "fuerza". Se farmean CON EL TIEMPO dentro de la RECÁMARA DE GLOBO del corral, con una
+  ANIMACIÓN DE INFLAR GLOBOS (pedido del usuario, dic. 2026).
+- La recámara se MEJORA CON MONEDAS y cada mejora es un GLOBO mejor, SIN FIN: Madera → Piedra → Hierro → Oro →
+  Diamante → ... → Supernova → Supernova II, III... (más Pulmones por segundo). No hay "máximo".
 - Jabones (10): mejoran la rareza. Pomperos (6): las barras bajan más lento.
 - Gran Pop = renacer. Índice, logros, ganancias offline, tablero.
 
@@ -60,7 +62,8 @@ Resumen de todo lo decidido con el usuario. Actualízalo cuando se decida algo n
 ## Decisiones del prototipo (Etapa 1, revisables)
 - La especie que atrapas es la del animal que asustas (los raros brillan y tienen ★ para apuntarles).
   El JABÓN y la zona dan SUERTE: suben la chance de tamaños grandes y mutaciones.
-- Hay que estar en tu plataforma de soplado (delante del corral) para soplar. Tecla E o botón SOPLAR.
+- Hay que estar en tu plataforma de soplado para soplar (desde v0.4.1: en la franja de la boca del pasillo, del
+  color de tu corral). Tecla E o botón SOPLAR.
 - Distancia máxima = 40 + 12 × raíz(Pulmones). Con 1 Pulmón solo llegas a la Pradera.
 - Config.Pruebas (solo en Studio) da Pulmones/Dinero para probar zonas lejanas: dejar en false.
 
@@ -92,6 +95,17 @@ Resumen de todo lo decidido con el usuario. Actualízalo cuando se decida algo n
   Teletransporte con el animal → NO: el animal sigue corriendo a tus brazos y lo llevas al corral.
   Rifa navideña → Reparto de regalos GRATIS con tickets (nadie pierde; público infantil).
 - Sonidos: sintetizados con tools/audio/generar_audio.py (originales). Los IDs van en Config.Sonidos.
+
+## v0.4.1: pasillo angosto y globos (dic. 2026)
+- El pasillo de los animales tiene que ser ANGOSTO, como en el video (el ancho de v0.4.0 no le gustó nada).
+  Ahora mide 48 studs entre muros altos. No volver a ensancharlo.
+- Plataformas de soplado en fila en la boca del pasillo, sobre una franja a cuadros; corrales detrás en 3 columnas
+  de 2. Los números se leen de izquierda a derecha MIRANDO AL PASILLO (ojo: mirando hacia +Z, la izquierda es +X).
+- El 3D Importer deja cada malla mirando hacia atrás: Config.Arte.GirarMallas = true la gira 180° en su centro.
+  Si un día se importan bien, ponerlo en false.
+- Carteles flotantes con tamaño en STUDS (UDim2.fromScale): de lejos se achican y no se enciman. Los nombres fijos
+  (RECÁMARA DE GLOBO, zonas, CORRAL N) van como letreros pegados a una cara (SurfaceGui).
+- Pantalla de Studio del usuario: bajita (unos 450–530 px de alto). Revisar que nada se encime en pantallas chicas.
 
 ## Preguntas pendientes para el usuario
 - PC: ¿teclas A y D para los pulmones, u otras?
