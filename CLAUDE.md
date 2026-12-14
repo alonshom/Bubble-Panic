@@ -3,7 +3,8 @@
 Juego de Roblox: soplas burbujas con DOS barras de pulmón (tocar rápido, bajan solas, promedio
 al final = fuerza), la burbuja vuela y hace ¡POP!, asusta a un animal que corre hacia ti, lo
 llevas a tu corral (ahí pasea libre) y genera dinero. Los Pulmones se farmean con el tiempo en la
-Recámara de Globos: un ramo de globos al lado de tu corral que crece con cada mejora (se paga con monedas).
+Calabaza de Entrenamiento (en el código "Recamara"): una calabaza al lado de tu corral que el avatar abraza y
+sopla por la boquilla; se mejora con monedas (Barro, Plata, Oro, Diamante con alas...).
 
 ## Dónde está todo (lee SOLO lo que necesites, para ahorrar)
 - docs/ESTADO.md  → en qué etapa vamos y qué falta. LEER SIEMPRE PRIMERO.

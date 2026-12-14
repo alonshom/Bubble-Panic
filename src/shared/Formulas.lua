@@ -17,7 +17,7 @@ function Formulas.DistanciaMaxima(pulmones: number): number
 	return t[#t][2]
 end
 
--- XP (Pulmones ganados en la Recámara) que pide pasar del nivel n al n+1.
+-- XP (Pulmones ganados soplando la Calabaza de Entrenamiento) que pide pasar del nivel n al n+1.
 function Formulas.XPNecesaria(nivel: number): number
 	local r = Config.Recamara
 	return math.floor(r.XPBase * r.XPFactor ^ (nivel - 1))
@@ -40,12 +40,13 @@ function Formulas.Romano(n: number): string
 	return table.concat(partes)
 end
 
--- Globo de la Recámara número n (sin fin). Devuelve { Nombre, Color, Material, PorSegundo, Precio, Arcoiris }.
--- Después del último de la lista sigue con números romanos: Supernova II, Supernova III...
-function Formulas.Globo(n: number)
+-- Calabaza de Entrenamiento número n (sin fin). Devuelve { Nombre, Color, Material, Reflejo, Cordon,
+-- Alas, Gema, Arcoiris, PorSegundo, Precio }. Después de la última de la lista sigue con números
+-- romanos (Supernova II, Supernova III...), cada una de otro color y siempre con alas.
+function Formulas.Calabaza(n: number)
 	n = math.max(1, math.floor(tonumber(n) or 1))
 	local r = Config.Recamara
-	local lista = r.Globos
+	local lista = r.Calabazas
 	local base = lista[math.min(n, #lista)]
 	local nombre = base.Nombre
 	local color = base.Color
@@ -57,7 +58,11 @@ function Formulas.Globo(n: number)
 		Nombre = nombre,
 		Color = color,
 		Material = base.Material,
-		Arcoiris = base.Arcoiris,
+		Reflejo = base.Reflejo or 0,
+		Cordon = base.Cordon,
+		Alas = base.Alas == true,
+		Gema = base.Gema == true,
+		Arcoiris = base.Arcoiris == true,
 		PorSegundo = math.floor(r.PorSegundoBase * r.PorSegundoFactor ^ (n - 1) + 0.5),
 		Precio = n <= 1 and 0 or math.floor(r.PrecioBase * r.PrecioFactor ^ (n - 2)),
 	}

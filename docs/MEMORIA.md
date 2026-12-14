@@ -35,10 +35,10 @@ Resumen de todo lo decidido con el usuario. Actualízalo cuando se decida algo n
   minijuego, burbuja en equipo, robar a otros, que la burbuja reviente por inflarla mucho.
 
 ## Progresión
-- PULMONES = la "fuerza". Se farmean CON EL TIEMPO en la RECÁMARA DE GLOBOS (ramo de globos al lado del corral), con una
-  ANIMACIÓN DE INFLAR GLOBOS (pedido del usuario, dic. 2026).
-- La recámara se MEJORA CON MONEDAS y cada mejora es un GLOBO mejor, SIN FIN: Madera → Piedra → Hierro → Oro →
-  Diamante → ... → Supernova → Supernova II, III... (más Pulmones por segundo). No hay "máximo".
+- PULMONES = la "fuerza". Se farmean CON EL TIEMPO soplando la CALABAZA DE ENTRENAMIENTO al lado del corral: el
+  avatar la abraza y sopla por la boquilla (pedido del usuario, dic. 2026; antes era la "Recámara de Globos").
+- La calabaza se MEJORA CON MONEDAS, SIN FIN: Barro → Plata → Oro → Diamante (con alas de cristal) → Esmeralda →
+  ... → Supernova → Supernova II, III... (más Pulmones por segundo). No hay "máximo".
 - Jabones (10): mejoran la rareza. Pomperos (6): las barras bajan más lento.
 - Gran Pop = renacer. Índice, logros, ganancias offline, tablero.
 
@@ -121,7 +121,21 @@ Resumen de todo lo decidido con el usuario. Actualízalo cuando se decida algo n
   (3 al inicio, hasta 12 a la vista; el más nuevo arriba). Se mejora en el círculo amarillo "⬆ MEJORAR" de adelante
   (como la barra de dominadas del juego de lanzar comida). Los botones de otras granjas no se te muestran.
 
+## v0.6.0: Calabaza de Entrenamiento (dic. 2026)
+- El usuario mandó 4 fotos de referencia: un avatar abrazando una calabaza de dos bolas y soplando por la boquilla,
+  y la misma calabaza en plata (cordón rojo), oro (cordón verde) y diamante (cristal, cordón azul oscuro y alas de
+  cristal). Pidió cambiar la Recámara de Globos por esta "Calabaza de Entrenamiento", del tamaño para que un
+  jugador promedio alcance la boquilla, sin perder el estilo 3D de bloques.
+- Hecha con Parts en src/server/Calabaza.lua: cada bola es un octágono de caras planas (prismas y cuñas), cordón de
+  cuadritos con nudo, dos colas y borla; alas de plumas con punta (solo desde Diamante). Boquilla a 4 studs del
+  piso (Config.Recamara.Tamano = 0.94): la boca de un avatar R15 inclinado queda justo encima.
+- Niveles: Barro, Plata, Oro, Diamante (alas), Esmeralda, Rubí, Amatista, Arcoíris, Galaxia, Estrellas, Supernova,
+  Supernova II... Mismos precios y Pulmones/s que antes (los datos guardados no cambian: d.Recamara es el nivel).
+- Se usa así: pararse 0.75 s en el círculo → el servidor te pone detrás de la calabaza mirando a las plataformas →
+  la abrazas y soplas (el aire va de tu boca al hoyo). Caminar o PARAR = dejar de soplar; para volver, salir del
+  círculo y entrar. Cruzarlo corriendo no cuenta.
+
 ## Preguntas pendientes para el usuario
 - PC: ¿teclas A y D para los pulmones, u otras?
-- Recámara de Globos: ¿Pulmones solo estando en el círculo (así está ahora) o también afuera más lento?
+- Calabaza de Entrenamiento: ¿Pulmones solo mientras soplas (así está ahora) o también afuera más lento?
 - Logo final con el nombre "Bubble Panic" (el logo viejo decía otro nombre).

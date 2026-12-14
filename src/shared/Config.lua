@@ -3,7 +3,7 @@
 
 local Config = {}
 
-Config.Version = "0.5.0"
+Config.Version = "0.6.0"
 
 -- Nombre del DataStore. En Studio se usa SIEMPRE la copia de prueba. (Guardado: Etapa 2)
 Config.DataStore = {
@@ -21,7 +21,7 @@ Config.Datos = {
 }
 
 -- AYUDA DE PRUEBA: solo funciona en Studio y solo si Activo = true.
--- Sirve para probar zonas lejanas sin farmear en la Recámara de Globos.
+-- Sirve para probar zonas lejanas sin farmear en la Calabaza de Entrenamiento.
 -- Dejar SIEMPRE en false al terminar de probar.
 Config.Pruebas = {
 	Activo = false,
@@ -68,7 +68,7 @@ Config.Pulmones = {
 -- soplado en fila (una por corral, del color de su corral). Detrás están los 6 corrales en UNA SOLA
 -- FILA de lado a lado (nada atrás): mirando hacia el pasillo, el corral 1 queda a la izquierda y el
 -- 6 a la derecha, en el mismo orden que sus plataformas. Al lado de cada corral, hacia afuera y
--- frente a su esquina, flota su Recámara de Globos. La plaza queda a un costado (a la izquierda).
+-- frente a su esquina, está su Calabaza de Entrenamiento. La plaza queda a un costado (a la izquierda).
 Config.Mapa = {
 	Corrales = 6,
 	PlataformaZ = -10, -- fila de plataformas de soplado (en la franja de la boca del pasillo)
@@ -79,9 +79,9 @@ Config.Mapa = {
 	CorralAncho = 40,
 	CorralFondo = 48,
 	CorralZ = -62, -- centro de los corrales: la cerca de adelante (con el portón) queda en z = -38
-	RecamaraLado = 13, -- la Recámara de Globos queda hacia afuera del centro del corral...
+	RecamaraLado = 13, -- la Calabaza de Entrenamiento queda hacia afuera del centro del corral...
 	RecamaraAdelante = 9, -- ...y así de adelante de la cerca: a pocos pasos del portón
-	MejorarAdelante = 10, -- el círculo amarillo de MEJORAR va adelante de la recámara
+	MejorarAdelante = 7.5, -- el círculo amarillo de MEJORAR va adelante de la calabaza
 	PlazaX = 200, -- centro de la plaza (a un costado)
 	PlazaZ = -62,
 	CampoX = 24, -- ancho del pasillo = 48 studs (angosto, como el video de referencia)
@@ -224,7 +224,7 @@ Config.Zonas = {
 }
 
 -- Jabones (la "comida" de la tienda): el equipado multiplica la Suerte (tamaños y mutaciones).
--- Nivel = nivel de soplador que pide (se sube en la Recámara de Globos). Rareza = color de la carta.
+-- Nivel = nivel de soplador que pide (se sube soplando la Calabaza de Entrenamiento). Rareza = color de la carta.
 Config.Jabones = {
 	{ Id = "Comun", Nombre = "Jabón Común", Precio = 0, Suerte = 1, Nivel = 1, Rareza = "Comun", Color = Color3.fromRGB(235, 235, 240) },
 	{ Id = "Lavanda", Nombre = "Jabón de Lavanda", Precio = 100, Suerte = 2, Nivel = 2, Rareza = "PocoComun", Color = Color3.fromRGB(185, 150, 255) },
@@ -272,42 +272,45 @@ Config.Venta = { SegundosDeIngreso = 120 } -- vender un animal da su $/s x esto
 -- Ganancias mientras no estás (con lo que tenías en el corral).
 Config.Offline = { MinimoSegundos = 60, MaximoHoras = 8, Factor = 1 }
 
--- Recámara de Globos: NO es un edificio. Es un ramo de globos amarrado a una pesa, flotando sobre
--- un círculo brillante al lado de tu corral. Parado en el círculo INFLAS UN GLOBO y farmeas Pulmones
--- por segundo (tocar = x2). Los Pulmones ganados ahí también llenan la barra de NIVEL; cada nivel da
--- Pulmones extra y desbloquea jabones. Los GLOBOS se mejoran con monedas SIN FIN: Madera, Piedra,
--- Hierro, Oro, Diamante... y después de la lista sigue con números romanos (Supernova II, III...).
--- Cada mejora agrega un globo nuevo arriba del ramo (hasta GlobosRamo) del material nuevo.
--- Globo n: PorSegundo = PorSegundoBase x PorSegundoFactor^(n-1); Precio = PrecioBase x PrecioFactor^(n-2).
+-- Calabaza de Entrenamiento (en el código se sigue llamando "Recamara"): una calabaza de dos
+-- bolas, del alto de un jugador, al lado de tu corral. Párate en su círculo: el avatar se pone detrás
+-- de ella, la abraza y SOPLA POR LA BOQUILLA para entrenar los Pulmones (tocar la pantalla = x2).
+-- Los Pulmones ganados ahí también llenan la barra de NIVEL; cada nivel da Pulmones extra y
+-- desbloquea jabones. La CALABAZA se mejora con monedas SIN FIN: Barro, Plata, Oro, Diamante (con
+-- alas de cristal desde aquí)... y después de la lista sigue con números romanos (Supernova II...).
+-- Calabaza n: PorSegundo = PorSegundoBase x PorSegundoFactor^(n-1); Precio = PrecioBase x PrecioFactor^(n-2).
 Config.Recamara = {
-	Globos = {
-		{ Nombre = "Madera", Color = Color3.fromRGB(170, 115, 65), Material = "WoodPlanks" },
-		{ Nombre = "Piedra", Color = Color3.fromRGB(150, 150, 160), Material = "Slate" },
-		{ Nombre = "Hierro", Color = Color3.fromRGB(165, 175, 190), Material = "Metal" },
-		{ Nombre = "Oro", Color = Color3.fromRGB(255, 200, 50), Material = "Foil" },
-		{ Nombre = "Diamante", Color = Color3.fromRGB(130, 230, 255), Material = "Glass" },
-		{ Nombre = "Esmeralda", Color = Color3.fromRGB(60, 220, 120), Material = "Glass" },
-		{ Nombre = "Rubí", Color = Color3.fromRGB(240, 50, 80), Material = "Glass" },
-		{ Nombre = "Amatista", Color = Color3.fromRGB(170, 90, 255), Material = "Glass" },
-		{ Nombre = "Arcoíris", Color = Color3.fromRGB(255, 120, 210), Material = "Neon", Arcoiris = true },
-		{ Nombre = "Galaxia", Color = Color3.fromRGB(90, 60, 220), Material = "Neon" },
-		{ Nombre = "Estrellas", Color = Color3.fromRGB(255, 240, 120), Material = "Neon" },
-		{ Nombre = "Supernova", Color = Color3.fromRGB(170, 110, 255), Material = "ForceField" },
+	-- Material = nombre de Enum.Material; Reflejo = brillo; Cordon = color del cordón con borla;
+	-- Alas = alas de cristal. Gema = brilla con destellos.
+	Calabazas = {
+		{ Nombre = "Barro", Color = Color3.fromRGB(214, 122, 58), Material = "SmoothPlastic", Reflejo = 0, Cordon = Color3.fromRGB(205, 35, 40) },
+		{ Nombre = "Plata", Color = Color3.fromRGB(205, 210, 220), Material = "SmoothPlastic", Reflejo = 0.25, Cordon = Color3.fromRGB(205, 35, 40) },
+		{ Nombre = "Oro", Color = Color3.fromRGB(240, 182, 40), Material = "SmoothPlastic", Reflejo = 0.2, Cordon = Color3.fromRGB(40, 160, 70) },
+		{ Nombre = "Diamante", Color = Color3.fromRGB(160, 228, 245), Material = "Glass", Reflejo = 0.2, Cordon = Color3.fromRGB(35, 105, 125), Alas = true, Gema = true },
+		{ Nombre = "Esmeralda", Color = Color3.fromRGB(60, 220, 120), Material = "Glass", Reflejo = 0.2, Cordon = Color3.fromRGB(240, 182, 40), Alas = true, Gema = true },
+		{ Nombre = "Rubí", Color = Color3.fromRGB(240, 50, 80), Material = "Glass", Reflejo = 0.2, Cordon = Color3.fromRGB(240, 182, 40), Alas = true, Gema = true },
+		{ Nombre = "Amatista", Color = Color3.fromRGB(170, 90, 255), Material = "Glass", Reflejo = 0.2, Cordon = Color3.fromRGB(205, 210, 220), Alas = true, Gema = true },
+		{ Nombre = "Arcoíris", Color = Color3.fromRGB(255, 120, 210), Material = "Neon", Reflejo = 0, Cordon = Color3.fromRGB(255, 255, 255), Alas = true, Gema = true, Arcoiris = true },
+		{ Nombre = "Galaxia", Color = Color3.fromRGB(90, 60, 220), Material = "Neon", Reflejo = 0, Cordon = Color3.fromRGB(255, 240, 120), Alas = true, Gema = true },
+		{ Nombre = "Estrellas", Color = Color3.fromRGB(255, 240, 120), Material = "Neon", Reflejo = 0, Cordon = Color3.fromRGB(90, 60, 220), Alas = true, Gema = true },
+		{ Nombre = "Supernova", Color = Color3.fromRGB(170, 110, 255), Material = "Neon", Reflejo = 0, Cordon = Color3.fromRGB(255, 255, 255), Alas = true, Gema = true },
 	},
 	PorSegundoBase = 1,
 	PorSegundoFactor = 3.2,
-	PrecioBase = 500, -- globo 2
+	PrecioBase = 500, -- calabaza 2 (Plata)
 	PrecioFactor = 16,
-	MultiToque = 2, -- tocar la pantalla dentro de la recámara
+	MultiToque = 2, -- tocar la pantalla mientras soplas la calabaza
 	ToqueDuraSegundos = 0.6, -- cuánto dura el x2 después de cada toque
 	ToquesMaxPorSegundo = 12,
 	XPBase = 30, -- XP del nivel 1 -> 2
 	XPFactor = 1.35, -- cada nivel pide x esto
 	BonoNivel = 5, -- Pulmones extra al subir: BonoNivel x nivel
-	Radio = 7, -- radio del círculo: hay que estar así de cerca del centro para farmear
-	InflarSegundos = 2.4, -- un globo se infla en este tiempo (la mitad si tocas)
-	GlobosRamo = 12, -- globos que caben en el ramo
-	GlobosAlEmpezar = 3, -- con el globo n se ven n + 2 globos (hasta GlobosRamo)
+	Radio = 4.5, -- radio del círculo de la calabaza: parado ahí (un ratito) te pones a soplar
+	EsperaEntrar = 0.75, -- segundos parado en el círculo antes de ponerte a soplar (cruzarlo corriendo no cuenta)
+	Tamano = 0.94, -- escala de la calabaza: con 0.94 la boquilla queda a 4 studs del piso (la alcanza un avatar normal inclinado)
+	PuestoAtras = 2.1, -- el avatar sopla parado así de atrás del centro de la calabaza, mirando a las plataformas
+	RadioQuieto = 2, -- si te alejas así de tu puesto (caminando), dejas de soplar
+	SoploSegundos = 2.4, -- cada soplido (soplar y tomar aire) dura esto (la mitad si tocas)
 }
 
 -- Índice: atrapar cada animal de una zona -> RECLAMAR = suerte permanente.

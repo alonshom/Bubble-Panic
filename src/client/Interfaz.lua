@@ -538,10 +538,10 @@ function Interfaz.Iniciar()
 			Interfaz.Grande("¡SUBIR DE NIVEL!", "Nivel " .. a .. "  ·  Pulmones +" .. Formulas.Corto(b), Color3.fromRGB(255, 230, 90))
 		elseif evento == "Jabon" then
 			avisoJabon(a)
-		elseif evento == "Globo" then
+		elseif evento == "Calabaza" then
 			Sonidos.Tocar("Nivel")
 			Interfaz.Destello(Color3.fromRGB(255, 200, 120))
-			Interfaz.Grande("¡GLOBO DE " .. Formulas.Mayus(tostring(a)) .. "!", "🫁 +" .. Formulas.Corto(tonumber(b) or 0) .. " Pulmones por segundo", Color3.fromRGB(255, 160, 220))
+			Interfaz.Grande("¡CALABAZA DE " .. Formulas.Mayus(tostring(a)) .. "!", "🫁 +" .. Formulas.Corto(tonumber(b) or 0) .. " Pulmones por segundo", Color3.fromRGB(255, 160, 220))
 		end
 	end)
 end

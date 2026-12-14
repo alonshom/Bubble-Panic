@@ -171,7 +171,7 @@ local function empezar(jugador: Player, dirCruda: any)
 		return rechazar("Primero lleva tu animal al corral")
 	end
 	if jugador:GetAttribute("EnRecamara") then
-		return rechazar("Sal de la Recámara de Globos para soplar")
+		return rechazar("Deja de soplar la calabaza para soplar burbujas")
 	end
 	if os.clock() - (ultimoFin[jugador] or 0) < S.EsperaEntreSoplidos then
 		return rechazar("")

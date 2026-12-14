@@ -46,9 +46,9 @@ local function plantilla()
 		Pendiente = 0,
 		Atrapados = 0,
 		-- versión 2 (v0.4.0)
-		Nivel = 1, -- nivel de soplador (barra de la Recámara)
+		Nivel = 1, -- nivel de soplador (barra de la Calabaza de Entrenamiento)
 		XP = 0,
-		Recamara = 1, -- nivel de la Recámara de Globos
+		Recamara = 1, -- nivel de la Calabaza de Entrenamiento (Barro, Plata, Oro...)
 		Espacios = Config.Corral.EspaciosIniciales,
 		Indice = {}, -- [especie] = veces atrapado
 		IndicePremios = {}, -- [zonaId] = true
@@ -66,7 +66,7 @@ local MIGRACIONES: { [number]: (any) -> () } = {
 		-- versión 1: primera versión guardada (no hay nada que convertir)
 	end,
 	[2] = function(d)
-		-- versión 2: nivel, recámara, espacios, índice, offline... (los rellena completar()).
+		-- versión 2: nivel, calabaza ("Recamara"), espacios, índice, offline... (los rellena completar()).
 		-- El índice arranca con lo que ya tenías en el corral y la mochila.
 		d.Indice = d.Indice or {}
 		for _, lista in ipairs({ d.Corral or {}, d.Mochila or {} }) do

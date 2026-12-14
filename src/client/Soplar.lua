@@ -27,7 +27,7 @@ local pendIzq, pendDer = 0, 0
 local finLocal = 0
 local ultimoEnvio = 0
 
--- Botones del mapa (ProximityPrompt: mejorar globos, ampliar...) que se ven ahora. Con uno a la vista,
+-- Botones del mapa (ProximityPrompt: mejorar calabaza, ampliar...) que se ven ahora. Con uno a la vista,
 -- la tecla de soplar (E) es para ese botón: así no sale además "Párate en tu plataforma de soplado".
 local promptsVisibles: { [ProximityPrompt]: boolean } = {}
 local function hayBotonCerca(): boolean

@@ -11,7 +11,7 @@ local NOMBRES = {
 	"Tienda", -- cliente -> servidor: ("Comprar", id) / ("Equipar", id)
 	"Inventario", -- servidor -> cliente: { Corral = {...}, Mochila = {...}, Indice = {...}, Premios = {...} }
 	"Animales", -- cliente -> servidor: ("Vender", id) / ("Guardar", id) / ("Colocar", id) / ("Mejor") / ("Ampliar") / ("Pedir")
-	"Recamara", -- cliente -> servidor: ("Salir") / ("Toque", n) / ("Mejorar"); servidor -> cliente: ("Nivel", nivel, bono) / ("Jabon", nombre) / ("Globo", nombre, porSegundo)
+	"Recamara", -- cliente -> servidor: ("Salir") / ("Toque", n) / ("Mejorar"); servidor -> cliente: ("Nivel", nivel, bono) / ("Jabon", nombre) / ("Calabaza", nombre, porSegundo)
 	"Offline", -- servidor -> cliente: (cantidad, segundos); cliente -> servidor: ("Reclamar") / ("X2")
 	"Indice", -- cliente -> servidor: ("Reclamar", zonaId)
 	"Ajustes", -- cliente -> servidor: (clave, valor)

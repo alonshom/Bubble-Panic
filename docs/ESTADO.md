@@ -2,7 +2,7 @@
 
 Marca con [x] lo terminado. El Claude que termine algo lo actualiza aquí y hace commit.
 
-Etapa actual: **3 (arte estilo STUD)** + v0.5.0 (investigación de 4 juegos, 6 granjas en una fila, animales que pasean libres y Recámara de Globos hecha de un ramo de globos)
+Etapa actual: **3 (arte estilo STUD)** + v0.6.0 (la Recámara de Globos ahora es la Calabaza de Entrenamiento: el avatar la abraza y sopla por la boquilla; Barro, Plata, Oro, Diamante con alas...)
 
 ## Etapa 0 — Preparación
 - [x] Repositorio en GitHub (alonshom/Bubble-Panic)
@@ -43,7 +43,7 @@ Etapa actual: **3 (arte estilo STUD)** + v0.5.0 (investigación de 4 juegos, 6 g
   - [ ] Prueba en celular
 - [ ] 4 La burbuja completa
 - [ ] 5 El corral
-- [ ] 6 Recámara de Globos
+- [ ] 6 Calabaza de Entrenamiento (antes Recámara de Globos)
 - [ ] 7 Progresión completa
 - [ ] 8 Todos los animales
 - [ ] 9 UI completa y jugo
@@ -92,6 +92,23 @@ Etapa actual: **3 (arte estilo STUD)** + v0.5.0 (investigación de 4 juegos, 6 g
       parpadeen) y vistas 3D desde la plataforma
 - [ ] Probar en Studio (2 jugadores) y en celular
 
+## v0.6.0 — Calabaza de Entrenamiento (reemplaza el ramo de globos)
+- [x] Calabaza de dos bolas al lado del portón (src/server/Calabaza.lua): octágonos de caras planas (prismas y
+      cuñas), cordón de cuadritos con nudo, colas y borla, boquilla con hoyo oscuro; alas de cristal desde Diamante.
+      Del alto de un jugador: la boquilla a 4 studs (Config.Recamara.Tamano). Cilindro invisible para no atravesarla.
+      Referencias del usuario en arte/referencias/calabaza/
+- [x] Niveles sin fin: Barro (cordón rojo), Plata (cordón rojo), Oro (cordón verde), Diamante (cristal, alas,
+      destellos), Esmeralda, Rubí, Amatista, Arcoíris, Galaxia, Estrellas, Supernova, Supernova II...
+      (Formulas.Calabaza; mismos precios y Pulmones/s, datos guardados sin cambio). "¡CALABAZA DE ORO!" al mejorar
+- [x] Pararse 0.75 s en el círculo → el servidor te pone detrás de la calabaza mirando a las plataformas → la abrazas,
+      te inclinas y soplas (aire de la boca al hoyo; bocanada por la boquilla con cada soplido; todos lo ven).
+      Caminar o PARAR = dejar de soplar; para volver, salir del círculo y entrar. Cruzarlo corriendo no cuenta
+- [x] Alas que aletean (más rápido si soplas), Arcoíris que cambia de color, lluvia de destellos al mejorar
+- [x] Revisado sin Studio: compila, chequeo de tipos, mapa armado en el Roblox simulado (ninguna cara nueva que
+      parpadee; 4110 piezas), vistas 3D de los 4 niveles y de un avatar abrazándola (su boca queda a la altura de
+      la boquilla) y Recamara.lua real en el Roblox simulado (96 comprobaciones)
+- [ ] Probar en Studio (2 jugadores) y en celular: que el avatar quede bien detrás de la calabaza y la pose se vea bien
+
 ## v0.5.0 — investigación, granjas en fila, animales libres y ramo de globos
 - [x] Investigación de Steal a Brainrot, Throw Food For Animals, Steal an Egg y Snipe For Animals (gráficos, zonas,
       mecánicas, granjas, qué engancha, cobros, eventos) → docs/INVESTIGACION.md
@@ -119,6 +136,8 @@ Etapa actual: **3 (arte estilo STUD)** + v0.5.0 (investigación de 4 juegos, 6 g
 - [ ] Probar en Studio (2 jugadores) y en celular
 
 ## Registro (lo más nuevo arriba)
+- v0.6.0: la Recámara de Globos ahora es la Calabaza de Entrenamiento (fotos del usuario): el avatar la abraza y
+  sopla por la boquilla; Barro, Plata, Oro, Diamante con alas... Falta probar en Studio.
 - v0.5.0: investigación de los 4 juegos (docs/INVESTIGACION.md), 6 granjas en una sola fila, animales que pasean
   libres y Recámara de Globos hecha de un ramo de globos al lado de la granja. Falta probar en Studio.
 - v0.4.1: pasillo angosto como el video, franja con las 6 plataformas, corrales en 3 columnas, globos sin fin con

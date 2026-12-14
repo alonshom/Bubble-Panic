@@ -1,7 +1,7 @@
 -- Corral del lado del cliente. Los animales pasean libres (Animador.lua + Paseo.lua): aquí no hay
 -- espacios ni botón de colocar. Mientras cargas un animal, sobre el portón de TU corral aparece una
 -- flecha grande "¡ENTRA AQUÍ!" (al entrar, el servidor lo suelta solo). De tus animales saltan
--- números "+$X" de vez en cuando. Los botones de los corrales de otros (ampliar, mejorar globos) no
+-- números "+$X" de vez en cuando. Los botones de los corrales de otros (ampliar, mejorar calabaza) no
 -- se te muestran. Los focos de Navidad de las cercas parpadean por grupos (se notan también de día).
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
@@ -73,7 +73,7 @@ local function actualizar()
 	TweenService:Create(gui, TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { StudsOffset = Vector3.new(0, 6, 0) }):Play()
 end
 
--- Los botones de ampliar y de mejorar globos solo se ven en TU corral (el servidor igual revisa).
+-- Los botones de ampliar y de mejorar la calabaza solo se ven en TU corral (el servidor igual revisa).
 local function ajustarBotones()
 	local c = corrales()
 	if not c then
