@@ -281,21 +281,21 @@ Config.Skins = {} -- Etapa 10
 -- Sonidos: sube los archivos de arte/audio con el Asset Manager y pega aquí los IDs
 -- ("rbxassetid://123..."). Vacío = no suena (el juego funciona igual).
 Config.Sonidos = {
-	Musica = "", -- musica_pompas.ogg (144 BPM, en bucle)
+	Musica = "rbxassetid://78614696540056", -- musica_pompas.ogg (144 BPM, en bucle)
 	MusicaVolumen = 0.35,
 	MusicaVolumenVuelo = 0.6,
-	Pop = "", -- pop.ogg
-	Soplar = "", -- soplar.ogg
-	Moneda = "", -- moneda.ogg
-	Nivel = "", -- nivel.ogg
-	Perfecto = "", -- perfecto.ogg
-	Letra = "", -- letra.ogg
-	Nuevo = "", -- nuevo.ogg
-	Compra = "", -- compra.ogg
-	Venta = "", -- venta.ogg
-	Boton = "", -- boton.ogg
-	Error = "", -- error.ogg
-	Susto = "", -- susto.ogg
+	Pop = "rbxassetid://116971126959236", -- pop.ogg
+	Soplar = "rbxassetid://83202225490729", -- soplar.ogg
+	Moneda = "rbxassetid://118207009169894", -- moneda.ogg
+	Nivel = "rbxassetid://89838622057610", -- nivel.ogg
+	Perfecto = "rbxassetid://135970292324801", -- perfecto.ogg
+	Letra = "rbxassetid://75411775807066", -- letra.ogg
+	Nuevo = "rbxassetid://136781933958774", -- nuevo.ogg
+	Compra = "rbxassetid://75536992897151", -- compra.ogg
+	Venta = "rbxassetid://116265328478017", -- venta.ogg
+	Boton = "rbxassetid://111166269079247", -- boton.ogg
+	Error = "rbxassetid://137943194714038", -- error.ogg
+	Susto = "rbxassetid://92042413014773", -- susto.ogg
 }
 
 return Config
