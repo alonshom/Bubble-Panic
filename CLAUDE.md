@@ -2,12 +2,13 @@
 
 Juego de Roblox: soplas burbujas con DOS barras de pulmón (tocar rápido, bajan solas, promedio
 al final = fuerza), la burbuja vuela y hace ¡POP!, asusta a un animal que corre hacia ti, lo
-llevas a tu corral y genera dinero. Los Pulmones se farmean con el tiempo en la Recámara de
-Globo (se mejora con monedas).
+llevas a tu corral (ahí pasea libre) y genera dinero. Los Pulmones se farmean con el tiempo en la
+Recámara de Globos: un ramo de globos al lado de tu corral que crece con cada mejora (se paga con monedas).
 
 ## Dónde está todo (lee SOLO lo que necesites, para ahorrar)
 - docs/ESTADO.md  → en qué etapa vamos y qué falta. LEER SIEMPRE PRIMERO.
 - docs/MEMORIA.md → decisiones tomadas con el usuario, preferencias, preguntas pendientes.
+- docs/INVESTIGACION.md → los 4 juegos de referencia y qué tomamos de cada uno.
 - docs/PLAN.md    → diseño completo y las 14 etapas (texto). Lee solo la sección que toque
                     (busca con grep "## ETAPA N" o la sección 1.x que la etapa mencione).
 - docs/Bubble_Panic_Guia_Maestra.pdf/.docx → lo mismo para el usuario. No lo leas: usa PLAN.md.

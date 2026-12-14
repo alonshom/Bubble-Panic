@@ -42,13 +42,13 @@ local function plantilla()
 		Jabon = "Comun",
 		Jabones = { Comun = true },
 		Mochila = {}, -- lista de animales
-		Corral = {}, -- lista de animales con su campo Espacio
+		Corral = {}, -- lista de animales del corral (pasean libres: no tienen espacio asignado)
 		Pendiente = 0,
 		Atrapados = 0,
 		-- versión 2 (v0.4.0)
 		Nivel = 1, -- nivel de soplador (barra de la Recámara)
 		XP = 0,
-		Recamara = 1, -- nivel de la Recámara de Globo
+		Recamara = 1, -- nivel de la Recámara de Globos
 		Espacios = Config.Corral.EspaciosIniciales,
 		Indice = {}, -- [especie] = veces atrapado
 		IndicePremios = {}, -- [zonaId] = true
@@ -75,6 +75,19 @@ local MIGRACIONES: { [number]: (any) -> () } = {
 					d.Indice[a.Especie] = (d.Indice[a.Especie] or 0) + 1
 				end
 			end
+		end
+	end,
+	[3] = function(d)
+		-- versión 3 (v0.5.0): los animales ya no tienen un espacio asignado (pasean libres)
+		for _, lista in ipairs({ d.Corral or {}, d.Mochila or {} }) do
+			for _, a in ipairs(lista) do
+				if type(a) == "table" then
+					a.Espacio = nil
+				end
+			end
+		end
+		if type(d.EnBrazos) == "table" then
+			d.EnBrazos.Espacio = nil
 		end
 	end,
 }

@@ -1,14 +1,14 @@
--- Corral del lado del cliente: mientras cargas un animal, tus espacios libres brillan
--- y muestran "Colocar animal". Solo en TU corral. Los espacios bloqueados muestran un candado
--- y de tus animales saltan números "+$X" de vez en cuando. Los focos de Navidad de las cercas
--- parpadean por grupos (así se notan también de día).
+-- Corral del lado del cliente. Los animales pasean libres (Animador.lua + Paseo.lua): aquí no hay
+-- espacios ni botón de colocar. Mientras cargas un animal, sobre el portón de TU corral aparece una
+-- flecha grande "¡ENTRA AQUÍ!" (al entrar, el servidor lo suelta solo). De tus animales saltan
+-- números "+$X" de vez en cuando. Los botones de los corrales de otros (ampliar, mejorar globos) no
+-- se te muestran. Los focos de Navidad de las cercas parpadean por grupos (se notan también de día).
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
-local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Formulas = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Formulas"))
 local jugador = Players.LocalPlayer
 
@@ -22,72 +22,78 @@ local function limpiar()
 	table.clear(creados)
 end
 
-local function miCorral(): Model?
-	local indice = jugador:GetAttribute("Corral")
+local function corrales(): Instance?
 	local mapa = Workspace:FindFirstChild("Mapa")
-	local corrales = mapa and mapa:FindFirstChild("Corrales")
-	return corrales and corrales:FindFirstChild("Corral_" .. tostring(indice)) :: Model?
+	return mapa and mapa:FindFirstChild("Corrales")
 end
 
+local function miCorral(): Model?
+	local indice = jugador:GetAttribute("Corral")
+	local c = corrales()
+	return c and c:FindFirstChild("Corral_" .. tostring(indice)) :: Model?
+end
+
+-- Con un animal en brazos: flecha que sube y baja sobre tu portón y el portón brillando.
 local function actualizar()
 	limpiar()
 	if not jugador:GetAttribute("Cargando") then
 		return
 	end
 	local corral = miCorral()
-	if not corral then
+	local arco = corral and corral:FindFirstChild("PortonArco") :: BasePart?
+	if not arco then
 		return
 	end
-	for _, espacio in ipairs(corral:GetChildren()) do
-		local numero = espacio:GetAttribute("Numero")
-		if espacio:IsA("BasePart") and numero and not espacio:GetAttribute("Ocupado") and not espacio:GetAttribute("Bloqueado") then
-			local brillo = Instance.new("Highlight")
-			brillo.FillColor = Color3.fromRGB(120, 255, 140)
-			brillo.FillTransparency = 0.5
-			brillo.OutlineColor = Color3.new(1, 1, 1)
-			brillo.Adornee = espacio
-			brillo.Parent = espacio
-			table.insert(creados, brillo)
+	local brillo = Instance.new("Highlight")
+	brillo.FillColor = Color3.fromRGB(120, 255, 140)
+	brillo.FillTransparency = 0.4
+	brillo.OutlineColor = Color3.new(1, 1, 1)
+	brillo.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	brillo.Adornee = arco
+	brillo.Parent = arco
+	table.insert(creados, brillo)
 
-			local prompt = Instance.new("ProximityPrompt")
-			prompt.ActionText = "Colocar animal"
-			prompt.ObjectText = "Espacio " .. numero
-			prompt.HoldDuration = 0
-			prompt.MaxActivationDistance = 10
-			prompt.RequiresLineOfSight = false
-			prompt.Triggered:Connect(function()
-				Remotes.Colocar:FireServer(numero)
-			end)
-			prompt.Parent = espacio
-			table.insert(creados, prompt)
-		end
-	end
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "EntraAqui"
+	gui.Size = UDim2.fromOffset(230, 90)
+	gui.StudsOffset = Vector3.new(0, 4, 0)
+	gui.AlwaysOnTop = true
+	gui.MaxDistance = 1000
+	gui.Parent = arco
+	table.insert(creados, gui)
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.fromScale(1, 1)
+	t.Font = Enum.Font.FredokaOne
+	t.TextScaled = true
+	t.TextColor3 = Color3.fromRGB(120, 255, 140)
+	t.TextStrokeTransparency = 0
+	t.Text = "¡ENTRA AQUÍ!\n⬇"
+	t.Parent = gui
+	TweenService:Create(gui, TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { StudsOffset = Vector3.new(0, 6, 0) }):Play()
 end
 
-local candados: { Instance } = {}
-local function ponerCandados()
-	for _, c in ipairs(candados) do
-		c:Destroy()
-	end
-	table.clear(candados)
-	local corral = miCorral()
-	if not corral then
+-- Los botones de ampliar y de mejorar globos solo se ven en TU corral (el servidor igual revisa).
+local function ajustarBotones()
+	local c = corrales()
+	if not c then
 		return
 	end
-	for _, espacio in ipairs(corral:GetChildren()) do
-		if espacio:IsA("BasePart") and espacio:GetAttribute("Numero") and espacio:GetAttribute("Bloqueado") then
-			local g = Instance.new("BillboardGui")
-			g.Size = UDim2.fromOffset(40, 40)
-			g.StudsOffset = Vector3.new(0, 1.5, 0)
-			g.MaxDistance = 60
-			g.Parent = espacio
-			local t = Instance.new("TextLabel")
-			t.BackgroundTransparency = 1
-			t.Size = UDim2.fromScale(1, 1)
-			t.TextScaled = true
-			t.Text = "🔒"
-			t.Parent = g
-			table.insert(candados, g)
+	local mio = jugador:GetAttribute("Corral")
+	for _, corral in ipairs(c:GetChildren()) do
+		local esMio = corral:GetAttribute("Indice") == mio
+		local tabla = corral:FindFirstChild("Ampliar")
+		local recamara = corral:FindFirstChild("Recamara")
+		local boton = recamara and recamara:FindFirstChild("Mejorar")
+		for _, parte in ipairs({ tabla, boton }) do
+			local prompt = parte and parte:FindFirstChild("Prompt")
+			if prompt and prompt:IsA("ProximityPrompt") then
+				prompt.Enabled = esMio
+			end
+		end
+		local cartelMejorar = boton and boton:FindFirstChild("Cartel")
+		if cartelMejorar and cartelMejorar:IsA("BillboardGui") then
+			cartelMejorar.Enabled = esMio
 		end
 	end
 end
@@ -152,12 +158,14 @@ function CorralCliente.Iniciar()
 			end
 		end
 	end)
-	jugador:GetAttributeChangedSignal("Espacios"):Connect(function()
-		task.wait(0.2)
-		ponerCandados()
+	-- los botones de otros corrales se esconden (y otra vez cada tanto: las partes llegan por la red)
+	task.spawn(function()
+		while true do
+			ajustarBotones()
+			task.wait(3)
+		end
 	end)
-	jugador:GetAttributeChangedSignal("Corral"):Connect(ponerCandados)
-	task.delay(2, ponerCandados)
+	jugador:GetAttributeChangedSignal("Corral"):Connect(ajustarBotones)
 	jugador:GetAttributeChangedSignal("Cargando"):Connect(actualizar)
 	jugador:GetAttributeChangedSignal("Corral"):Connect(actualizar)
 	actualizar()

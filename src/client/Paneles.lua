@@ -113,7 +113,7 @@ end
 local function construirTienda()
 	local panel, cuerpo = Interfaz.Panel("Tienda", "🧼 Tienda de jabones", C.Cian, 0.78, 0.62)
 	tiendaPanel = panel
-	texto({ Text = "El jabón equipado sube la SUERTE (tamaños y mutaciones). Sube de nivel en tu Recámara de Globo para desbloquear más.", TextColor3 = Color3.fromRGB(200, 200, 230), Size = UDim2.new(1, 0, 0, 22), ZIndex = 22 }, cuerpo)
+	texto({ Text = "El jabón equipado sube la SUERTE (tamaños y mutaciones). Sube de nivel en tu Recámara de Globos para desbloquear más.", TextColor3 = Color3.fromRGB(200, 200, 230), Size = UDim2.new(1, 0, 0, 22), ZIndex = 22 }, cuerpo)
 	local zona = crear("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 28), Size = UDim2.new(1, 0, 1, -28), ZIndex = 22 }, cuerpo)
 	tiendaLista = lista(zona, true)
 	for orden, j in ipairs(Config.Jabones) do

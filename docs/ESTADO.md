@@ -2,7 +2,7 @@
 
 Marca con [x] lo terminado. El Claude que termine algo lo actualiza aquí y hace commit.
 
-Etapa actual: **3 (arte estilo STUD)** + v0.4.1 (pasillo angosto como el video, globos sin fin con animación de inflar y los 7 arreglos de la prueba de v0.4.0)
+Etapa actual: **3 (arte estilo STUD)** + v0.5.0 (investigación de 4 juegos, 6 granjas en una fila, animales que pasean libres y Recámara de Globos hecha de un ramo de globos)
 
 ## Etapa 0 — Preparación
 - [x] Repositorio en GitHub (alonshom/Bubble-Panic)
@@ -43,7 +43,7 @@ Etapa actual: **3 (arte estilo STUD)** + v0.4.1 (pasillo angosto como el video, 
   - [ ] Prueba en celular
 - [ ] 4 La burbuja completa
 - [ ] 5 El corral
-- [ ] 6 Recámara de Globo
+- [ ] 6 Recámara de Globos
 - [ ] 7 Progresión completa
 - [ ] 8 Todos los animales
 - [ ] 9 UI completa y jugo
@@ -92,7 +92,35 @@ Etapa actual: **3 (arte estilo STUD)** + v0.4.1 (pasillo angosto como el video, 
       parpadeen) y vistas 3D desde la plataforma
 - [ ] Probar en Studio (2 jugadores) y en celular
 
+## v0.5.0 — investigación, granjas en fila, animales libres y ramo de globos
+- [x] Investigación de Steal a Brainrot, Throw Food For Animals, Steal an Egg y Snipe For Animals (gráficos, zonas,
+      mecánicas, granjas, qué engancha, cobros, eventos) → docs/INVESTIGACION.md
+- [x] Las 6 granjas en UNA fila horizontal (x = +120 … −120, nada detrás), portones mirando a las plataformas. Se
+      reparten primero las del centro (3, 4, 2, 5, 1, 6). Plaza a un costado; muro alrededor más ancho
+- [x] Animales LIBRES (sin espacios ni candados): src/shared/Paseo.lua calcula el paseo igual en todos los
+      clientes con el reloj del servidor. Caminan (acelerando y frenando), giran, comen, descansan, se alegran y
+      duermen; los de bloques van dando saltitos. Nunca salen de la granja (los grandes, tampoco por la cerca) y
+      dejan libre la entrada (9 studs detrás del portón)
+- [x] Con un animal en brazos: el portón de TU granja brilla con "¡ENTRA AQUÍ!" y al entrar se suelta solo delante
+      de ti (sin botón COLOCAR). Si se llenó mientras lo traías, va a la mochila con aviso. Desde la mochila aparece
+      en el portón y entra caminando. "Espacios" = cuántos caben (8 al inicio, 24 máx.; cartel 🐾 8 > 10)
+- [x] Recámara de Globos: ya no es edificio. Ramo de globos amarrado a una pesa sobre un círculo brillante del color
+      de la granja (borde punteado), al lado del portón hacia afuera. Empieza con 3 globos; cada mejora agrega uno
+      arriba (hasta 12 a la vista) con los colores de tus globos anteriores. Flotan (más rápido mientras inflas), el
+      nuevo aparece creciendo y el Arcoíris cambia de color. Círculo amarillo "⬆ MEJORAR" delante. Los botones
+      de las granjas ajenas no se te muestran (el servidor igual revisa al dueño)
+- [x] Datos versión 3: la migración borra el espacio que tenía cada animal (no se pierde ninguno)
+- [x] La tecla E no intenta soplar si tienes a la vista un botón del mapa (MEJORAR, ampliar): antes podía salir
+      además "Párate en tu plataforma de soplado"
+- [x] Revisado sin Studio: compila (28 archivos), chequeo de tipos de Roblox, mapa armado en un Roblox simulado
+      (ninguna cara nueva que parpadee), vista de arriba y vistas 3D del ramo, prueba del paseo (60 animales durante
+      600 s: siempre dentro, sin saltos ni giros bruscos) y Corral.lua real corriendo en el Roblox simulado
+      (54 comprobaciones: soltar al entrar, mochila, vender, guardar, equipar, ampliar, cobrar, salir y volver)
+- [ ] Probar en Studio (2 jugadores) y en celular
+
 ## Registro (lo más nuevo arriba)
+- v0.5.0: investigación de los 4 juegos (docs/INVESTIGACION.md), 6 granjas en una sola fila, animales que pasean
+  libres y Recámara de Globos hecha de un ramo de globos al lado de la granja. Falta probar en Studio.
 - v0.4.1: pasillo angosto como el video, franja con las 6 plataformas, corrales en 3 columnas, globos sin fin con
   animación de inflar y los 7 arreglos de la prueba de v0.4.0. Falta probar en Studio.
 - v0.4.0 probada en Studio con 2 jugadores por el Claude local: todo bien salvo 7 detalles. Sonidos subidos (13 IDs).

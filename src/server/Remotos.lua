@@ -8,7 +8,6 @@ local NOMBRES = {
 	"Revelar", -- servidor -> cliente: tabla con los datos del animal atrapado
 	"Notificar", -- servidor -> cliente: texto
 	"Recoger", -- cliente -> servidor
-	"Colocar", -- cliente -> servidor: (numeroDeEspacio)
 	"Tienda", -- cliente -> servidor: ("Comprar", id) / ("Equipar", id)
 	"Inventario", -- servidor -> cliente: { Corral = {...}, Mochila = {...}, Indice = {...}, Premios = {...} }
 	"Animales", -- cliente -> servidor: ("Vender", id) / ("Guardar", id) / ("Colocar", id) / ("Mejor") / ("Ampliar") / ("Pedir")

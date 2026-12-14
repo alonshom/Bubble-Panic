@@ -21,7 +21,7 @@ local function comprar(jugador: Player, id: any)
 	end
 	if d.Nivel < jabon.Nivel then
 		Remotos.Sonar(jugador, "Error")
-		Remotos.Avisar(jugador, "Necesitas nivel " .. jabon.Nivel .. " (sube de nivel en tu Recámara de Globo)", "rojo")
+		Remotos.Avisar(jugador, "Necesitas nivel " .. jabon.Nivel .. " (sube de nivel en tu Recámara de Globos)", "rojo")
 		return
 	end
 	if d.Dinero < jabon.Precio then

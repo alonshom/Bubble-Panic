@@ -1,6 +1,10 @@
 -- Anima a los animales que tienen rig (etiqueta "Animal", los arma src/server/ModeloAnimal.lua).
--- Lee el atributo "Anim" del modelo (reposo, caminar, correr, susto, feliz, comer, dormir, brazos,
--- corral) y mueve cada pieza con Motor6D.Transform. También cambia ojos y boca según la animación.
+-- Lee el atributo "Anim" del modelo (reposo, caminar, correr, susto, feliz, comer, dormir, brazos)
+-- y mueve cada pieza con Motor6D.Transform. También cambia ojos y boca según la animación.
+-- Los animales del corral (etiqueta "Paseo", ver Corral.lua) además PASEAN LIBRES: en cada cuadro se
+-- calcula dónde van con src/shared/Paseo.lua (con el reloj del servidor: todos los ven igual) y se
+-- mueve su base; la animación la decide el paseo (caminar, comer, dormir...). Los de bloques (sin rig)
+-- también pasean: van dando saltitos.
 -- Las animaciones son LAS MISMAS que en tools/modelos/visor.html: si cambias una, cambia la otra.
 -- Convención (grados): rot X positivo = el frente sube / la pata va hacia adelante.
 local CollectionService = game:GetService("CollectionService")
@@ -11,18 +15,20 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Rigs = require(Shared:WaitForChild("Rigs"))
+local Paseo = require(Shared:WaitForChild("Paseo"))
 
 local Animador = {}
 
 type Registro = {
 	modelo: Model,
-	rig: any,
+	rig: any, -- nil = modelo de bloques (sin articulaciones: solo pasea)
 	k: number,
 	motores: { [string]: Motor6D },
 	trans: { [string]: CFrame },
 	caras: { [string]: { BasePart } },
 	caraActual: string,
 	fase: number,
+	paseo: Paseo.Datos?, -- solo los animales del corral
 }
 
 local registros: { [Model]: Registro } = {}
@@ -266,11 +272,14 @@ ANIM.brazos = function(t)
 	rot("BrazoD", 0, 0, 40 + sin(t * 9) * 20)
 end
 
--- En el corral: cada animal va cambiando solo (con su propio desfase para que no vayan iguales).
-local CICLO_CORRAL = { "reposo", "comer", "reposo", "feliz", "reposo", "dormir" }
-local function animCorral(t: number): string
-	local i = math.floor(t / 6) % #CICLO_CORRAL + 1
-	return CICLO_CORRAL[i]
+-- Modelos de bloques (sin patas que se muevan): al caminar van dando saltitos y, contentos, saltan.
+local function saltito(anim: string, t: number, vel: number): number
+	if anim == "caminar" then
+		return abs(sin(t * 8 * math.max(vel, 0.6))) * 0.35
+	elseif anim == "feliz" then
+		return abs(sin(t * 5)) * 0.6
+	end
+	return 0
 end
 
 -- ===== caras =====
@@ -339,12 +348,30 @@ local function expresion(r: Registro, anim: string, t: number)
 end
 
 -- ===== registro de modelos =====
+
+-- Datos del paseo (atributos que pone Corral.lua en el servidor). nil si faltan.
+local function leerPaseo(modelo: Model): Paseo.Datos?
+	local centro = modelo:GetAttribute("PaseoCentro")
+	local medio = modelo:GetAttribute("PaseoMedio")
+	local semilla = modelo:GetAttribute("PaseoSemilla")
+	if typeof(centro) ~= "Vector3" or typeof(medio) ~= "Vector2" or type(semilla) ~= "number" then
+		return nil
+	end
+	local desde = modelo:GetAttribute("PaseoDesde")
+	local inicio = modelo:GetAttribute("PaseoInicio")
+	if typeof(desde) == "Vector3" and type(inicio) == "number" then
+		return Paseo.Nuevo(centro, medio, semilla, desde, inicio)
+	end
+	return Paseo.Nuevo(centro, medio, semilla)
+end
+
 local function registrar(modelo: Instance)
 	if not modelo:IsA("Model") or registros[modelo] then
 		return
 	end
 	local rig = Rigs[modelo:GetAttribute("Especie") or ""]
-	if not rig then
+	local pasea = CollectionService:HasTag(modelo, "Paseo")
+	if not rig and not pasea then
 		return
 	end
 	local r: Registro = {
@@ -356,7 +383,20 @@ local function registrar(modelo: Instance)
 		caras = {},
 		caraActual = "",
 		fase = math.random() * 20,
+		paseo = pasea and leerPaseo(modelo) or nil,
 	}
+	if pasea then
+		-- por si los atributos llegan después que el modelo
+		modelo.AttributeChanged:Connect(function(nombre)
+			if string.sub(nombre, 1, 5) == "Paseo" then
+				r.paseo = leerPaseo(modelo)
+			end
+		end)
+	end
+	if not rig then
+		registros[modelo] = r
+		return
+	end
 	-- las piezas llegan por la red de a poco: se buscan otra vez si faltan
 	local function buscar()
 		for _, d in ipairs(modelo:GetDescendants()) do
@@ -400,6 +440,7 @@ local function paso()
 	local ojo = cam and cam.CFrame.Position or Vector3.zero
 	local lejos = Config.Arte.DistanciaAnimar
 	local ahora = os.clock()
+	local reloj = Workspace:GetServerTimeNow()
 	for modelo, r in pairs(registros) do
 		if not modelo.Parent then
 			registros[modelo] = nil
@@ -410,15 +451,31 @@ local function paso()
 			continue
 		end
 		local t = ahora + r.fase
-		local anim = modelo:GetAttribute("Anim") or "reposo"
-		if anim == "corral" then
-			anim = animCorral(t)
+		local anim: string
+		local vel: number? = nil
+		local paseo = r.paseo
+		if paseo then
+			if not base then
+				continue -- la base todavía no llega por la red
+			end
+			local x, z, ang, a, v = Paseo.Pose(paseo, reloj)
+			local y = paseo.Y
+			if not r.rig then
+				y += saltito(a, t, v) * r.k
+			end
+			base.CFrame = CFrame.new(x, y, z) * CFrame.Angles(0, ang, 0)
+			anim, vel = a, v
+		else
+			anim = modelo:GetAttribute("Anim") or "reposo"
+		end
+		if not r.rig then
+			continue
 		end
 		cur = r
 		table.clear(giros)
 		table.clear(desp)
 		local f = ANIM[anim] or ANIM.reposo
-		f(t)
+		f(t, vel)
 		for n, m in pairs(r.motores) do
 			local g = giros[n]
 			local d = desp[n]
@@ -433,11 +490,14 @@ local function paso()
 end
 
 function Animador.Iniciar()
-	for _, m in ipairs(CollectionService:GetTagged("Animal")) do
-		registrar(m)
+	-- "Animal" = tiene rig; "Paseo" = está en un corral (puede ser de bloques)
+	for _, etiqueta in ipairs({ "Animal", "Paseo" }) do
+		for _, m in ipairs(CollectionService:GetTagged(etiqueta)) do
+			registrar(m)
+		end
+		CollectionService:GetInstanceAddedSignal(etiqueta):Connect(registrar)
+		CollectionService:GetInstanceRemovedSignal(etiqueta):Connect(quitar)
 	end
-	CollectionService:GetInstanceAddedSignal("Animal"):Connect(registrar)
-	CollectionService:GetInstanceRemovedSignal("Animal"):Connect(quitar)
 	RunService.PreSimulation:Connect(paso)
 end
 

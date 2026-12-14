@@ -37,7 +37,7 @@ Nombre del juego: **Bubble Panic** (repositorio en GitHub: alonshom/Bubble-Panic
 | La comida cae en una zona y atrae un animal | La burbuja EXPLOTA y ASUSTA al animal más cercano |
 | El animal va hacia la comida | El animal asustado sale CORRIENDO HACIA TI y salta a tus brazos |
 | Llevar el huevo/objeto a tu base | Llevas el animal en brazos y lo dejas en tu CORRAL |
-| Fuerza que se entrena | PULMONES: farmeas fuerza de soplo con el tiempo en la RECÁMARA DE GLOBO |
+| Fuerza que se entrena | PULMONES: farmeas fuerza de soplo con el tiempo en la RECÁMARA DE GLOBOS |
 | Base que genera dinero | CORRAL: los animales juegan, duermen y producen monedas |
 
 Lo que **nadie más tiene**: el **¡POP! que asusta**. Es gracioso (el animal pega un salto con cara de susto) y se ve precioso en videos: burbujas de colores volando por todo el mapa y animales corriendo hacia los jugadores.
@@ -51,7 +51,7 @@ Lo que **nadie más tiene**: el **¡POP! que asusta**. Es gracioso (el animal pe
 
 ## 1.4 El bucle principal
 
-> Soplar con los dos pulmones (dos barras) → vuela y ¡POP! → asusta a un animal → corre hacia ti → tarjeta “1 en X” → lo llevas a tu CORRAL → genera $/s → comprar jabones y pomperos → farmear PULMONES en la Recámara de Globo (mejorarla con monedas) → llegar más lejos a zonas más raras → Gran Pop (renacer) → repetir más fuerte
+> Soplar con los dos pulmones (dos barras) → vuela y ¡POP! → asusta a un animal → corre hacia ti → tarjeta “1 en X” → lo llevas a tu CORRAL → genera $/s → comprar jabones y pomperos → farmear PULMONES en la Recámara de Globos (mejorarla con monedas) → llegar más lejos a zonas más raras → Gran Pop (renacer) → repetir más fuerte
 
 ## 1.5 La mecánica: SOPLAR BURBUJAS (la única)
 
@@ -96,8 +96,8 @@ Tarjeta grande: **[1 en 2.601] · GIGANTE · ✨DORADO✨ · Zorro de Nieve · L
 ### Paso 6 — Llevarlo al corral
 
 - Llevas el animal **en brazos** (sobre la cabeza si es grande) hasta tu **corral**, que está muy cerca (pocos segundos).
-- Una flecha te guía: **“Lleva tu animal al corral”**. Los espacios libres brillan.
-- Lo **colocas** en un espacio (tocar el espacio o botón COLOCAR) y empieza a generar $/s.
+- El portón de tu corral brilla y una flecha dice **“¡ENTRA AQUÍ!”**.
+- Al entrar a tu corral **se suelta solo** (sin botones): pasea libre por todo el corral (no hay casillas) y empieza a generar $/s.
 - Si el corral está lleno: aviso **“Tu corral está lleno”** → va a la **mochila** o lo vendes.
 - Mientras cargas un animal no puedes soplar otro (salvo con el pase **Brazos Fuertes**, que deja cargar 2).
 
@@ -112,19 +112,19 @@ Tarjeta grande: **[1 en 2.601] · GIGANTE · ✨DORADO✨ · Zorro de Nieve · L
 
 ## 1.6 Tu corral (el tycoon)
 
-- Espacios para animales: empiezas con **8**, llegas a **40+** con dinero, Gran Pop y pase.
+- Capacidad (cuántos animales caben; no hay casillas, pasean libres): empiezas con **8**, llegas a **40+** con dinero, Gran Pop y pase.
 - Cada animal camina, juega y duerme; muestra **+$X/s**. Las monedas se acumulan → botón **RECOGER** (o automático con pase).
 - **EQUIPAR LO MEJOR**, **MOCHILA**, **VENDER**, **VENDER COMUNES**.
 - **Decoración**: cercas, suelos, fuentes de burbujas, carteles (skins de corral).
 - **Ganancias offline**: “¡Bienvenido de vuelta! Ganaste $X” → RECLAMAR o x2 con Robux. Máximo 8 h (12 h con pase).
 
-## 1.7 Pulmones (la “fuerza”): la Recámara de Globo
+## 1.7 Pulmones (la “fuerza”): la Recámara de Globos
 
 - Los globos **no se compran**: no son objetos de tienda.
-- En tu corral está la **Recámara de Globo**: una sala/cápsula con un globo gigante. Entras y el globo se infla y desinfla solo, como si respiraras con él.
+- Al lado de tu corral (junto al portón, hacia afuera) está la **Recámara de Globos**. **No es un edificio**: es un **ramo de globos** amarrado a una pesa sobre un círculo brillante. Te paras en el círculo y tu avatar infla globos.
 - Mientras estás dentro, **farmeas Pulmones con el tiempo**: +X Pulmones por segundo, con números que suben y el globo que crece.
-- Sales cuando quieras (botón **SALIR**) para ir a soplar con tu nueva fuerza.
-- **Mejorar la recámara se paga con MONEDAS.** Cada nivel da más Pulmones por segundo y se ve más bonita (de madera → piedra → metal → cristal → oro → estrellas).
+- Sales cuando quieras (botón **PARAR** o caminando fuera del círculo) para ir a soplar con tu nueva fuerza.
+- **Mejorar los globos se paga con MONEDAS** en el círculo amarillo **⬆ MEJORAR** de adelante. Cada mejora da más Pulmones por segundo y **agrega un globo nuevo arriba del ramo** (Madera → Piedra → Hierro → Oro → Diamante → ... → Supernova, sin fin). El ramo empieza con 3 globos y llega a 12 a la vista.
 - Más Pulmones = más distancia máxima = la burbuja llega a **zonas más raras**.
 
 | Nivel de recámara | Pulmones por segundo | Costo (monedas) |
@@ -194,7 +194,7 @@ Total inicial: **80 animales + 8 Secretos**, más los de cada evento.
 |---|---|
 | Jabones (10 niveles) | Deciden la rareza. Jabón Común → Lavanda → Menta → Miel → Perla → Rubí → Esmeralda → Arcoíris → Estelar → Cósmico |
 | Pomperos (6) | Las dos barras de pulmón bajan más lento |
-| Recámara de Globo (niveles) | Se mejora con monedas: más Pulmones por segundo |
+| Recámara de Globos (niveles) | Se mejora con monedas: más Pulmones por segundo |
 | Espacios del corral | Se compran con dinero; más animales generando a la vez |
 | Pulmones | Se entrenan; afectan todo |
 | Zonas (8) | Se desbloquean con Pulmones; aviso “¡Nueva zona!” |
@@ -223,7 +223,7 @@ Ritmo objetivo: primer animal en **15 s**, primera mejora en **2 min**, segunda 
 - Arriba: Dinero, Pulmones, Gran Pops, $/s.
 - Izquierda: Tienda, Mochila, Índice, Pases, Diario, Códigos, Ajustes.
 - Al soplar: **dos barras grandes**, una a cada lado (pulmón izquierdo/derecho) para tocar con los pulgares, círculo de tiempo y regla de zonas. Fuera del soplido: botones **SOPLAR** y **RECOGER**.
-- Ventanas: Jabones, Pomperos, Mejorar Recámara de Globo, Espacios del corral, Mochila (filtros), Índice, Pases, Skins, Ruleta, Racha diaria, Offline, Gran Pop, Códigos, Ajustes (música, efectos, gráficos bajos).
+- Ventanas: Jabones, Pomperos, Mejorar Recámara de Globos, Espacios del corral, Mochila (filtros), Índice, Pases, Skins, Ruleta, Racha diaria, Offline, Gran Pop, Códigos, Ajustes (música, efectos, gráficos bajos).
 - Avisos: “Tu corral está lleno”, “Lleva tu animal al corral”, “¡Nuevo jabón!”, “¡Nueva zona!”, “¡x2 suerte activo!”.
 - Estilo: bordes gruesos oscuros, degradados, letras Titan One / Luckiest Guy, iconos 3D de nuestros modelos, botones que rebotan.
 
@@ -278,7 +278,7 @@ Ritmo objetivo: primer animal en **15 s**, primera mejora en **2 min**, segunda 
 |---|---|---|
 | Burbuja (estrella, corazón, cubo, fuego, galaxia) | ✓ | ✓ 1 en 500 al soplar |
 | Pompero | ✓ | ✓ en cofres del sendero |
-| Recámara de Globo (aspecto: dulces, espacio, dragón) | ✓ | ✓ premios de Índice |
+| Recámara de Globos (aspecto: dulces, espacio, dragón) | ✓ | ✓ premios de Índice |
 | Explosión ¡POP! (confeti, estrellas, rayos) | ✓ | ✓ al llegar a la última zona |
 | Corral (suelo, cerca, fuente) | ✓ | ✓ racha diaria |
 | Aura de animal (solo visual) | ✓ | ✓ muy rara |
@@ -355,13 +355,13 @@ Incluye una prueba de duplicación.
 ## ETAPA 3 — Arte estilo STUD (mapa + primeros animales)
 
 - [ ] Kit de mapa stud: pasto, tierra, piedra, arena, nieve, lava, agua; cercas, árboles, rocas, fuentes de burbujas.
-- [ ] Corral bonito (suelo, cerca, cartel con nombre, espacios marcados) + plataforma de soplado.
+- [ ] Corral bonito (suelo, cerca, cartel con nombre; sin casillas: los animales pasean libres) + plataforma de soplado.
 - [ ] Plaza de las Pompas con tiendas (mostradores con toldo).
 - [ ] Sendero de zonas con muros de tierra y túneles.
 - [ ] Burbuja bonita: transparente con reflejo arcoíris y brillo.
 - [ ] 6 familias de animales en el generador.
 - [ ] Los 10 animales de Pradera + animaciones por código (reposo, caminar, comer, dormir, feliz, susto, correr, en brazos).
-- [ ] Pomperos y Recámara de Globo 3D (6 niveles de aspecto); burbuja iridiscente y su explosión.
+- [ ] Pomperos y Recámara de Globos 3D (ramo de globos que crece con cada mejora); burbuja iridiscente y su explosión.
 - [ ] Importar los .glb a Studio y pasar los IDs de malla.
 - [ ] Probar en celular (animales de pocos miles de triángulos).
 
@@ -389,22 +389,23 @@ a la explosión), tarjeta completa, tamaños y mutaciones. Que se sienta increí
 
 ## ETAPA 5 — El corral
 
-- [ ] Llevar el animal en brazos, flecha guía, espacios que brillan, COLOCAR.
+- [ ] Llevar el animal en brazos, portón que brilla con “¡ENTRA AQUÍ!”, se suelta solo al entrar y pasea libre.
 - [ ] Corral lleno → mochila; VENDER, VENDER COMUNES, EQUIPAR LO MEJOR.
 - [ ] Animales que pasean, juegan y duermen en el corral; monedas y RECOGER.
-- [ ] Comprar más espacios.
+- [ ] Comprar más capacidad (🐾 8 > 10).
 - [ ] Ganancias offline.
 
-## ETAPA 6 — Pulmones: la Recámara de Globo
+## ETAPA 6 — Pulmones: la Recámara de Globos
 
-- [ ] Recámara de Globo en el corral: entrar, globo que respira, +Pulmones por segundo, SALIR.
-- [ ] Mejoras de la recámara con monedas (6 niveles, cambia el aspecto).
+- [ ] Recámara de Globos al lado del corral (ramo de globos sobre un círculo): pararse en el círculo, inflar globos, +Pulmones por segundo, PARAR.
+- [ ] Mejoras con monedas, sin fin: cada mejora agrega un globo nuevo arriba del ramo.
 - [ ] Pulmones aumentan la distancia máxima del soplo.
 - [ ] El servidor cuenta el tiempo dentro (no el cliente).
 
 ```text
-Etapa 6: Recámara de Globo. Mientras el jugador está dentro gana Pulmones por segundo según el
-nivel de la recámara (calculado en el servidor). Mejoras con monedas, 6 aspectos. Sin compra de globos.
+Etapa 6: Recámara de Globos (un ramo de globos al lado del corral, no un edificio). Mientras el jugador
+está en el círculo gana Pulmones por segundo según su globo (calculado en el servidor). Mejoras con
+monedas sin fin: cada una agrega un globo al ramo. Sin compra de globos.
 ```
 
 ## ETAPA 7 — Progresión completa
@@ -468,7 +469,7 @@ pase de temporada. Dame la lista de pases/productos para crear en el Creator Hub
 
 ## ETAPA 12 — Tutorial, analítica, rendimiento y pruebas
 
-- [ ] Tutorial de 30 segundos con flechas: inflar → ¡POP! → el animal corre a ti → llevarlo al corral → recoger → entrar a la Recámara de Globo.
+- [ ] Tutorial de 30 segundos con flechas: inflar → ¡POP! → el animal corre a ti → llevarlo al corral → recoger → pararse en la Recámara de Globos.
 - [ ] AnalyticsService: embudo del tutorial, economía (fuentes/gastos), eventos propios (primer Legendario, primer Gran Pop, compras).
 - [ ] Rendimiento: animar solo animales cercanos, menos detalle lejos, límite de burbujas en pantalla.
 - [ ] Modo gráficos bajos.
@@ -525,7 +526,7 @@ pase de temporada. Dame la lista de pases/productos para crear en el Creator Hub
 - [ ] El guardado no pierde ni duplica nada.
 - [ ] Soplar burbujas: dos barras de pulmón, vuelo, ¡POP!, susto, carrera y revelación.
 - [ ] Corral: llevar, colocar, mochila, vender, equipar lo mejor, recoger.
-- [ ] Pulmones en la Recámara de Globo, zonas, jabones, pomperos, Gran Pop.
+- [ ] Pulmones en la Recámara de Globos, zonas, jabones, pomperos, Gran Pop.
 - [ ] Índice, logros, tablero, ganancias offline.
 - [ ] Pases, productos, skins, caja con probabilidades, pase de temporada.
 - [ ] Diarios, misiones, códigos, amigos, eventos.
@@ -662,10 +663,10 @@ Cada jugador tiene su CORRAL en un mapa compacto. La ÚNICA forma de atrapar es 
      PULMONES = fuerza del soplo = qué tan lejos llega la burbuja.
   2) Al terminar el soplido la burbuja vuela, llega a su punto y EXPLOTA (¡POP!), asusta al animal más cercano
      a la explosión y ese animal sale CORRIENDO HACIA TI (animación) y salta a tus brazos.
-  3) Sale la tarjeta "1 en X". Llevas el animal en brazos y lo dejas en un espacio de tu CORRAL.
+  3) Sale la tarjeta "1 en X". Llevas el animal en brazos y al entrar a tu CORRAL se suelta solo y pasea libre.
 Zonas más lejanas = animales más raros. Los animales del corral generan $/s. El dinero compra
 jabones (mejor rareza) y pomperos (las barras bajan más lento). Los PULMONES (la "fuerza") se
-farmean con el tiempo dentro de la RECÁMARA DE GLOBO (no se compran globos); la recámara se mejora
+farmean con el tiempo en la RECÁMARA DE GLOBOS (no se compran globos); la recámara se mejora
 con monedas. El Gran Pop (renacer) multiplica todo.
 
 REGLAS DE TRABAJO:

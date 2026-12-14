@@ -1,8 +1,10 @@
--- Recámara de Globo del lado del cliente: mientras estás dentro aparece la barra de NIVEL
--- ("Nivel 4 — 120/164"), el botón PARAR, MEJORAR GLOBO y el aviso de tocar para x2. Cada toque en
--- la pantalla se manda al servidor (él decide). El avatar brilla con un aura celeste.
+-- Recámara de Globos del lado del cliente: mientras estás en tu círculo aparece la barra de NIVEL
+-- ("Nivel 4 — 120/164"), el botón PARAR, MEJORAR y el aviso de tocar para x2. Cada toque en la
+-- pantalla se manda al servidor (él decide). El avatar brilla con un aura celeste.
 -- ANIMACIÓN DE INFLAR: quien está en su recámara levanta los brazos y sopla un globo (del material
 -- de su nivel: madera, oro, diamante...) que crece soplo a soplo; al llenarse se amarra y sale volando.
+-- EL RAMO: los globos de todas las recámaras flotan (más si su dueño está inflando) y, al mejorar,
+-- el globo nuevo aparece arriba creciendo.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -19,6 +21,8 @@ local Interfaz = require(script.Parent.Interfaz)
 local jugador = Players.LocalPlayer
 local C = Interfaz.Colores
 local RecamaraCliente = {}
+
+local sin, cos = math.sin, math.cos
 
 local panel: Frame
 local relleno: Frame
@@ -227,6 +231,93 @@ local function numeroFlotante(cantidad: number)
 	end)
 end
 
+-- ───────────────────────────── el ramo de globos de cada recámara (para todos los jugadores)
+
+type Ramo = { Corral: Model, Centro: BasePart?, Globos: { BasePart }, Nivel: number?, Crece: number? }
+local ramos: { [Instance]: Ramo } = {}
+
+-- Busca los ramos (y sus globos). Se repite de vez en cuando: las partes pueden llegar tarde por la red.
+local function buscarRamos()
+	local mapa = Workspace:FindFirstChild("Mapa")
+	local corrales = mapa and mapa:FindFirstChild("Corrales")
+	if not corrales then
+		return
+	end
+	for _, c in ipairs(corrales:GetChildren()) do
+		local r = c:FindFirstChild("Recamara")
+		if c:IsA("Model") and r then
+			local globos = {}
+			for _, g in ipairs(r:GetChildren()) do
+				if g:IsA("BasePart") and typeof(g:GetAttribute("Numero")) == "number" then
+					table.insert(globos, g)
+				end
+			end
+			local ramo = ramos[r]
+			if ramo then
+				ramo.Globos = globos
+				ramo.Centro = r:FindFirstChild("Centro") :: BasePart?
+			else
+				ramos[r] = { Corral = c, Centro = r:FindFirstChild("Centro") :: BasePart?, Globos = globos }
+			end
+		end
+	end
+	for r in pairs(ramos) do
+		if not r.Parent then
+			ramos[r] = nil
+		end
+	end
+end
+
+-- Sale de 0 y se pasa un poquito antes de quedar en su tamaño (como un globo que se infla de golpe).
+local function rebote(k: number): number
+	local c = 1.7
+	return 1 + (c + 1) * (k - 1) ^ 3 + c * (k - 1) ^ 2
+end
+
+local function pasoRamos(t: number)
+	local cam = Workspace.CurrentCamera
+	local ojo = cam and cam.CFrame.Position or Vector3.zero
+	for _, ramo in pairs(ramos) do
+		local dueno = ramo.Corral:GetAttribute("Dueno")
+		local p = (typeof(dueno) == "number" and dueno ~= 0) and Players:GetPlayerByUserId(dueno) or nil
+		local nivel = p and p:GetAttribute("Recamara") or 1
+		if typeof(nivel) == "number" and ramo.Nivel and nivel > ramo.Nivel then
+			ramo.Crece = t -- mejoró: el globo nuevo (el de arriba) aparece creciendo
+		end
+		ramo.Nivel = typeof(nivel) == "number" and nivel or 1
+		local lejos = ramo.Centro and (ramo.Centro.Position - ojo).Magnitude > 260
+		if not lejos then
+			local activo = p ~= nil and p:GetAttribute("EnRecamara") == true
+			local vel = activo and 2.4 or 1
+			local amp = activo and 1.5 or 1
+			for _, globo in ipairs(ramo.Globos) do
+				if globo.Parent and globo:GetAttribute("Activo") then
+					local n = globo:GetAttribute("Numero") or 1
+					local base = globo:GetAttribute("Base")
+					if typeof(base) == "Vector3" then
+						local f = t * vel + n * 1.7
+						local mov = Vector3.new(sin(f * 0.7) * 0.3, sin(f * 1.1) * 0.45, cos(f * 0.6) * 0.3) * amp
+						globo.CFrame = CFrame.new(base + mov) * CFrame.Angles(sin(f * 0.8) * 0.1 * amp, 0, cos(f * 0.9) * 0.1 * amp)
+					end
+					if n == 1 and ramo.Crece then
+						local tam = globo:GetAttribute("Tam")
+						local k = math.clamp((t - ramo.Crece) / 0.8, 0, 1)
+						if typeof(tam) == "number" then
+							globo.Size = Vector3.one * tam * math.max(0.05, rebote(k))
+						end
+						if k >= 1 then
+							ramo.Crece = nil
+						end
+					end
+					if globo:GetAttribute("Arcoiris") then
+						globo.Color = Color3.fromHSV((t * 0.25 + n * 0.08) % 1, 0.6, 1)
+					end
+				end
+			end
+		end
+	end
+end
+
 -- Aura celeste y brillo blanco en quien esté dentro de su recámara (se ve en todos los jugadores).
 local function aura(p: Player)
 	local personaje = p.Character
@@ -325,24 +416,13 @@ function RecamaraCliente.Iniciar()
 			Remotes.Recamara:FireServer("Toque", math.min(toques, Config.Recamara.ToquesMaxPorSegundo))
 			toques = 0
 		end
-		-- los globos de todas las recámaras se inflan y desinflan
-		local mapa = Workspace:FindFirstChild("Mapa")
-		local corrales = mapa and mapa:FindFirstChild("Corrales")
-		if corrales then
-			for _, c in ipairs(corrales:GetChildren()) do
-				local r = c:FindFirstChild("Recamara")
-				local globo = r and r:FindFirstChild("Globo") :: BasePart?
-				if globo then
-					local dueno = c:GetAttribute("Dueno")
-					local p = dueno and Players:GetPlayerByUserId(dueno)
-					local activo = p and p:GetAttribute("EnRecamara")
-					local k = activo and (6.5 + math.sin(t * 3) * 1.5) or (5.5 + math.sin(t * 1.2) * 0.4)
-					globo.Size = Vector3.one * k
-					if globo:GetAttribute("Arcoiris") then
-						globo.Color = Color3.fromHSV((t * 0.25) % 1, 0.6, 1)
-					end
-				end
-			end
+		pasoRamos(t)
+	end)
+	-- los ramos de globos de todas las recámaras (se buscan otra vez cada tanto)
+	task.spawn(function()
+		while true do
+			buscarRamos()
+			task.wait(2)
 		end
 	end)
 end

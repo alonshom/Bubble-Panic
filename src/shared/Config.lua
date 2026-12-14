@@ -3,7 +3,7 @@
 
 local Config = {}
 
-Config.Version = "0.4.1"
+Config.Version = "0.5.0"
 
 -- Nombre del DataStore. En Studio se usa SIEMPRE la copia de prueba. (Guardado: Etapa 2)
 Config.DataStore = {
@@ -13,7 +13,7 @@ Config.DataStore = {
 
 -- Guardado (Etapa 2)
 Config.Datos = {
-	Version = 2, -- súbela al cambiar la forma de los datos y agrega una migración en Datos.lua
+	Version = 3, -- súbela al cambiar la forma de los datos y agrega una migración en Datos.lua
 	Reintentos = 5,
 	AutoguardadoSegundos = 60,
 	BloqueoSegundos = 180, -- un bloqueo de sesión sin renovar por más tiempo se considera viejo
@@ -21,7 +21,7 @@ Config.Datos = {
 }
 
 -- AYUDA DE PRUEBA: solo funciona en Studio y solo si Activo = true.
--- Sirve para probar zonas lejanas sin la Recámara de Globo (que llega en la Etapa 6).
+-- Sirve para probar zonas lejanas sin farmear en la Recámara de Globos.
 -- Dejar SIEMPRE en false al terminar de probar.
 Config.Pruebas = {
 	Activo = false,
@@ -65,24 +65,25 @@ Config.Pulmones = {
 -- Mapa estilo bloques. Eje +Z = hacia el Sendero de Zonas.
 -- El Sendero es un PASILLO ANGOSTO entre muros altos (como una zanja): -CampoX..+CampoX.
 -- En la boca del pasillo hay una franja a cuadros naranja y amarillo con las 6 plataformas de
--- soplado en fila (una por corral, del color de su corral). Los corrales van detrás, en 3 columnas
--- de 2. Mirando hacia el pasillo, la plataforma 1 y la columna 1-2 quedan a la izquierda, 3-4 al
--- centro y 5-6 a la derecha: cada plataforma queda frente a la columna de su corral. La plaza queda
--- a un costado (a la izquierda).
+-- soplado en fila (una por corral, del color de su corral). Detrás están los 6 corrales en UNA SOLA
+-- FILA de lado a lado (nada atrás): mirando hacia el pasillo, el corral 1 queda a la izquierda y el
+-- 6 a la derecha, en el mismo orden que sus plataformas. Al lado de cada corral, hacia afuera y
+-- frente a su esquina, flota su Recámara de Globos. La plaza queda a un costado (a la izquierda).
 Config.Mapa = {
 	Corrales = 6,
 	PlataformaZ = -10, -- fila de plataformas de soplado (en la franja de la boca del pasillo)
 	PlataformaTam = 6, -- cada plataforma mide 6x6
 	PlataformaSeparacion = 7, -- distancia en X entre plataformas
 	FranjaZ = -16, -- la franja a cuadros va desde aquí hasta la entrada del pasillo
-	CorralesPorFila = 3,
-	Separacion = 64, -- distancia en X entre corrales de una misma fila
-	CorralAncho = 56,
-	CorralFondo = 46,
-	CorralZ = -46, -- centro de la fila de adelante
-	FilaSeparacion = 58, -- la fila de atrás va más atrás
-	PlazaX = 160, -- centro de la plaza (a un costado)
-	PlazaZ = -70,
+	Separacion = 48, -- distancia en X entre corrales vecinos (entre cerca y cerca quedan 8 studs)
+	CorralAncho = 40,
+	CorralFondo = 48,
+	CorralZ = -62, -- centro de los corrales: la cerca de adelante (con el portón) queda en z = -38
+	RecamaraLado = 13, -- la Recámara de Globos queda hacia afuera del centro del corral...
+	RecamaraAdelante = 9, -- ...y así de adelante de la cerca: a pocos pasos del portón
+	MejorarAdelante = 10, -- el círculo amarillo de MEJORAR va adelante de la recámara
+	PlazaX = 200, -- centro de la plaza (a un costado)
+	PlazaZ = -62,
 	CampoX = 24, -- ancho del pasillo = 48 studs (angosto, como el video de referencia)
 	CampoZFin = 365,
 	ParedAlto = 24, -- muros altos a los lados del pasillo; arriba hay pasto con adornos
@@ -223,7 +224,7 @@ Config.Zonas = {
 }
 
 -- Jabones (la "comida" de la tienda): el equipado multiplica la Suerte (tamaños y mutaciones).
--- Nivel = nivel de soplador que pide (se sube en la Recámara de Globo). Rareza = color de la carta.
+-- Nivel = nivel de soplador que pide (se sube en la Recámara de Globos). Rareza = color de la carta.
 Config.Jabones = {
 	{ Id = "Comun", Nombre = "Jabón Común", Precio = 0, Suerte = 1, Nivel = 1, Rareza = "Comun", Color = Color3.fromRGB(235, 235, 240) },
 	{ Id = "Lavanda", Nombre = "Jabón de Lavanda", Precio = 100, Suerte = 2, Nivel = 2, Rareza = "PocoComun", Color = Color3.fromRGB(185, 150, 255) },
@@ -237,14 +238,32 @@ Config.Jabones = {
 	{ Id = "Cosmico", Nombre = "Jabón Cósmico", Precio = 200000000000, Suerte = 180, Nivel = 18, Rareza = "Secreto", Color = Color3.fromRGB(110, 60, 200) },
 }
 
+-- Corral: los animales NO tienen un espacio asignado: pasean libres por todo el corral.
+-- "Espacios" = cuántos animales caben (el cartel 🐾 8 > 10 los amplía).
 Config.Corral = {
 	EspaciosIniciales = 8,
-	EspaciosMax = 24, -- espacios que existen en el mapa
+	EspaciosMax = 24, -- máximo de animales en un corral
 	AmpliarDe = 2, -- cada mejora da 2 espacios
 	PrecioAmpliar = 2000, -- 8 -> 10 cuesta esto
 	FactorAmpliar = 4, -- cada mejora cuesta x4 la anterior
-	Columnas = 6,
 	SegundosPorCobro = 1, -- cada cuánto se suman las monedas pendientes
+	-- Paseo libre (src/shared/Paseo.lua): camina a otro punto, se queda un rato y vuelve a caminar.
+	Paseo = {
+		Velocidad = 3.2, -- studs por segundo al caminar (cada animal +-15%)
+		CicloMin = 6, -- cada ciclo = descansar + caminar a otro punto; cada animal tiene su largo
+		CicloMax = 8.5,
+		QuietoMin = 1.6, -- segundos mínimos de descanso por ciclo (si el punto está lejos, trota)
+		DormirDesde = 4.5, -- solo se echa a dormir si el descanso dura al menos esto
+		GiroMin = 0.15, -- segundos para girar antes de caminar...
+		GiroPorRadian = 0.12, -- ...más esto por cada radián de giro
+		Rampa = 0.45, -- segundos para acelerar al salir y para frenar al llegar
+		Deriva = 0.5, -- 0..1: cuánto pesa la deriva lenta frente al salto al azar al elegir el punto
+		DerivaMin = 0.8, -- cuánto avanza la deriva en cada ciclo (radianes): pasos cortos, pero
+		DerivaMax = 1.3, -- con el tiempo recorre todo el corral
+		Margen = 2, -- distancia mínima a la cerca (más medio animal)
+		FrenteLibre = 9, -- la franja de adelante (portón, cartel y billetes) queda libre al pasear
+	},
+	AsentarCada = 0.2, -- segundos entre revisiones: ¿ya entró a su corral con el animal en brazos?
 }
 
 Config.Mochila = { Max = 60 }
@@ -253,10 +272,12 @@ Config.Venta = { SegundosDeIngreso = 120 } -- vender un animal da su $/s x esto
 -- Ganancias mientras no estás (con lo que tenías en el corral).
 Config.Offline = { MinimoSegundos = 60, MaximoHoras = 8, Factor = 1 }
 
--- Recámara de Globo: dentro INFLAS UN GLOBO y farmeas Pulmones por segundo (tocar = x2).
--- Los Pulmones ganados ahí también llenan la barra de NIVEL; cada nivel da Pulmones extra y
--- desbloquea jabones. El GLOBO se mejora con monedas SIN FIN: Madera, Piedra, Hierro, Oro,
--- Diamante... y después de la lista sigue con números romanos (Supernova II, III...).
+-- Recámara de Globos: NO es un edificio. Es un ramo de globos amarrado a una pesa, flotando sobre
+-- un círculo brillante al lado de tu corral. Parado en el círculo INFLAS UN GLOBO y farmeas Pulmones
+-- por segundo (tocar = x2). Los Pulmones ganados ahí también llenan la barra de NIVEL; cada nivel da
+-- Pulmones extra y desbloquea jabones. Los GLOBOS se mejoran con monedas SIN FIN: Madera, Piedra,
+-- Hierro, Oro, Diamante... y después de la lista sigue con números romanos (Supernova II, III...).
+-- Cada mejora agrega un globo nuevo arriba del ramo (hasta GlobosRamo) del material nuevo.
 -- Globo n: PorSegundo = PorSegundoBase x PorSegundoFactor^(n-1); Precio = PrecioBase x PrecioFactor^(n-2).
 Config.Recamara = {
 	Globos = {
@@ -283,8 +304,10 @@ Config.Recamara = {
 	XPBase = 30, -- XP del nivel 1 -> 2
 	XPFactor = 1.35, -- cada nivel pide x esto
 	BonoNivel = 5, -- Pulmones extra al subir: BonoNivel x nivel
-	Radio = 7, -- hay que estar así de cerca del centro para farmear
+	Radio = 7, -- radio del círculo: hay que estar así de cerca del centro para farmear
 	InflarSegundos = 2.4, -- un globo se infla en este tiempo (la mitad si tocas)
+	GlobosRamo = 12, -- globos que caben en el ramo
+	GlobosAlEmpezar = 3, -- con el globo n se ven n + 2 globos (hasta GlobosRamo)
 }
 
 -- Índice: atrapar cada animal de una zona -> RECLAMAR = suerte permanente.

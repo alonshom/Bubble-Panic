@@ -1,16 +1,21 @@
--- El corral de cada jugador: cargar el animal en brazos, colocarlo en un espacio, generar monedas
--- y recogerlas (botón RECOGER o tocando el montón de billetes).
+-- El corral de cada jugador: cargar el animal en brazos, SOLTARLO al entrar a tu corral (solo, sin
+-- botones), generar monedas y recogerlas (botón RECOGER o tocando el montón de billetes).
+-- Los animales NO tienen un espacio asignado: pasean libres por todo el corral (src/shared/Paseo.lua;
+-- el servidor solo les pone los datos del paseo y el cliente los mueve). "Espacios" = cuántos caben.
 -- También: inventario "Mis animales" (corral + mochila), guardar en la mochila, colocar desde la
 -- mochila, vender (con confirmación en el cliente), EQUIPAR LO MEJOR, ampliar espacios y
 -- ganancias offline ("¡Bienvenido de nuevo!").
--- Lo que hay en el corral se guarda en d.Corral (cada animal con su Espacio). El animal en brazos
--- también se anota (d.EnBrazos) para que no se pierda si el servidor se cae.
+-- Lo que hay en el corral se guarda en d.Corral (lista de animales). El animal en brazos también se
+-- anota (d.EnBrazos) para que no se pierda si el servidor se cae.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local CollectionService = game:GetService("CollectionService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
+local Paseo = require(Shared:WaitForChild("Paseo"))
 local Remotos = require(script.Parent.Remotos)
 local Mapa = require(script.Parent.Mapa)
 local Estado = require(script.Parent.Estado)
@@ -20,12 +25,12 @@ local Corral = {}
 
 type Info = {
 	Indice: number,
-	Espacios: { [number]: any }, -- datos del animal en cada espacio
-	Modelos: { [number]: Model },
+	Modelos: { [string]: Model }, -- modelo de cada animal del corral, por su Id
 	Cargando: any?, -- datos del animal en brazos
 	ModeloCargado: Model?,
 }
 local info: { [Player]: Info } = {}
+local rng = Random.new()
 
 -- ───────────────────────────── ayudas
 
@@ -37,7 +42,7 @@ local function enviarInventario(jugador: Player)
 	local function lista(origen)
 		local out = {}
 		for _, a in ipairs(origen) do
-			table.insert(out, { Id = a.Id, Especie = a.Especie, Zona = a.Zona, Tamano = a.Tamano, Mutacion = a.Mutacion, Ingreso = a.Ingreso, Espacio = a.Espacio })
+			table.insert(out, { Id = a.Id, Especie = a.Especie, Zona = a.Zona, Tamano = a.Tamano, Mutacion = a.Mutacion, Ingreso = a.Ingreso })
 		end
 		return out
 	end
@@ -87,20 +92,87 @@ local function ponerEnBrazos(jugador: Player)
 	i.ModeloCargado = modelo
 end
 
--- Pone el modelo del animal en un espacio del corral.
-local function mostrar(i: Info, numero: number, datos)
-	local corral = Mapa.Corral(i.Indice)
-	local espacio = corral and corral:FindFirstChild("Espacio_" .. numero) :: BasePart?
-	if not espacio then
+-- Modelo de bloques (especie sin rig): todas sus piezas quedan soldadas a la base, así el cliente
+-- lo mueve entero cambiando una sola parte.
+local function soldarABase(modelo: Model)
+	local base = modelo.PrimaryPart
+	if not base then
 		return
 	end
+	for _, p in ipairs(modelo:GetDescendants()) do
+		if p:IsA("BasePart") and p ~= base then
+			p.Anchored = false
+			p.Massless = true
+			p.CanCollide = false
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = base
+			w.Part1 = p
+			w.Parent = p
+		end
+	end
+end
+
+local function quitarModelo(i: Info, id: string?)
+	if id and i.Modelos[id] then
+		i.Modelos[id]:Destroy()
+		i.Modelos[id] = nil
+	end
+end
+
+-- Pone al animal en el corral, paseando libre. `desde` = dónde aparece (lo soltaste ahí); sin
+-- `desde`, aparece en algún punto de su paseo.
+local function mostrar(i: Info, datos, desde: Vector3?)
+	local corral = Mapa.Corral(i.Indice)
+	if not corral or type(datos.Id) ~= "string" then
+		return
+	end
+	quitarModelo(i, datos.Id)
 	local tam = Formulas.PorId(Config.Tamanos, datos.Tamano)
-	local modelo = Animales.Modelo(datos.Especie, tam and tam.Escala or 1, datos.Mutacion)
-	modelo:PivotTo(CFrame.new(espacio.Position + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, math.pi, 0))
-	modelo:SetAttribute("Anim", "corral") -- el cliente alterna reposo, comer, dormir y feliz
+	local escala = tam and tam.Escala or 1
+	local modelo = Animales.Modelo(datos.Especie, escala, datos.Mutacion)
+	local conRig = modelo:GetAttribute("Familia") ~= nil
+	if not conRig then
+		modelo:SetAttribute("Escala", escala) -- el cliente lo hace saltar al caminar según su tamaño
+	end
+
+	-- área de paseo: la del corral menos medio animal a cada lado (los grandes no atraviesan la cerca)
+	local _, caja = modelo:GetBoundingBox()
+	local margen = math.max(caja.X, caja.Z) / 2 + 0.3
+	local centro, medio = Mapa.AreaCorral(i.Indice)
+	medio = Vector2.new(math.max(0, medio.X - margen), math.max(0, medio.Y - margen))
+	local inicio: number? = nil
+	if desde then
+		-- dentro de la cerca (puede ser en la franja del portón: de ahí camina hacia adentro)
+		local x0, x1, z0, z1 = Mapa.InteriorCorral(i.Indice)
+		local m = margen + 0.4
+		local x = (x0 + x1) / 2
+		local z = (z0 + z1) / 2
+		if x1 - x0 > 2 * m then
+			x = math.clamp(desde.X, x0 + m, x1 - m)
+		end
+		if z1 - z0 > 2 * m then
+			z = math.clamp(desde.Z, z0 + m, z1 - m)
+		end
+		desde = Vector3.new(x, centro.Y, z)
+		inicio = Workspace:GetServerTimeNow()
+	end
+	local semilla = rng:NextInteger(1, 2 ^ 30)
+	local paseo = Paseo.Nuevo(centro, medio, semilla, desde, inicio)
+
+	modelo:PivotTo(Paseo.CFrame(paseo, inicio or Workspace:GetServerTimeNow()))
+	if not conRig then
+		soldarABase(modelo)
+	end
+	modelo:SetAttribute("PaseoCentro", centro)
+	modelo:SetAttribute("PaseoMedio", medio)
+	modelo:SetAttribute("PaseoSemilla", semilla)
+	if desde and inicio then
+		modelo:SetAttribute("PaseoDesde", desde)
+		modelo:SetAttribute("PaseoInicio", inicio)
+	end
+	CollectionService:AddTag(modelo, "Paseo") -- el cliente (Animador.lua) lo hace pasear
 	modelo:SetAttribute("Ingreso", datos.Ingreso) -- el cliente hace saltar "+$X" de vez en cuando
 	modelo:SetAttribute("Dueno", corral:GetAttribute("Dueno"))
-	local _, caja = modelo:GetBoundingBox()
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.fromOffset(110, 28)
 	gui.StudsOffset = Vector3.new(0, caja.Y + 1, 0)
@@ -116,23 +188,7 @@ local function mostrar(i: Info, numero: number, datos)
 	t.Text = "+" .. Formulas.Dinero(datos.Ingreso) .. "/s"
 	t.Parent = gui
 	modelo.Parent = corral
-	espacio:SetAttribute("Ocupado", true)
-	i.Espacios[numero] = datos
-	i.Modelos[numero] = modelo
-end
-
-local function quitarDeEspacio(i: Info, numero: number)
-	local m = i.Modelos[numero]
-	if m then
-		m:Destroy()
-	end
-	i.Modelos[numero] = nil
-	i.Espacios[numero] = nil
-	local corral = Mapa.Corral(i.Indice)
-	local espacio = corral and corral:FindFirstChild("Espacio_" .. numero)
-	if espacio then
-		espacio:SetAttribute("Ocupado", false)
-	end
+	i.Modelos[datos.Id] = modelo
 end
 
 local function cartelTexto(indice: number): TextLabel?
@@ -142,45 +198,29 @@ local function cartelTexto(indice: number): TextLabel?
 	return gui and gui:FindFirstChild("Texto") :: TextLabel?
 end
 
-local function espacioLibre(i: Info, d): number?
-	for n = 1, d.Espacios do
-		if not i.Espacios[n] then
-			return n
-		end
-	end
-	return nil
+local function hayLugar(d): boolean
+	return #d.Corral < d.Espacios
 end
 
--- Pinta los espacios: libres claros, bloqueados oscuros, y el cartel de ampliar.
-local function pintarEspacios(jugador: Player?, indice: number)
+-- Cartel de ampliar de la cerca: 🐾 8 > 10 y el precio (o ¡MÁXIMO!).
+local function pintarAmpliar(jugador: Player?, indice: number)
 	local corral = Mapa.Corral(indice)
-	if not corral then
+	local tabla = corral and corral:FindFirstChild("Ampliar")
+	if not tabla then
 		return
 	end
 	local d = jugador and Estado.Obtener(jugador)
 	local abiertos = d and d.Espacios or Config.Corral.EspaciosIniciales
-	for n = 1, Config.Corral.EspaciosMax do
-		local e = corral:FindFirstChild("Espacio_" .. n) :: BasePart?
-		if e then
-			local bloqueado = n > abiertos
-			e:SetAttribute("Bloqueado", bloqueado)
-			e.Color = bloqueado and Color3.fromRGB(90, 95, 110) or Color3.fromRGB(220, 225, 235)
-			e.Transparency = bloqueado and 0.4 or 0
-		end
+	local texto
+	if abiertos >= Config.Corral.EspaciosMax then
+		texto = "🐾 " .. abiertos .. "\n¡MÁXIMO!"
+	else
+		texto = "🐾 " .. abiertos .. " > " .. (abiertos + Config.Corral.AmpliarDe) .. "\n" .. Formulas.Dinero(Formulas.PrecioAmpliar(abiertos))
 	end
-	local tabla = corral:FindFirstChild("Ampliar")
-	if tabla then
-		local texto
-		if abiertos >= Config.Corral.EspaciosMax then
-			texto = "🐾 " .. abiertos .. "\n¡MÁXIMO!"
-		else
-			texto = "🐾 " .. abiertos .. " > " .. (abiertos + Config.Corral.AmpliarDe) .. "\n" .. Formulas.Dinero(Formulas.PrecioAmpliar(abiertos))
-		end
-		for _, l in ipairs(tabla:GetChildren()) do
-			local t = l:FindFirstChild("Texto", true)
-			if t then
-				(t :: TextLabel).Text = texto
-			end
+	for _, l in ipairs(tabla:GetChildren()) do
+		local t = l:FindFirstChild("Texto", true)
+		if t then
+			(t :: TextLabel).Text = texto
 		end
 	end
 end
@@ -210,7 +250,6 @@ end
 
 -- Mete un animal en la mochila. Si está llena, se vende solo (para no perderlo).
 local function aMochila(jugador: Player, d, datos)
-	datos.Espacio = nil
 	if #d.Mochila >= Config.Mochila.Max then
 		local precio = Formulas.PrecioVenta(datos.Ingreso)
 		d.Dinero += precio
@@ -229,27 +268,34 @@ local function buscar(lista, id): (number?, any)
 	return nil, nil
 end
 
+-- Justo adentro del portón: ahí aparece el animal que sacas de la mochila (y entra caminando).
+local function puntoPorton(indice: number): Vector3
+	local x0, x1, _, z1 = Mapa.InteriorCorral(indice)
+	return Vector3.new((x0 + x1) / 2, 0, z1 - 3)
+end
+
 -- ───────────────────────────── entrar / salir
 
 function Corral.Entrar(jugador: Player, indice: number)
-	local i: Info = { Indice = indice, Espacios = {}, Modelos = {}, Cargando = nil, ModeloCargado = nil }
+	local i: Info = { Indice = indice, Modelos = {}, Cargando = nil, ModeloCargado = nil }
 	info[jugador] = i
 	jugador:SetAttribute("Cargando", false)
 	local d = Estado.Obtener(jugador)
 	if d then
 		d.Espacios = math.clamp(d.Espacios, Config.Corral.EspaciosIniciales, Config.Corral.EspaciosMax)
-		-- reconstruir el corral guardado (lo que no sea válido va a la mochila)
+		-- reconstruir el corral guardado (lo que no sea válido o no quepa va a la mochila)
 		local validos = {}
 		for _, datos in ipairs(d.Corral) do
-			local n = datos.Espacio
-			if type(n) == "number" and n >= 1 and n <= d.Espacios and not i.Espacios[n] and Config.Animales[datos.Especie] then
+			if type(datos) == "table" and Config.Animales[datos.Especie] and #validos < d.Espacios then
 				table.insert(validos, datos)
-				mostrar(i, n, datos)
 			else
 				aMochila(jugador, d, datos)
 			end
 		end
 		d.Corral = validos
+		for _, datos in ipairs(d.Corral) do
+			mostrar(i, datos)
+		end
 
 		-- ganancias offline: lo que produjo tu corral mientras no estabas (máximo X horas)
 		if d.UltimaVez > 0 then
@@ -266,7 +312,7 @@ function Corral.Entrar(jugador: Player, indice: number)
 		jugador:SetAttribute("OfflinePendiente", d.OfflinePendiente)
 		Estado.Publicar(jugador)
 	end
-	pintarEspacios(jugador, indice)
+	pintarAmpliar(jugador, indice)
 	enviarInventario(jugador)
 	jugador.CharacterAdded:Connect(function()
 		task.wait(0.2)
@@ -282,13 +328,6 @@ function Corral.Salir(jugador: Player)
 	for _, m in pairs(i.Modelos) do
 		m:Destroy()
 	end
-	local corral = Mapa.Corral(i.Indice)
-	for n = 1, Config.Corral.EspaciosMax do
-		local espacio = corral and corral:FindFirstChild("Espacio_" .. n)
-		if espacio then
-			espacio:SetAttribute("Ocupado", false)
-		end
-	end
 	if i.ModeloCargado then
 		i.ModeloCargado:Destroy()
 	end
@@ -299,7 +338,8 @@ function Corral.Salir(jugador: Player)
 		d.EnBrazos = nil
 	end
 	info[jugador] = nil
-	pintarEspacios(nil, i.Indice)
+	pintarAmpliar(nil, i.Indice)
+	local corral = Mapa.Corral(i.Indice)
 	local b = corral and corral:FindFirstChild("Billetes") :: BasePart?
 	if b then
 		b.Transparency = 1
@@ -328,7 +368,7 @@ function Corral.Dar(jugador: Player, datos)
 	anotarIndice(d, datos.Especie)
 	d.Atrapados += 1
 	d.Tickets += Config.Eventos.Regalos.TicketPorAtrapado
-	if not espacioLibre(i, d) then
+	if not hayLugar(d) then
 		aMochila(jugador, d, datos)
 		Estado.Publicar(jugador)
 		enviarInventario(jugador)
@@ -341,49 +381,43 @@ function Corral.Dar(jugador: Player, datos)
 	ponerEnBrazos(jugador)
 	Estado.Publicar(jugador)
 	enviarInventario(jugador)
-	Remotos.Avisar(jugador, "Lleva tu animal al corral", "azul")
+	Remotos.Avisar(jugador, "¡Llévalo a tu corral! Entra por el portón y se suelta solo", "azul")
 end
 
-local function colocar(jugador: Player, numero: any)
+-- Entraste a tu corral con el animal en brazos: lo sueltas justo delante de ti y empieza a pasear.
+local function soltar(jugador: Player, raiz: BasePart)
 	local i = info[jugador]
 	local d = Estado.Obtener(jugador)
 	if not i or not i.Cargando or not d then
 		return
 	end
-	if typeof(numero) ~= "number" or numero ~= math.floor(numero) or numero < 1 or numero > d.Espacios then
-		return
-	end
-	if i.Espacios[numero] then
-		Remotos.Avisar(jugador, "Ese espacio ya está ocupado", "rojo")
-		return
-	end
-	local corral = Mapa.Corral(i.Indice)
-	local espacio = corral:FindFirstChild("Espacio_" .. numero) :: BasePart?
-	local personaje = jugador.Character
-	local raiz = personaje and personaje:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not espacio or not raiz then
-		return
-	end
-	if (raiz.Position - espacio.Position).Magnitude > 14 then
-		return -- demasiado lejos (el cliente no debería permitirlo)
-	end
-
 	local datos = i.Cargando
 	i.Cargando = nil
+	d.EnBrazos = nil
 	jugador:SetAttribute("Cargando", false)
 	if i.ModeloCargado then
 		i.ModeloCargado:Destroy()
 		i.ModeloCargado = nil
 	end
-
-	datos.Espacio = numero
+	local nombre = Config.Animales[datos.Especie].Nombre
+	if not hayLugar(d) then
+		-- se llenó mientras lo traías (por ejemplo, colocaste otro desde la mochila)
+		aMochila(jugador, d, datos)
+		Estado.Publicar(jugador)
+		enviarInventario(jugador)
+		Remotos.Sonar(jugador, "Error")
+		Remotos.Avisar(jugador, "¡Tu corral está lleno! (" .. d.Espacios .. " animales) " .. nombre .. " fue a tu mochila.", "rojo")
+		return
+	end
+	local frente = raiz.CFrame.LookVector
+	local plano = Vector3.new(frente.X, 0, frente.Z)
+	local delante = plano.Magnitude > 0.1 and plano.Unit * 3 or Vector3.zero
 	table.insert(d.Corral, datos)
-	d.EnBrazos = nil
-	mostrar(i, numero, datos)
+	mostrar(i, datos, raiz.Position + delante)
 	Estado.Publicar(jugador)
 	enviarInventario(jugador)
 	Remotos.Sonar(jugador, "Nuevo")
-	Remotos.Avisar(jugador, "¡" .. Config.Animales[datos.Especie].Nombre .. " ya genera +" .. Formulas.Dinero(datos.Ingreso) .. "/s!", "verde")
+	Remotos.Avisar(jugador, "¡" .. nombre .. " ya genera +" .. Formulas.Dinero(datos.Ingreso) .. "/s!", "verde")
 end
 
 local function recoger(jugador: Player)
@@ -419,10 +453,7 @@ local function guardarEnMochila(jugador: Player, id: any)
 		return
 	end
 	table.remove(d.Corral, k)
-	if a.Espacio then
-		quitarDeEspacio(i, a.Espacio)
-	end
-	a.Espacio = nil
+	quitarModelo(i, a.Id)
 	table.insert(d.Mochila, a)
 	Estado.Publicar(jugador)
 	enviarInventario(jugador)
@@ -438,15 +469,13 @@ local function colocarDesdeMochila(jugador: Player, id: any)
 	if not k then
 		return
 	end
-	local n = espacioLibre(i, d)
-	if not n then
+	if not hayLugar(d) then
 		Remotos.Avisar(jugador, "¡Tu corral está lleno! (" .. d.Espacios .. " animales)", "rojo")
 		return
 	end
 	table.remove(d.Mochila, k)
-	a.Espacio = n
 	table.insert(d.Corral, a)
-	mostrar(i, n, a)
+	mostrar(i, a, puntoPorton(i.Indice)) -- aparece en el portón y entra caminando
 	Estado.Publicar(jugador)
 	enviarInventario(jugador)
 	Remotos.Sonar(jugador, "Boton")
@@ -467,9 +496,7 @@ local function vender(jugador: Player, id: any)
 			return
 		end
 		a = table.remove(d.Corral, k)
-		if a.Espacio then
-			quitarDeEspacio(i, a.Espacio)
-		end
+		quitarModelo(i, a.Id)
 	end
 	local precio = Formulas.PrecioVenta(a.Ingreso)
 	d.Dinero += precio
@@ -495,18 +522,23 @@ local function equiparMejor(jugador: Player)
 	table.sort(todos, function(x, y)
 		return (x.Ingreso or 0) > (y.Ingreso or 0)
 	end)
-	for n in pairs(i.Modelos) do
-		quitarDeEspacio(i, n)
+	-- solo se rehacen los modelos que cambian: los que ya estaban paseando siguen igual
+	local antes: { [string]: boolean } = {}
+	for _, a in ipairs(d.Corral) do
+		antes[a.Id] = true
 	end
 	d.Corral, d.Mochila = {}, {}
 	for k, a in ipairs(todos) do
 		if k <= d.Espacios then
-			a.Espacio = k
 			table.insert(d.Corral, a)
-			mostrar(i, k, a)
 		else
-			a.Espacio = nil
 			table.insert(d.Mochila, a)
+			quitarModelo(i, a.Id)
+		end
+	end
+	for _, a in ipairs(d.Corral) do
+		if not antes[a.Id] or not i.Modelos[a.Id] then
+			mostrar(i, a)
 		end
 	end
 	Estado.Publicar(jugador)
@@ -532,7 +564,7 @@ local function ampliar(jugador: Player)
 	end
 	d.Dinero -= precio
 	d.Espacios = math.min(d.Espacios + Config.Corral.AmpliarDe, Config.Corral.EspaciosMax)
-	pintarEspacios(jugador, i.Indice)
+	pintarAmpliar(jugador, i.Indice)
 	Estado.Publicar(jugador)
 	Remotos.Sonar(jugador, "Compra")
 	Remotos.Avisar(jugador, "¡Corral ampliado! Ahora caben " .. d.Espacios .. " animales", "verde")
@@ -558,7 +590,6 @@ Corral.ReclamarOffline = reclamarOffline
 -- ───────────────────────────── inicio
 
 function Corral.Iniciar()
-	Remotos.Colocar.OnServerEvent:Connect(colocar)
 	Remotos.Recoger.OnServerEvent:Connect(recoger)
 	Remotos.Animales.OnServerEvent:Connect(function(jugador, accion, id)
 		if accion == "Vender" then
@@ -636,8 +667,24 @@ function Corral.Iniciar()
 				end
 			end)
 		end
-		pintarEspacios(nil, indice)
+		pintarAmpliar(nil, indice)
 	end
+
+	-- ¿ya entró a su corral con el animal en brazos? -> se suelta solo
+	task.spawn(function()
+		while true do
+			task.wait(Config.Corral.AsentarCada)
+			for jugador, i in pairs(info) do
+				if i.Cargando then
+					local personaje = jugador.Character
+					local raiz = personaje and personaje:FindFirstChild("HumanoidRootPart") :: BasePart?
+					if raiz and Mapa.DentroCorral(i.Indice, raiz.Position) then
+						soltar(jugador, raiz)
+					end
+				end
+			end
+		end
+	end)
 
 	task.spawn(function()
 		while true do
@@ -647,8 +694,8 @@ function Corral.Iniciar()
 				local d = Estado.Obtener(jugador)
 				if i and d then
 					local suma = 0
-					for _, datos in pairs(i.Espacios) do
-						suma += datos.Ingreso
+					for _, datos in ipairs(d.Corral) do
+						suma += datos.Ingreso or 0
 					end
 					d.Pendiente += suma * Config.Corral.SegundosPorCobro
 					Estado.Publicar(jugador)

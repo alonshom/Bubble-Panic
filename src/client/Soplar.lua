@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ContextActionService = game:GetService("ContextActionService")
+local ProximityPromptService = game:GetService("ProximityPromptService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -25,6 +26,19 @@ local izq, der = 0, 0
 local pendIzq, pendDer = 0, 0
 local finLocal = 0
 local ultimoEnvio = 0
+
+-- Botones del mapa (ProximityPrompt: mejorar globos, ampliar...) que se ven ahora. Con uno a la vista,
+-- la tecla de soplar (E) es para ese botón: así no sale además "Párate en tu plataforma de soplado".
+local promptsVisibles: { [ProximityPrompt]: boolean } = {}
+local function hayBotonCerca(): boolean
+	for p in pairs(promptsVisibles) do
+		if p.Parent and p.Enabled then
+			return true
+		end
+		promptsVisibles[p] = nil
+	end
+	return false
+end
 
 local panel: Frame
 local barraIzq: Frame
@@ -93,7 +107,7 @@ local function empezar(silencioso: boolean?)
 		return
 	end
 	if jugador:GetAttribute("Cargando") then
-		-- con la tecla E callado: la misma tecla sirve para "Colocar animal" en el corral
+		-- con la tecla E callado: la misma tecla sirve para los botones del mapa (ampliar, mejorar...)
 		if not silencioso then
 			Interfaz.Avisar("Primero lleva tu animal al corral")
 		end
@@ -186,8 +200,14 @@ function Soplar.Iniciar()
 	Interfaz.BotonSoplar.Activated:Connect(function()
 		empezar(false)
 	end)
+	ProximityPromptService.PromptShown:Connect(function(p)
+		promptsVisibles[p] = true
+	end)
+	ProximityPromptService.PromptHidden:Connect(function(p)
+		promptsVisibles[p] = nil
+	end)
 	ContextActionService:BindAction("Soplar", function(_, estado)
-		if estado == Enum.UserInputState.Begin then
+		if estado == Enum.UserInputState.Begin and not hayBotonCerca() then
 			empezar(true)
 		end
 		return Enum.ContextActionResult.Pass

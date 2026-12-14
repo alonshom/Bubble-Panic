@@ -1,9 +1,11 @@
--- Recámara de Globo (plan 1.7): en tu corral. Si te paras dentro, INFLAS TU GLOBO y farmeas
--- Pulmones por segundo (el globo y la animación de inflar los dibuja RecamaraCliente.lua).
--- Tocar la pantalla dentro da x2 mientras sigas tocando. Los Pulmones ganados llenan la barra de
--- NIVEL: al subir de nivel ganas Pulmones extra y se desbloquean jabones nuevos.
--- Mejorar el GLOBO (más Pulmones por segundo) se paga con monedas y no tiene fin:
--- Madera, Piedra, Hierro, Oro, Diamante... Supernova, Supernova II... (Formulas.Globo). Todo se calcula aquí.
+-- Recámara de Globos (plan 1.7): NO es un edificio. Es un ramo de globos amarrado a una pesa sobre
+-- un círculo brillante, al lado de tu corral (lo arma Mapa.lua). Si te paras en el círculo, INFLAS
+-- UN GLOBO y farmeas Pulmones por segundo (la animación de inflar y el ramo que flota los hace
+-- RecamaraCliente.lua). Tocar la pantalla dentro da x2 mientras sigas tocando. Los Pulmones ganados
+-- llenan la barra de NIVEL: al subir de nivel ganas Pulmones extra y se desbloquean jabones nuevos.
+-- Mejorar los GLOBOS (más Pulmones por segundo) se paga con monedas y no tiene fin: Madera, Piedra,
+-- Hierro, Oro, Diamante... Supernova, Supernova II... (Formulas.Globo). Cada mejora suma un globo
+-- nuevo arriba del ramo (el más nuevo arriba, los anteriores debajo). Todo se calcula aquí.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -21,29 +23,49 @@ local Recamara = {}
 local ultimoToque: { [Player]: number } = {}
 local ultimoEnvio: { [Player]: number } = {}
 
--- Pinta la recámara según el globo: el globo gigante de arriba, el cartel y el botón de mejorar.
+-- Pinta la recámara según el globo n: el ramo (n + 2 globos: el globo n arriba, debajo los de antes
+-- y los primeros de Madera), el cartel y el botón de mejorar.
 local function pintar(indice: number, nivel: number)
 	local r = Mapa.Recamara(indice)
 	if not r then
 		return
 	end
-	local g = Formulas.Globo(nivel)
-	local globo = r:FindFirstChild("Globo") :: BasePart?
-	if globo then
-		globo.Color = g.Color
-		globo.Material = (Enum.Material :: any)[g.Material] or Enum.Material.SmoothPlastic
-		globo.Reflectance = g.Material == "Foil" and 0.3 or 0
-		globo.Transparency = g.Material == "Glass" and 0.15 or 0
-		globo:SetAttribute("Arcoiris", g.Arcoiris == true) -- el cliente lo pinta de todos los colores
+	nivel = math.max(1, math.floor(nivel))
+	local visibles = math.min(R.GlobosAlEmpezar + nivel - 1, R.GlobosRamo)
+	for n = 1, R.GlobosRamo do
+		local globo = r:FindFirstChild("Globo_" .. n) :: BasePart?
+		if globo then
+			local activo = n <= visibles
+			local g = Formulas.Globo(math.max(1, nivel - n + 1))
+			local material = (Enum.Material :: any)[g.Material] or Enum.Material.SmoothPlastic
+			local transparencia = activo and (g.Material == "Glass" and 0.15 or 0) or 1
+			globo.Color = g.Color
+			globo.Material = material
+			globo.Reflectance = g.Material == "Foil" and 0.3 or 0
+			globo.Transparency = transparencia
+			globo:SetAttribute("Activo", activo) -- el cliente hace flotar solo los que se ven
+			globo:SetAttribute("Arcoiris", activo and g.Arcoiris == true) -- el cliente lo pinta de todos los colores
+			local nudo = globo:FindFirstChild("Nudo") :: BasePart?
+			if nudo then
+				nudo.Color = g.Color
+				nudo.Material = material
+				nudo.Transparency = transparencia
+			end
+			local cuerda = globo:FindFirstChildOfClass("Beam")
+			if cuerda then
+				cuerda.Enabled = activo
+			end
+		end
 	end
-	local techo = r:FindFirstChild("Techo")
-	local titulo = techo and techo:FindFirstChild("Titulo")
+	local g = Formulas.Globo(nivel)
+	local ancla = r:FindFirstChild("Ancla")
+	local titulo = ancla and ancla:FindFirstChild("Titulo")
 	local t = titulo and titulo:FindFirstChild("Texto") :: TextLabel?
 	if t then
 		t.Text = "🎈 Globo de " .. g.Nombre .. "\n🫁 +" .. Formulas.Corto(g.PorSegundo) .. " por segundo"
 	end
-	local pedestal = r:FindFirstChild("Mejorar")
-	local prompt = pedestal and pedestal:FindFirstChild("Prompt") :: ProximityPrompt?
+	local boton = r:FindFirstChild("Mejorar")
+	local prompt = boton and boton:FindFirstChild("Prompt") :: ProximityPrompt?
 	if prompt then
 		local sig = Formulas.Globo(nivel + 1)
 		prompt.ObjectText = "Globo de " .. sig.Nombre .. ": " .. Formulas.Dinero(sig.Precio)
@@ -112,7 +134,7 @@ local function mejorar(jugador: Player)
 	Remotos.Recamara:FireClient(jugador, "Globo", sig.Nombre, sig.PorSegundo)
 end
 
--- PARAR: te saca de la recámara a un costado, DENTRO de tu corral, mirando hacia el portón.
+-- PARAR: te saca del círculo hacia el lado de tu portón, mirando hacia las plataformas de soplado.
 local function salir(jugador: Player)
 	local indice = jugador:GetAttribute("Corral")
 	local personaje = jugador.Character
@@ -120,7 +142,9 @@ local function salir(jugador: Player)
 		return
 	end
 	local centro = Mapa.Recamara(indice).Centro :: BasePart
-	local pos = centro.Position + Vector3.new(-(R.Radio + 2), 3.5, 0)
+	local x = Mapa.CentroCorral(indice)
+	local lado = x >= centro.Position.X and 1 or -1
+	local pos = centro.Position + Vector3.new(lado * (R.Radio + 2), 3.5, 0)
 	personaje:PivotTo(CFrame.lookAt(pos, pos + Vector3.new(0, 0, 1)))
 end
 
@@ -161,8 +185,8 @@ function Recamara.Iniciar()
 
 	for indice = 1, Config.Mapa.Corrales do
 		local r = Mapa.Recamara(indice)
-		local pedestal = r and r:FindFirstChild("Mejorar")
-		local prompt = pedestal and pedestal:FindFirstChild("Prompt") :: ProximityPrompt?
+		local boton = r and r:FindFirstChild("Mejorar")
+		local prompt = boton and boton:FindFirstChild("Prompt") :: ProximityPrompt?
 		if prompt then
 			prompt.Triggered:Connect(function(jugador)
 				if Mapa.DuenoDe(indice) == jugador then

@@ -29,13 +29,13 @@ Resumen de todo lo decidido con el usuario. Actualízalo cuando se decida algo n
 5. La burbuja vuela en arco y EXPLOTA (¡POP!) al llegar. Asusta al animal MÁS CERCANO a la
    explosión: salta con cara de susto y CORRE HACIA EL JUGADOR (animación), salta a sus brazos.
 6. Tarjeta "1 en X" (rareza, tamaño, mutación, $/s).
-7. El jugador lleva el animal en brazos y lo coloca en un espacio de su CORRAL → genera $/s.
+7. El jugador lleva el animal en brazos y entra a su CORRAL: se suelta solo y pasea libre (sin espacios) → genera $/s.
 - Zonas más lejanas = animales más raros. Es la ÚNICA forma de conseguir animales.
 - Descartado (no volver a proponer): cebo/golosinas, cañón, dados, burbuja cohete, viaje con
   minijuego, burbuja en equipo, robar a otros, que la burbuja reviente por inflarla mucho.
 
 ## Progresión
-- PULMONES = la "fuerza". Se farmean CON EL TIEMPO dentro de la RECÁMARA DE GLOBO del corral, con una
+- PULMONES = la "fuerza". Se farmean CON EL TIEMPO en la RECÁMARA DE GLOBOS (ramo de globos al lado del corral), con una
   ANIMACIÓN DE INFLAR GLOBOS (pedido del usuario, dic. 2026).
 - La recámara se MEJORA CON MONEDAS y cada mejora es un GLOBO mejor, SIN FIN: Madera → Piedra → Hierro → Oro →
   Diamante → ... → Supernova → Supernova II, III... (más Pulmones por segundo). No hay "máximo".
@@ -104,10 +104,24 @@ Resumen de todo lo decidido con el usuario. Actualízalo cuando se decida algo n
 - El 3D Importer deja cada malla mirando hacia atrás: Config.Arte.GirarMallas = true la gira 180° en su centro.
   Si un día se importan bien, ponerlo en false.
 - Carteles flotantes con tamaño en STUDS (UDim2.fromScale): de lejos se achican y no se enciman. Los nombres fijos
-  (RECÁMARA DE GLOBO, zonas, CORRAL N) van como letreros pegados a una cara (SurfaceGui).
+  (zonas, CORRAL N) van como letreros pegados a una cara (SurfaceGui).
 - Pantalla de Studio del usuario: bajita (unos 450–530 px de alto). Revisar que nada se encime en pantallas chicas.
+
+## v0.5.0: investigación de 4 juegos, granjas en fila, animales libres y ramo de globos (dic. 2026)
+- Investigación completa (Steal a Brainrot, Throw Food For Animals, Steal an Egg, Snipe For Animals) en
+  docs/INVESTIGACION.md. De ahí salen estas decisiones del usuario (no volver atrás):
+- Las 6 granjas van en UNA SOLA FILA horizontal, una al lado de la otra, nada detrás (reemplaza las 3 columnas de 2
+  de v0.4.1). Se reparten primero las del centro (3, 4, 2, 5, 1, 6). Plaza a un costado de la fila.
+- Los animales NO tienen cuadrado asignado: pasean LIBRES por toda la granja (caminan, comen, descansan, duermen).
+  El paseo se calcula igual en todos los clientes con el reloj del servidor (src/shared/Paseo.lua); el servidor
+  solo guarda los datos del paseo. "Espacios" ahora es solo cuántos caben (8 al inicio, 24 máximo).
+- El animal en brazos se suelta SOLO al entrar a tu granja (sin botón COLOCAR). El portón brilla con "¡ENTRA AQUÍ!".
+- La Recámara de Globos NO es un edificio: es un RAMO DE GLOBOS amarrado a una pesa sobre un círculo brillante,
+  al lado del portón de tu granja (hacia afuera, cerca). Cada mejora con monedas agrega un globo nuevo arriba
+  (3 al inicio, hasta 12 a la vista; el más nuevo arriba). Se mejora en el círculo amarillo "⬆ MEJORAR" de adelante
+  (como la barra de dominadas del juego de lanzar comida). Los botones de otras granjas no se te muestran.
 
 ## Preguntas pendientes para el usuario
 - PC: ¿teclas A y D para los pulmones, u otras?
-- Recámara de Globo: ¿Pulmones solo estando dentro (así está ahora) o también afuera más lento?
+- Recámara de Globos: ¿Pulmones solo estando en el círculo (así está ahora) o también afuera más lento?
 - Logo final con el nombre "Bubble Panic" (el logo viejo decía otro nombre).
