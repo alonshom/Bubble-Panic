@@ -2,7 +2,7 @@
 
 Marca con [x] lo terminado. El Claude que termine algo lo actualiza aquí y hace commit.
 
-Etapa actual: **3 (arte estilo STUD)** + v0.6.0 (la Recámara de Globos ahora es la Calabaza de Entrenamiento: el avatar la abraza y sopla por la boquilla; Barro, Plata, Oro, Diamante con alas...)
+Etapa actual: **3 (arte estilo STUD)** + v0.6.1 (calabaza sin botones, 👆 x2, soplido 5 s, barras juntas) + v0.6.0 (la Recámara de Globos ahora es la Calabaza de Entrenamiento: el avatar la abraza y sopla por la boquilla; Barro, Plata, Oro, Diamante con alas...)
 
 ## Etapa 0 — Preparación
 - [x] Repositorio en GitHub (alonshom/Bubble-Panic)
@@ -92,6 +92,18 @@ Etapa actual: **3 (arte estilo STUD)** + v0.6.0 (la Recámara de Globos ahora es
       parpadeen) y vistas 3D desde la plataforma
 - [ ] Probar en Studio (2 jugadores) y en celular
 
+## v0.6.1 — calabaza sin botones, 👆 x2, soplido de 5 s y barras juntas
+- [x] Soplido de burbujas: 5 segundos (Config.Soplido.DuracionSegundos)
+- [x] Las dos barras juntas en el centro de la pantalla; en celular se toca la mitad izquierda o derecha (zonas
+      invisibles); en PC A y D. La cuenta y los textos quedan arriba de las barras
+- [x] Calabaza: farmea sola y siempre a la misma velocidad; no puedes caminar mientras soplas (WalkSpeed 0);
+      se sale SOLO saltando (se quitó PARAR); 15 min sin tocar nada → te saca sin mensaje
+- [x] Círculo rosado/morado 👆 cada 10 s en un lugar al azar (3 s en pantalla); tocarlo = x2 durante 1 s: el avatar
+      sopla el doble de rápido y se ve morado con borde negro (todos lo ven). El servidor valida cada 👆 (id y tiempo)
+- [x] Revisado sin Studio: compila (luau-compile) y chequeo de tipos de Roblox (luau-lsp) sin errores nuevos
+- [ ] Probar en Studio y en celular: barras juntas, tocar mitades de la pantalla, 👆, saltar para salir
+- [ ] ESTILO STUD de verdad (tarea aparte): referencias del usuario en Google Drive "Referencias Bubble Panic"
+
 ## v0.6.0 — Calabaza de Entrenamiento (reemplaza el ramo de globos)
 - [x] Calabaza de dos bolas al lado del portón (src/server/Calabaza.lua): octágonos de caras planas (prismas y
       cuñas), cordón de cuadritos con nudo, colas y borla, boquilla con hoyo oscuro; alas de cristal desde Diamante.
@@ -136,6 +148,8 @@ Etapa actual: **3 (arte estilo STUD)** + v0.6.0 (la Recámara de Globos ahora es
 - [ ] Probar en Studio (2 jugadores) y en celular
 
 ## Registro (lo más nuevo arriba)
+- v0.6.1: calabaza sin botones (farmea sola, saltar = salir, 15 min inactivo = fuera), círculo 👆 x2 morado,
+  soplido de 5 s y barras juntas en el centro. Falta probar en Studio.
 - v0.6.0: la Recámara de Globos ahora es la Calabaza de Entrenamiento (fotos del usuario): el avatar la abraza y
   sopla por la boquilla; Barro, Plata, Oro, Diamante con alas... Falta probar en Studio.
 - v0.5.0: investigación de los 4 juegos (docs/INVESTIGACION.md), 6 granjas en una sola fila, animales que pasean

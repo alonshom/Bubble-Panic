@@ -1,9 +1,10 @@
 -- Calabaza de Entrenamiento (plan 1.7; en el código se sigue llamando "Recamara"): una calabaza del
 -- alto de un jugador al lado de tu corral (la arma Calabaza.lua). Si te paras un ratito en su círculo,
 -- el servidor te pone DETRÁS de ella, mirando a las plataformas, y soplas por la boquilla: farmeas
--- Pulmones por segundo (la animación de abrazarla y soplar la hace RecamaraCliente.lua). Tocar la
--- pantalla da x2 mientras sigas tocando. Para dejar de soplar: PARAR, o caminar (te alejas de tu
--- puesto); para volver a soplar hay que salir del círculo y entrar otra vez. Los Pulmones ganados
+-- Pulmones por segundo solo, sin apretar nada y siempre a la misma velocidad (la animación de abrazarla
+-- y soplar la hace RecamaraCliente.lua). Mientras soplas no puedes caminar. Cada DedoCadaSegundos el
+-- servidor manda un círculo con 👆: si lo tocas a tiempo, x2 durante DedoX2Segundos. Para dejar de
+-- soplar: SALTAR. Si pasas InactivoMinutos sin tocar nada, te saca (sin mensaje). Los Pulmones ganados
 -- llenan la barra de NIVEL: al subir de nivel ganas Pulmones extra y se desbloquean jabones nuevos.
 -- Mejorar la CALABAZA (más Pulmones por segundo) se paga con monedas y no tiene fin: Barro, Plata,
 -- Oro, Diamante (con alas)... Supernova, Supernova II... (Formulas.Calabaza). Todo se calcula aquí.
@@ -20,10 +21,15 @@ local Estado = require(script.Parent.Estado)
 local R = Config.Recamara
 local PASO = 0.25
 local GRACIA = 1 -- segundos después de ponerte a soplar en que no se revisa si te moviste (la red tarda)
+local MARGEN_DEDO = 0.6 -- segundos extra para tocar el 👆 (lo que tarda la red de ida y vuelta)
 
 local Recamara = {}
-local ultimoToque: { [Player]: number } = {}
-local ultimoEnvio: { [Player]: number } = {}
+local x2Hasta: { [Player]: number } = {} -- hasta cuándo tiene el x2 del 👆
+local dedo: { [Player]: { Id: number, Hasta: number } } = {} -- el 👆 que tiene en pantalla ahora
+local proximoDedo: { [Player]: number } = {} -- cuándo le toca el siguiente 👆
+local ultimaActividad: { [Player]: number } = {} -- último toque/tecla/mouse que avisó su cliente
+local velocidadAntes: { [Player]: number } = {} -- su WalkSpeed antes de ponerse a soplar
+local contadorDedo = 0
 local entroEn: { [Player]: number } = {} -- desde cuándo está parado en el círculo (sin soplar)
 local debeSalir: { [Player]: boolean } = {} -- dejó de soplar dentro del círculo: tiene que salir primero
 local graciaHasta: { [Player]: number } = {}
@@ -161,6 +167,35 @@ local function enPuesto(jugador: Player): boolean
 	return pies ~= nil and raiz ~= nil and plano(raiz.Position - pies) <= R.RadioQuieto and math.abs(raiz.Position.Y - pies.Y) < 8
 end
 
+-- Mientras sopla no puede caminar (WalkSpeed 0); al terminar vuelve su velocidad de antes.
+local function fijarQuieto(jugador: Player, si: boolean)
+	local personaje = jugador.Character
+	local humanoide = personaje and personaje:FindFirstChildOfClass("Humanoid")
+	if si then
+		if humanoide and velocidadAntes[jugador] == nil then
+			velocidadAntes[jugador] = humanoide.WalkSpeed
+			humanoide.WalkSpeed = 0
+		end
+	else
+		local antes = velocidadAntes[jugador]
+		velocidadAntes[jugador] = nil
+		if humanoide and antes and humanoide.WalkSpeed == 0 then
+			humanoide.WalkSpeed = antes
+		end
+	end
+end
+
+-- Deja de soplar: el 👆 y el x2 se borran.
+local function terminar(jugador: Player)
+	fijarQuieto(jugador, false)
+	x2Hasta[jugador] = nil
+	dedo[jugador] = nil
+	proximoDedo[jugador] = nil
+	if jugador:GetAttribute("RecamaraX2") then
+		jugador:SetAttribute("RecamaraX2", false)
+	end
+end
+
 local function jabonesDeNivel(nivel: number): { string }
 	local out = {}
 	for _, j in ipairs(Config.Jabones) do
@@ -207,7 +242,8 @@ local function mejorar(jugador: Player)
 	Remotos.Recamara:FireClient(jugador, "Calabaza", sig.Nombre, sig.PorSegundo)
 end
 
--- PARAR: te saca del círculo hacia el lado de tu portón, mirando hacia las plataformas de soplado.
+-- SALTAR (o mucho rato sin tocar nada): te saca del círculo hacia el lado de tu portón, mirando hacia
+-- las plataformas de soplado.
 local function salir(jugador: Player)
 	local indice = jugador:GetAttribute("Corral")
 	local personaje = jugador.Character
@@ -218,6 +254,7 @@ local function salir(jugador: Player)
 	if not jugador:GetAttribute("EnRecamara") and not enCirculo(jugador) then
 		return
 	end
+	terminar(jugador)
 	local x = Mapa.CentroCorral(indice)
 	local lado = x >= centro.X and 1 or -1
 	local pos = centro + Vector3.new(lado * (R.Radio + 2), 3.5, 0)
@@ -240,8 +277,11 @@ function Recamara.Salir(jugador: Player)
 	if typeof(indice) == "number" then
 		pintar(indice, 1)
 	end
-	ultimoToque[jugador] = nil
-	ultimoEnvio[jugador] = nil
+	x2Hasta[jugador] = nil
+	dedo[jugador] = nil
+	proximoDedo[jugador] = nil
+	ultimaActividad[jugador] = nil
+	velocidadAntes[jugador] = nil
 	entroEn[jugador] = nil
 	debeSalir[jugador] = nil
 	graciaHasta[jugador] = nil
@@ -249,17 +289,22 @@ end
 
 function Recamara.Iniciar()
 	Remotos.Recamara.OnServerEvent:Connect(function(jugador, accion, n)
-		if accion == "Toque" then
-			-- el cliente manda cuántos toques hizo; solo importa que esté tocando (con límite humano)
-			if typeof(n) == "number" and n >= 1 and n == n then
-				local ahora = os.clock()
-				if ahora - (ultimoEnvio[jugador] or 0) >= 0.15 then
-					ultimoEnvio[jugador] = ahora
-					ultimoToque[jugador] = ahora
-				end
+		if accion == "Dedo" then
+			-- tocó el 👆: vale solo si es el que tiene en pantalla y llegó a tiempo
+			local d = dedo[jugador]
+			if d and typeof(n) == "number" and n == d.Id and os.clock() <= d.Hasta and jugador:GetAttribute("EnRecamara") then
+				dedo[jugador] = nil
+				x2Hasta[jugador] = os.clock() + R.DedoX2Segundos
+				ultimaActividad[jugador] = os.clock()
 			end
+		elseif accion == "Activo" then
+			-- el cliente avisa (cada tanto) que tocó la pantalla, una tecla o el mouse
+			ultimaActividad[jugador] = os.clock()
 		elseif accion == "Salir" then
-			salir(jugador)
+			-- el cliente lo manda al SALTAR mientras sopla
+			if jugador:GetAttribute("EnRecamara") then
+				salir(jugador)
+			end
 		elseif accion == "Mejorar" then
 			mejorar(jugador)
 		end
@@ -295,8 +340,13 @@ function Recamara.Iniciar()
 						local quieto = ahora < (graciaHasta[jugador] or 0) or enPuesto(jugador)
 						if cargando or not raizDe(jugador) or not quieto then
 							esta = false
+							terminar(jugador)
 							debeSalir[jugador] = enCirculo(jugador)
 							entroEn[jugador] = nil
+						elseif ahora - (ultimaActividad[jugador] or ahora) >= R.InactivoMinutos * 60 then
+							-- mucho rato sin tocar nada: te saca (sin mensaje)
+							salir(jugador)
+							esta = false
 						end
 					elseif not enCirculo(jugador) then
 						entroEn[jugador] = nil
@@ -308,17 +358,28 @@ function Recamara.Iniciar()
 							esta = true
 							entroEn[jugador] = nil
 							graciaHasta[jugador] = ahora + GRACIA
+							ultimaActividad[jugador] = ahora
+							proximoDedo[jugador] = ahora + R.DedoCadaSegundos
+							fijarQuieto(jugador, true)
 						end
 					end
 					if jugador:GetAttribute("EnRecamara") ~= esta then
 						jugador:SetAttribute("EnRecamara", esta)
 					end
 					if esta then
-						local tocando = ahora - (ultimoToque[jugador] or 0) <= R.ToqueDuraSegundos
+						-- el 👆: aparece cada DedoCadaSegundos (el cliente lo pone en un lugar al azar)
+						if ahora >= (proximoDedo[jugador] or ahora) then
+							contadorDedo += 1
+							dedo[jugador] = { Id = contadorDedo, Hasta = ahora + R.DedoVisibleSegundos + MARGEN_DEDO }
+							proximoDedo[jugador] = ahora + R.DedoCadaSegundos
+							Remotos.Recamara:FireClient(jugador, "Dedo", contadorDedo, R.DedoVisibleSegundos)
+						end
+						local x2 = ahora < (x2Hasta[jugador] or 0)
+						if jugador:GetAttribute("RecamaraX2") ~= x2 then
+							jugador:SetAttribute("RecamaraX2", x2) -- todos lo ven morado y soplando x2 de rápido
+						end
 						local n = Formulas.Calabaza(d.Recamara)
-						local mult = tocando and R.MultiToque or 1
-						jugador:SetAttribute("RecamaraX2", tocando)
-						ganar(jugador, d, n.PorSegundo * mult * PASO)
+						ganar(jugador, d, n.PorSegundo * (x2 and R.DedoMulti or 1) * PASO)
 						Estado.Publicar(jugador)
 					end
 				end

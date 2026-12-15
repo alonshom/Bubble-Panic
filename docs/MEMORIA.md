@@ -22,9 +22,10 @@ Resumen de todo lo decidido con el usuario. Actualízalo cuando se decida algo n
 ## La mecánica (versión final, decidida por el usuario)
 1. Apuntas con la cámara. Marca de destino en el suelo que se aleja/acerca según la fuerza.
 2. Soplar: aparecen DOS barras (pulmón izquierdo y derecho). Se llenan TOCANDO RÁPIDO
-   (tocar y soltar, NO mantener). Celular: un pulgar en cada barra. PC: A y D (por confirmar).
+   (tocar y soltar, NO mantener). Las dos barras van JUNTAS en el centro de la pantalla. Celular: tocar la
+   MITAD izquierda o derecha de la pantalla. PC: A y D (confirmado, dic. 2026).
 3. Las barras BAJAN SOLAS como presión que se escapa.
-4. El soplido dura un tiempo fijo (3 s, ajustable en Config). Al final:
+4. El soplido dura un tiempo fijo (5 s desde v0.6.1, ajustable en Config). Al final:
    promedio = (izquierda + derecha) / 2. Distancia = distancia máxima de tus Pulmones × promedio.
 5. La burbuja vuela en arco y EXPLOTA (¡POP!) al llegar. Asusta al animal MÁS CERCANO a la
    explosión: salta con cara de susto y CORRE HACIA EL JUGADOR (animación), salta a sus brazos.
@@ -132,10 +133,21 @@ Resumen de todo lo decidido con el usuario. Actualízalo cuando se decida algo n
 - Niveles: Barro, Plata, Oro, Diamante (alas), Esmeralda, Rubí, Amatista, Arcoíris, Galaxia, Estrellas, Supernova,
   Supernova II... Mismos precios y Pulmones/s que antes (los datos guardados no cambian: d.Recamara es el nivel).
 - Se usa así: pararse 0.75 s en el círculo → el servidor te pone detrás de la calabaza mirando a las plataformas →
-  la abrazas y soplas (el aire va de tu boca al hoyo). Caminar o PARAR = dejar de soplar; para volver, salir del
-  círculo y entrar. Cruzarlo corriendo no cuenta.
+  la abrazas y soplas (el aire va de tu boca al hoyo). Cruzarlo corriendo no cuenta.
+
+## v0.6.1: calabaza como los juegos stud populares, soplido de 5 s y barras juntas (dic. 2026)
+- Calabaza (decisión del usuario): vas al círculo, te teletransporta y farmeas Pulmones SOLO, sin apretar nada,
+  SIEMPRE a la misma velocidad. Mientras farmeas no puedes caminar. Para salir: SOLO el botón de SALTAR (se quitó
+  PARAR; caminar ya no saca). 15 minutos sin tocar nada (pantalla, teclado, mouse) → te saca, SIN mensaje.
+- El "tocar la pantalla = x2" se reemplazó por un CÍRCULO ROSADO/MORADO con 👆: aparece cada 10 s en un lugar al
+  azar de la pantalla y desaparece a los 3 s si no lo tocas. Tocarlo = x2 durante 1 s: el avatar sopla el doble de
+  rápido y se ve MORADO CON BORDE NEGRO (todos lo ven). Números en Config.Recamara (Dedo...).
+- Soplido de burbujas: 5 segundos (antes 3). Barras juntas en el centro; en celular se toca cada mitad de la pantalla.
+- Logo, imágenes e íconos: se hacen AL FINAL DEL TODO (para no rehacerlos cada vez que algo cambia).
+- ESTILO STUD: el usuario dice que el juego todavía NO sigue el estilo stud que quiere (hoy son modelos 3D
+  simples). Definición del usuario: no son solo cuadrados, las piezas varían para formar distintas cosas, pero la
+  base siempre se ve SIN bordes suavizados (nada redondo como un círculo). Mandó referencias en Google Drive,
+  carpeta "Referencias Bubble Panic" (capturas copiadas en arte/referencias/estilo_stud/). Tarea aparte, pendiente.
 
 ## Preguntas pendientes para el usuario
-- PC: ¿teclas A y D para los pulmones, u otras?
-- Calabaza de Entrenamiento: ¿Pulmones solo mientras soplas (así está ahora) o también afuera más lento?
-- Logo final con el nombre "Bubble Panic" (el logo viejo decía otro nombre).
+- (ninguna por ahora; el logo con el nombre "Bubble Panic" va al final del todo)

@@ -1,6 +1,9 @@
 -- Calabaza de Entrenamiento del lado del cliente (en el código, "Recamara"): mientras soplas aparece
--- la barra de NIVEL ("Nivel 4 — 120/164"), el botón PARAR, MEJORAR y el aviso de tocar para x2. Cada
--- toque en la pantalla se manda al servidor (él decide). El avatar brilla con un aura celeste.
+-- la barra de NIVEL ("Nivel 4 — 120/164") y MEJORAR. Se farmea solo. Cada tanto el servidor manda un
+-- círculo con 👆 (en un lugar al azar): tocarlo a tiempo da x2 un momento, y mientras tanto el avatar se ve
+-- morado con borde negro y sopla el doble de rápido. SALTAR = dejar de soplar. El cliente avisa al servidor
+-- cuando tocas algo (pantalla, teclas, mouse): si pasas mucho rato sin tocar nada, el servidor te saca.
+-- El avatar brilla con un aura celeste mientras sopla.
 -- ANIMACIÓN DE SOPLAR (todos la ven): el servidor pone al avatar detrás de su calabaza; aquí la abraza,
 -- se inclina y sopla por la boquilla (le sale aire de la boca), toma aire y vuelve a soplar. Con cada
 -- soplido sale una bocanada de aire por la boquilla.
@@ -28,20 +31,22 @@ local sin = math.sin
 local panel: Frame
 local relleno: Frame
 local textoNivel: TextLabel
-local mano: TextLabel
 local botonMejorar: TextButton
 local textoCalabaza: TextLabel
-local toques = 0
-local ultimoEnvio = 0
+local botonDedo: TextButton
+local escalaDedo: UIScale
+local dedoId = 0 -- el 👆 que está en pantalla (0 = ninguno)
+local activo = false -- tocó algo desde el último aviso al servidor
+local ultimoActivo = 0
+local ultimoSalto = 0
 local pulmonesAntes = 0
+
+local R = Config.Recamara
+local MORADO = Color3.fromRGB(165, 70, 255)
 
 local function construir()
 	local crear, texto = Interfaz.Crear, Interfaz.Texto
 	panel = crear("Frame", { Name = "PanelRecamara", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(520, 128), Visible = false, ZIndex = 15 }, Interfaz.Gui)
-	local parar = Interfaz.Boton("Parar", C.Rosa, { Text = "PARAR", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.fromOffset(170, 50), ZIndex = 16 }, panel)
-	parar.Activated:Connect(function()
-		Remotes.Recamara:FireServer("Salir")
-	end)
 	local barra = crear("Frame", { BackgroundColor3 = Color3.fromRGB(28, 24, 48), Position = UDim2.new(0, 0, 0, 62), Size = UDim2.new(1, 0, 0, 40), ZIndex = 16 }, panel)
 	Interfaz.Redondear(barra, 12)
 	Interfaz.Borde(barra, 3)
@@ -49,13 +54,39 @@ local function construir()
 	Interfaz.Redondear(relleno, 12)
 	crear("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(120, 230, 255), Color3.fromRGB(190, 120, 255)) }, relleno)
 	textoNivel = texto({ Text = "", Position = UDim2.fromOffset(10, 4), Size = UDim2.new(1, -20, 1, -8), ZIndex = 18 }, barra)
-	texto({ Name = "Pista", Text = "¡Toca la pantalla para ganar x" .. Config.Recamara.MultiToque .. "!", TextColor3 = Color3.fromRGB(255, 230, 120), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -6), Size = UDim2.fromOffset(380, 26), ZIndex = 16 }, panel)
+	texto({ Name = "Pista", Text = "Salta para dejar de entrenar", TextColor3 = Color3.fromRGB(255, 230, 120), AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -6), Size = UDim2.fromOffset(380, 26), ZIndex = 16 }, panel)
 	textoCalabaza = texto({ Text = "", TextColor3 = Color3.fromRGB(255, 200, 240), AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0, 0, 0, 104), Size = UDim2.new(0.55, 0, 0, 22), TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 16 }, panel)
 	botonMejorar = Interfaz.Boton("Mejorar", C.Verde, { Text = "", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(150, 50), ZIndex = 16 }, panel)
 	botonMejorar.Activated:Connect(function()
 		Remotes.Recamara:FireServer("Mejorar")
 	end)
-	mano = texto({ Text = "👆 x" .. Config.Recamara.MultiToque, TextColor3 = Color3.fromRGB(255, 120, 200), AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0, 25), Size = UDim2.fromOffset(110, 44), Visible = false, ZIndex = 16 }, panel)
+
+	-- el círculo rosado/morado con 👆 (aparece en un lugar al azar; ver mostrarDedo)
+	botonDedo = crear("TextButton", {
+		Name = "Dedo",
+		Text = "👆",
+		Font = Interfaz.Fuente,
+		TextScaled = true,
+		TextColor3 = Color3.new(1, 1, 1),
+		AutoButtonColor = false,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Size = UDim2.fromOffset(96, 96),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		Visible = false,
+		ZIndex = 30,
+	}, Interfaz.Gui)
+	crear("UICorner", { CornerRadius = UDim.new(0.5, 0) }, botonDedo)
+	crear("UIGradient", { Rotation = 45, Color = ColorSequence.new(Color3.fromRGB(255, 110, 200), MORADO) }, botonDedo)
+	crear("UIStroke", { Thickness = 4, Color = Color3.new(1, 1, 1), ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, botonDedo)
+	crear("UIPadding", { PaddingTop = UDim.new(0.18, 0), PaddingBottom = UDim.new(0.18, 0), PaddingLeft = UDim.new(0.18, 0), PaddingRight = UDim.new(0.18, 0) }, botonDedo)
+	escalaDedo = crear("UIScale", {}, botonDedo)
+	botonDedo.Activated:Connect(function()
+		if dedoId ~= 0 then
+			Remotes.Recamara:FireServer("Dedo", dedoId)
+			dedoId = 0
+			botonDedo.Visible = false
+		end
+	end)
 
 	-- en pantallas angostas el panel se achica (desde abajo al centro) para no encimarse con los
 	-- contadores de abajo a la izquierda
@@ -82,12 +113,29 @@ local function refrescar()
 	local necesita = jugador:GetAttribute("XPNecesaria") or 1
 	textoNivel.Text = "Nivel " .. nivel .. " — " .. Formulas.Corto(xp) .. "/" .. Formulas.Corto(necesita)
 	TweenService:Create(relleno, TweenInfo.new(0.2), { Size = UDim2.fromScale(math.clamp(xp / necesita, 0, 1), 1) }):Play()
-	mano.Visible = jugador:GetAttribute("RecamaraX2") == true
 	local n = jugador:GetAttribute("Recamara") or 1
 	local c, sig = Formulas.Calabaza(n), Formulas.Calabaza(n + 1)
 	textoCalabaza.Text = "🫁 Calabaza de " .. c.Nombre .. " · +" .. Formulas.Corto(c.PorSegundo) .. "/s"
 	botonMejorar.Text = "⬆ " .. sig.Nombre .. "\n" .. Formulas.Dinero(sig.Precio)
 	botonMejorar.BackgroundColor3 = (jugador:GetAttribute("Dinero") or 0) >= sig.Precio and C.Verde or C.Rojo
+end
+
+-- Muestra el 👆 en un lugar al azar (lejos de los bordes y del panel de abajo) durante `segundos`.
+local function mostrarDedo(id: number, segundos: number)
+	if not jugador:GetAttribute("EnRecamara") then
+		return
+	end
+	dedoId = id
+	botonDedo.Position = UDim2.fromScale(0.15 + math.random() * 0.7, 0.2 + math.random() * 0.45)
+	botonDedo.Visible = true
+	escalaDedo.Scale = 0.2
+	TweenService:Create(escalaDedo, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	task.delay(segundos, function()
+		if dedoId == id then
+			dedoId = 0
+			botonDedo.Visible = false
+		end
+	end)
 end
 
 -- ───────────────────────────── las calabazas de todos los corrales
@@ -278,7 +326,7 @@ local function pasoSoplador(p: Player, dt: number)
 	sopladores[p] = sp
 	local cal = calabazaDe(p)
 	-- cada soplido: 70% soplando (inclinado, sale aire) y 30% tomando aire (se endereza)
-	local dur = Config.Recamara.SoploSegundos / ((p:GetAttribute("RecamaraX2") and Config.Recamara.MultiToque) or 1)
+	local dur = R.SoploSegundos / ((p:GetAttribute("RecamaraX2") and R.DedoMulti) or 1)
 	local antes = sp.Fase
 	sp.Fase += dt / dur
 	if sp.Fase >= 1 then
@@ -352,18 +400,30 @@ local function aura(p: Player)
 			pe.SpreadAngle = Vector2.new(180, 180)
 			pe.Parent = raiz
 		end
+		h = hl
 	elseif not dentro and h then
 		h:Destroy()
+		h = nil
 		local raiz = personaje:FindFirstChild("HumanoidRootPart")
 		local pe = raiz and raiz:FindFirstChild("AuraParticulas")
 		if pe then
 			pe:Destroy()
 		end
 	end
+	-- con el x2 del 👆: morado con borde negro
+	if h and h:IsA("Highlight") then
+		local x2 = p:GetAttribute("RecamaraX2") == true
+		h.FillColor = x2 and MORADO or Color3.new(1, 1, 1)
+		h.FillTransparency = x2 and 0.1 or 0.25
+		h.OutlineColor = x2 and Color3.new(0, 0, 0) or Color3.fromRGB(90, 230, 255)
+	end
 end
 
 local function vigilar(p: Player)
 	p:GetAttributeChangedSignal("EnRecamara"):Connect(function()
+		aura(p)
+	end)
+	p:GetAttributeChangedSignal("RecamaraX2"):Connect(function()
 		aura(p)
 	end)
 	p.CharacterAdded:Connect(function()
@@ -378,10 +438,19 @@ function RecamaraCliente.Iniciar()
 	pulmonesAntes = jugador:GetAttribute("Pulmones") or 0
 	jugador:GetAttributeChangedSignal("EnRecamara"):Connect(function()
 		panel.Visible = jugador:GetAttribute("EnRecamara") == true
+		if not panel.Visible then
+			dedoId = 0
+			botonDedo.Visible = false
+		end
 		refrescar()
 	end)
+	Remotes.Recamara.OnClientEvent:Connect(function(evento, a, b)
+		if evento == "Dedo" and typeof(a) == "number" and typeof(b) == "number" then
+			mostrarDedo(a, b)
+		end
+	end)
 	jugador.AttributeChanged:Connect(function(nombre)
-		if nombre == "XP" or nombre == "Nivel" or nombre == "RecamaraX2" or nombre == "Recamara" or nombre == "Dinero" then
+		if nombre == "XP" or nombre == "Nivel" or nombre == "Recamara" or nombre == "Dinero" then
 			refrescar()
 		elseif nombre == "Pulmones" then
 			local ahora = jugador:GetAttribute("Pulmones") or 0
@@ -391,13 +460,21 @@ function RecamaraCliente.Iniciar()
 			pulmonesAntes = ahora
 		end
 	end)
-	-- toques en cualquier parte de la pantalla (no en botones)
-	UserInputService.InputBegan:Connect(function(input, procesado)
-		if procesado or not jugador:GetAttribute("EnRecamara") then
-			return
+	-- cualquier toque, tecla o movimiento del mouse cuenta como "estoy aquí" (para no sacarte por inactivo)
+	UserInputService.InputBegan:Connect(function()
+		activo = true
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		local tipo = input.UserInputType
+		if tipo == Enum.UserInputType.MouseMovement or tipo == Enum.UserInputType.Touch or tipo == Enum.UserInputType.MouseWheel then
+			activo = true
 		end
-		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-			toques += 1
+	end)
+	-- SALTAR = dejar de soplar
+	UserInputService.JumpRequest:Connect(function()
+		if jugador:GetAttribute("EnRecamara") and os.clock() - ultimoSalto >= 0.5 then
+			ultimoSalto = os.clock()
+			Remotes.Recamara:FireServer("Salir")
 		end
 	end)
 	for _, p in ipairs(Players:GetPlayers()) do
@@ -415,10 +492,10 @@ function RecamaraCliente.Iniciar()
 	Players.PlayerRemoving:Connect(quitarSoplador)
 	RunService.Heartbeat:Connect(function(dt)
 		t += dt
-		if toques > 0 and os.clock() - ultimoEnvio >= 0.2 then
-			ultimoEnvio = os.clock()
-			Remotes.Recamara:FireServer("Toque", math.min(toques, Config.Recamara.ToquesMaxPorSegundo))
-			toques = 0
+		if activo and jugador:GetAttribute("EnRecamara") and os.clock() - ultimoActivo >= 5 then
+			ultimoActivo = os.clock()
+			activo = false
+			Remotes.Recamara:FireServer("Activo")
 		end
 		pasoCalabazas(t)
 	end)

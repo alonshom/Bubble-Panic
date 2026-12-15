@@ -67,7 +67,7 @@ Lo que **nadie más tiene**: el **¡POP! que asusta**. Es gracioso (el animal pe
 - Cada barra se llena **tocando rápido** su botón: **tocar y soltar, tocar y soltar** (NO mantener). Cada toque sube un poco la barra.
 - Celular: un pulgar en cada barra. PC: una tecla para cada pulmón (por ejemplo **A** y **D**, o clic izquierdo/derecho). Consola: gatillo izquierdo y derecho.
 - **Las barras bajan solas** todo el tiempo, como presión que se escapa. Si dejas de tocar, se vacían. Así no es tan fácil.
-- El soplido dura un **tiempo fijo** (por ejemplo **3 segundos**, con un circulito que se va cerrando). Mientras tanto la burbuja crece en el pompero del avatar con un “fiuuuu”.
+- El soplido dura un **tiempo fijo** (**5 segundos**, con un circulito que se va cerrando). Mientras tanto la burbuja crece en el pompero del avatar con un “fiuuuu”.
 - Al terminar el tiempo: **se suman los dos valores y se saca el promedio**. Ejemplo: izquierdo 80% + derecho 60% → promedio **70%**.
 - **Fuerza del soplo = promedio × Pulmones.** La burbuja sale volando con esa fuerza: más fuerza = **más lejos**.
 - Como cuenta el promedio, conviene **mantener las dos barras parejas y altas**: si descuidas un pulmón, baja todo.
@@ -123,8 +123,8 @@ Tarjeta grande: **[1 en 2.601] · GIGANTE · ✨DORADO✨ · Zorro de Nieve · L
 - Los Pulmones **no se compran**: se entrenan soplando.
 - Al lado de tu corral (junto al portón, hacia afuera) está tu **Calabaza de Entrenamiento**: una calabaza de dos bolas, del alto de un jugador, con un cordón amarrado en la cintura (nudo y borla), parada en un círculo brillante del color de tu corral. Estilo bloques biselados (caras planas). (Antes era la “Recámara de Globos”; en el código se sigue llamando `Recamara`.)
 - Te paras un ratito en el círculo y tu avatar se pone **detrás de la calabaza, la abraza y sopla por la boquilla** (le sale aire de la boca, se inclina, toma aire y vuelve a soplar; con cada soplido sale una bocanada por la boquilla).
-- Mientras soplas, **farmeas Pulmones con el tiempo**: +X Pulmones por segundo, con números que suben. Tocar la pantalla = x2.
-- Dejas de soplar con **PARAR** o caminando; para volver, sal del círculo y entra otra vez.
+- Mientras soplas, **farmeas Pulmones con el tiempo**: +X Pulmones por segundo, con números que suben, solo y siempre a la misma velocidad. Cada 10 s aparece un círculo con 👆: tocarlo = x2 durante 1 s (avatar morado con borde negro).
+- Dejas de soplar con el botón de **SALTAR** (mientras soplas no puedes caminar). 15 min sin tocar nada = te saca.
 - **Mejorar la calabaza se paga con MONEDAS** en el círculo amarillo **⬆ MEJORAR** de adelante. Cada mejora da más Pulmones por segundo y cambia el material: **Barro → Plata → Oro → Diamante (con alas de cristal) → Esmeralda → Rubí → Amatista → Arcoíris → Galaxia → Estrellas → Supernova → Supernova II...**, sin fin. Desde Diamante brilla con destellos y las alas aletean.
 - Más Pulmones = más distancia máxima = la burbuja llega a **zonas más raras**.
 
@@ -398,7 +398,7 @@ a la explosión), tarjeta completa, tamaños y mutaciones. Que se sienta increí
 
 ## ETAPA 6 — Pulmones: la Calabaza de Entrenamiento
 
-- [ ] Calabaza de Entrenamiento al lado del corral (sobre un círculo): pararse en el círculo, el avatar la abraza y sopla por la boquilla, +Pulmones por segundo, PARAR.
+- [ ] Calabaza de Entrenamiento al lado del corral (sobre un círculo): pararse en el círculo, el avatar la abraza y sopla por la boquilla, +Pulmones por segundo, SALTAR para salir.
 - [ ] Mejoras con monedas, sin fin: Barro, Plata, Oro, Diamante (con alas)...
 - [ ] Pulmones aumentan la distancia máxima del soplo.
 - [ ] El servidor cuenta el tiempo dentro (no el cliente).

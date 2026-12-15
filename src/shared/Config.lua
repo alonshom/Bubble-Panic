@@ -31,7 +31,7 @@ Config.Pruebas = {
 
 -- Soplido con dos pulmones
 Config.Soplido = {
-	DuracionSegundos = 3, -- tiempo fijo del soplido
+	DuracionSegundos = 5, -- tiempo fijo del soplido
 	SubidaPorToque = 0.08, -- cuánto sube una barra por cada toque (0..1)
 	BajadaPorSegundo = 0.35, -- cuánto baja sola cada barra (presión que se escapa)
 	ToquesMaxPorSegundo = 15, -- límite humano por pulmón que revisa el servidor
@@ -274,7 +274,9 @@ Config.Offline = { MinimoSegundos = 60, MaximoHoras = 8, Factor = 1 }
 
 -- Calabaza de Entrenamiento (en el código se sigue llamando "Recamara"): una calabaza de dos
 -- bolas, del alto de un jugador, al lado de tu corral. Párate en su círculo: el avatar se pone detrás
--- de ella, la abraza y SOPLA POR LA BOQUILLA para entrenar los Pulmones (tocar la pantalla = x2).
+-- de ella, la abraza y SOPLA POR LA BOQUILLA para entrenar los Pulmones, solo, sin apretar nada y siempre a la
+-- misma velocidad. Cada tanto aparece un círculo con 👆: tocarlo da x2 un momento. Para salir: SALTAR.
+-- Si pasas mucho rato sin tocar nada, te saca.
 -- Los Pulmones ganados ahí también llenan la barra de NIVEL; cada nivel da Pulmones extra y
 -- desbloquea jabones. La CALABAZA se mejora con monedas SIN FIN: Barro, Plata, Oro, Diamante (con
 -- alas de cristal desde aquí)... y después de la lista sigue con números romanos (Supernova II...).
@@ -299,9 +301,12 @@ Config.Recamara = {
 	PorSegundoFactor = 3.2,
 	PrecioBase = 500, -- calabaza 2 (Plata)
 	PrecioFactor = 16,
-	MultiToque = 2, -- tocar la pantalla mientras soplas la calabaza
-	ToqueDuraSegundos = 0.6, -- cuánto dura el x2 después de cada toque
-	ToquesMaxPorSegundo = 12,
+	-- Círculo rosado/morado con 👆 que aparece mientras entrenas (en un lugar al azar de la pantalla)
+	DedoCadaSegundos = 10, -- cada cuánto aparece
+	DedoVisibleSegundos = 3, -- si no lo tocas, desaparece después de esto
+	DedoMulti = 2, -- al tocarlo: Pulmones x2, el avatar sopla x2 de rápido y se ve morado con borde negro...
+	DedoX2Segundos = 1, -- ...durante este tiempo
+	InactivoMinutos = 15, -- sin tocar nada (pantalla, teclado ni mouse) este rato: te saca de la calabaza
 	XPBase = 30, -- XP del nivel 1 -> 2
 	XPFactor = 1.35, -- cada nivel pide x esto
 	BonoNivel = 5, -- Pulmones extra al subir: BonoNivel x nivel
@@ -309,8 +314,8 @@ Config.Recamara = {
 	EsperaEntrar = 0.75, -- segundos parado en el círculo antes de ponerte a soplar (cruzarlo corriendo no cuenta)
 	Tamano = 0.94, -- escala de la calabaza: con 0.94 la boquilla queda a 4 studs del piso (la alcanza un avatar normal inclinado)
 	PuestoAtras = 2.1, -- el avatar sopla parado así de atrás del centro de la calabaza, mirando a las plataformas
-	RadioQuieto = 2, -- si te alejas así de tu puesto (caminando), dejas de soplar
-	SoploSegundos = 2.4, -- cada soplido (soplar y tomar aire) dura esto (la mitad si tocas)
+	RadioQuieto = 2, -- si algo te empuja así de lejos de tu puesto, dejas de soplar (caminar no se puede: velocidad 0)
+	SoploSegundos = 2.4, -- cada soplido (soplar y tomar aire) dura esto (la mitad con el x2 del 👆)
 }
 
 -- Índice: atrapar cada animal de una zona -> RECLAMAR = suerte permanente.

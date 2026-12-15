@@ -134,19 +134,22 @@ local function alEmpezar(duracion: number)
 	ContextActionService:BindActionAtPriority("PulmonDer", accionPulmon, false, prioridad, S.TeclasPC.Derecho, Enum.KeyCode.ButtonR2, Enum.KeyCode.ButtonR1)
 end
 
+-- Las dos barras van JUNTAS en el centro de la pantalla (lado 0 = izquierda, 1 = derecha), separadas
+-- por SEPARACION píxeles. Para soplar se toca la MITAD de la pantalla de cada lado (ver crearZona).
+local SEPARACION = 14
 local function crearBarra(nombre: string, lado: number, tecla: string): Frame
 	local C = Interfaz.Crear
-	local marco = C("TextButton", {
+	local marco = C("Frame", {
 		Name = nombre,
-		Text = "",
-		AutoButtonColor = false,
-		AnchorPoint = Vector2.new(lado == 0 and 0 or 1, 0.5),
-		Position = UDim2.new(lado, lado == 0 and 24 or -24, 0.5, 0),
-		Size = UDim2.new(0.13, 0, 0.6, 0),
+		Active = false,
+		AnchorPoint = Vector2.new(lado == 0 and 1 or 0, 1),
+		Position = UDim2.new(0.5, lado == 0 and -SEPARACION / 2 or SEPARACION / 2, 0.86, 0),
+		Size = UDim2.new(0.11, 0, 0.42, 0),
 		BackgroundColor3 = Color3.fromRGB(40, 35, 70),
 		BackgroundTransparency = 0.1,
+		ZIndex = 2,
 	}, panel)
-	C("UISizeConstraint", { MinSize = Vector2.new(90, 200), MaxSize = Vector2.new(150, 460) }, marco)
+	C("UISizeConstraint", { MinSize = Vector2.new(80, 140), MaxSize = Vector2.new(130, 380) }, marco)
 	Interfaz.Redondear(marco, 18)
 	Interfaz.Borde(marco, 4)
 	local relleno = C("Frame", {
@@ -155,16 +158,30 @@ local function crearBarra(nombre: string, lado: number, tecla: string): Frame
 		Position = UDim2.fromScale(0.5, 0.97),
 		Size = UDim2.fromScale(0.82, 0),
 		BackgroundColor3 = Color3.fromRGB(120, 210, 255),
+		ZIndex = 3,
 	}, marco)
 	Interfaz.Redondear(relleno, 12)
-	Interfaz.Texto({ Text = tecla, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 6), Size = UDim2.new(1.4, 0, 0, 34) }, marco)
-	-- celular: cada toque (no mantener) llena un poco
-	marco.InputBegan:Connect(function(input: InputObject)
+	Interfaz.Texto({ Text = tecla, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 6), Size = UDim2.new(1, 0, 0, 40), ZIndex = 3 }, marco)
+	return relleno
+end
+
+-- Celular: la mitad izquierda de la pantalla es el pulmón izquierdo y la derecha el derecho. Cada toque
+-- (no mantener) llena un poco. Son invisibles y quedan debajo de las barras.
+local function crearZona(nombre: string, lado: number)
+	local zona = Interfaz.Crear("TextButton", {
+		Name = nombre,
+		Text = "",
+		AutoButtonColor = false,
+		BackgroundTransparency = 1,
+		Position = UDim2.fromScale(lado * 0.5, 0),
+		Size = UDim2.fromScale(0.5, 1),
+		ZIndex = 1,
+	}, panel)
+	zona.InputBegan:Connect(function(input: InputObject)
 		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
-			tocar(nombre == "BarraIzq" and "Izq" or "Der")
+			tocar(lado == 0 and "Izq" or "Der")
 		end
 	end)
-	return relleno
 end
 
 local function colorBarra(v: number): Color3
@@ -179,11 +196,14 @@ end
 function Soplar.Iniciar()
 	local C = Interfaz.Crear
 	panel = C("Frame", { Name = "PanelSoplido", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false }, Interfaz.Gui)
-	barraIzq = crearBarra("BarraIzq", 0, "PULMÓN IZQ (A)")
-	barraDer = crearBarra("BarraDer", 1, "PULMÓN DER (D)")
-	cuenta = Interfaz.Texto({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.2), Size = UDim2.fromOffset(300, 70), Text = "3.0" }, panel)
-	Interfaz.Texto({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.2, 72), Size = UDim2.fromOffset(420, 36), Text = "¡TOCA RÁPIDO LOS DOS PULMONES!", TextColor3 = Color3.fromRGB(255, 230, 120) }, panel)
-	prediccion = Interfaz.Texto({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.2, 112), Size = UDim2.fromOffset(420, 32), Text = "" }, panel)
+	crearZona("ZonaIzq", 0)
+	crearZona("ZonaDer", 1)
+	barraIzq = crearBarra("BarraIzq", 0, "PULMÓN IZQ\n(A)")
+	barraDer = crearBarra("BarraDer", 1, "PULMÓN DER\n(D)")
+	-- arriba de las barras: cuenta, instrucción y predicción
+	cuenta = Interfaz.Texto({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.12), Size = UDim2.fromOffset(240, 56), Text = string.format("%.1f", S.DuracionSegundos), ZIndex = 3 }, panel)
+	Interfaz.Texto({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.12, 58), Size = UDim2.fromOffset(420, 32), Text = "¡TOCA RÁPIDO LOS DOS PULMONES!", TextColor3 = Color3.fromRGB(255, 230, 120), ZIndex = 3 }, panel)
+	prediccion = Interfaz.Texto({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.12, 92), Size = UDim2.fromOffset(420, 28), Text = "", ZIndex = 3 }, panel)
 
 	marca = Instance.new("Part")
 	marca.Name = "MarcaDestino"
