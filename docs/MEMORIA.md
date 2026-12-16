@@ -2,6 +2,10 @@
 
 Resumen de todo lo decidido con el usuario. Actualízalo cuando se decida algo nuevo.
 
+## Idioma (pedido del usuario, dic. 2026)
+- Hablarle SIEMPRE en español (también los avisos técnicos y las preguntas). Su Creator Hub está en español:
+  dar los nombres de botones en español (y el inglés entre paréntesis por si acaso).
+
 ## De dónde viene
 - El usuario tenía otro juego, "Cazadores de Orbes" (otro repositorio). NO tiene relación con este:
   no copiar nada de allí salvo el generador de modelos (ya copiado en tools/modelos).
