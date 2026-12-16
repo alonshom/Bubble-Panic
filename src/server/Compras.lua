@@ -59,8 +59,13 @@ local function procesar(recibo)
 	while #d.Recibos > MAX_RECIBOS do
 		table.remove(d.Recibos, 1)
 	end
-	Datos.Guardar(jugador, false) -- guardar ya, antes de confirmar
 	Estado.Publicar(jugador)
+	-- guardar ya, antes de confirmar. Si no se pudo guardar, Roblox lo vuelve a intentar más tarde:
+	-- en este servidor el recibo ya está anotado (no se entrega dos veces); si el servidor se cayó, el
+	-- recibo no quedó guardado y se entrega de nuevo (así nunca se cobra sin entregar).
+	if Datos.Guardar(jugador, false) ~= "ok" then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
 	return Enum.ProductPurchaseDecision.PurchaseGranted
 end
 
@@ -68,8 +73,26 @@ function Compras.Iniciar()
 	MarketplaceService.ProcessReceipt = procesar
 	Remotos.Offline.OnServerEvent:Connect(function(jugador, accion)
 		if accion == "X2" and Config.Productos.OfflineX2 ~= 0 then
+			-- mientras la ventana de compra está abierta no se puede RECLAMAR x1 (Corral.lua lo revisa):
+			-- así no se cobra el 2X cuando ya no queda nada que duplicar
+			jugador:SetAttribute("CompraX2", true)
 			MarketplaceService:PromptProductPurchase(jugador, Config.Productos.OfflineX2)
 		end
+	end)
+	MarketplaceService.PromptProductPurchaseFinished:Connect(function(userId, productId, comprado)
+		if productId ~= Config.Productos.OfflineX2 then
+			return
+		end
+		local jugador = Players:GetPlayerByUserId(userId)
+		if not jugador then
+			return
+		end
+		-- si compró, se espera un poco a que llegue el recibo (ProcessReceipt) antes de soltar
+		task.delay(comprado and 10 or 0, function()
+			if jugador.Parent then
+				jugador:SetAttribute("CompraX2", nil)
+			end
+		end)
 	end)
 end
 

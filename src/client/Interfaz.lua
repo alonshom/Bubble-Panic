@@ -279,13 +279,26 @@ local function construirBienvenida()
 	local hayX2 = Config.Productos.OfflineX2 ~= 0
 	local rec = Interfaz.Boton("Reclamar", C.Verde, { Text = "RECLAMAR", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(hayX2 and 0.3 or 0.5, 0, 1, -14), Size = UDim2.fromOffset(170, 52), ZIndex = 51 }, bienvenida)
 	rec.Activated:Connect(function()
+		if jugador:GetAttribute("CompraX2") then
+			return -- está abierta la compra del 2X
+		end
 		Remotes.Offline:FireServer("Reclamar")
 		bienvenida.Visible = false
 	end)
 	if hayX2 then
 		local x2 = Interfaz.Boton("X2", C.Naranja, { Text = "2X  (Robux)", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.72, 0, 1, -14), Size = UDim2.fromOffset(170, 52), ZIndex = 51 }, bienvenida)
 		x2.Activated:Connect(function()
-			Remotes.Offline:FireServer("X2")
+			if not jugador:GetAttribute("CompraX2") then
+				Remotes.Offline:FireServer("X2")
+			end
+		end)
+		-- mientras se compra el 2X, los dos botones se ven apagados
+		jugador:GetAttributeChangedSignal("CompraX2"):Connect(function()
+			local abierta = jugador:GetAttribute("CompraX2") == true
+			rec.AutoButtonColor = not abierta
+			x2.AutoButtonColor = not abierta
+			rec.BackgroundTransparency = abierta and 0.5 or 0
+			x2.BackgroundTransparency = abierta and 0.5 or 0
 		end)
 	end
 	jugador:GetAttributeChangedSignal("OfflinePendiente"):Connect(mostrarBienvenida)

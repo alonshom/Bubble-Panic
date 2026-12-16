@@ -31,6 +31,8 @@ type Sesion = {
 	Ultimo: number,
 	Izq: number,
 	Der: number,
+	TotalIzq: number, -- toques aceptados en todo el soplido (límite humano por sesión, no por paquete)
+	TotalDer: number,
 	Dir: Vector3,
 	Origen: Vector3, -- desde aquí se mide la distancia (en tu X, en Config.Mapa.DistanciaDesdeZ)
 	Humanoide: Humanoid,
@@ -274,6 +276,8 @@ local function empezar(jugador: Player, raiz: BasePart)
 		Ultimo = ahora + espera,
 		Izq = 0,
 		Der = 0,
+		TotalIzq = 0,
+		TotalDer = 0,
 		Dir = ADELANTE,
 		Origen = Vector3.new(x, 1, Config.Mapa.DistanciaDesdeZ), -- (así el alcance de cada zona no cambia)
 		Humanoide = humanoide,
@@ -291,6 +295,17 @@ local function empezar(jugador: Player, raiz: BasePart)
 		if sesiones[jugador] == s then
 			fase(jugador, "Soplando")
 			Remotos.SoplidoCliente:FireClient(jugador, "Empezado", S.DuracionSegundos)
+		end
+	end)
+	-- si se reinicia o muere en la línea (antes de que termine el soplido): se cancela sin burbuja
+	humanoide.Died:Once(function()
+		if sesiones[jugador] == s then
+			sesiones[jugador] = nil
+			ultimoFin[jugador] = os.clock()
+			if jugador.Parent then
+				fase(jugador, nil)
+				Remotos.SoplidoCliente:FireClient(jugador, "Fin", 0, 0)
+			end
 		end
 	end)
 	-- pequeño margen para que llegue la última tanda de toques por la red
@@ -327,10 +342,13 @@ local function toques(jugador: Player, izqCruda: any, derCruda: any)
 	end
 	local ahora = math.min(os.clock(), s.Inicio + S.DuracionSegundos)
 	local dt = math.max(0, ahora - s.Ultimo)
-	-- límite humano: no más de ToquesMaxPorSegundo por pulmón (+ margen por la red)
-	local maximo = math.ceil(S.ToquesMaxPorSegundo * dt) + 2
-	izq = math.min(izq, maximo)
-	der = math.min(der, maximo)
+	-- límite humano: no más de ToquesMaxPorSegundo por pulmón desde que empezó (+ margen por la red).
+	-- Se cuenta en TODO el soplido: mandar muchos paquetes seguidos no da toques extra.
+	local permitido = math.ceil(S.ToquesMaxPorSegundo * (ahora - s.Inicio)) + 3
+	izq = math.clamp(izq, 0, math.max(0, permitido - s.TotalIzq))
+	der = math.clamp(der, 0, math.max(0, permitido - s.TotalDer))
+	s.TotalIzq += izq
+	s.TotalDer += der
 	s.Izq = Formulas.PasoBarra(s.Izq, dt, izq)
 	s.Der = Formulas.PasoBarra(s.Der, dt, der)
 	s.Ultimo = ahora

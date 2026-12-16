@@ -211,6 +211,7 @@ end
 
 local cargados: { [Player]: any } = {}
 local guardando: { [Player]: boolean } = {}
+local saliendo: { [Player]: boolean } = {} -- ya se está guardando su salida: el autoguardado no toca nada
 
 local function clave(jugador: Player): string
 	return "u_" .. jugador.UserId
@@ -254,20 +255,28 @@ function Datos.Obtener(jugador: Player)
 	return cargados[jugador]
 end
 
-function Datos.Guardar(jugador: Player, soltar: boolean)
+-- Devuelve "ok" si quedó guardado (o si esta partida no guarda), si no "perdida" | "error" | "nada".
+function Datos.Guardar(jugador: Player, soltar: boolean): string
 	local datos = cargados[jugador]
 	if not datos or store == nil then
-		return
+		return store == nil and "ok" or "nada"
+	end
+	if not soltar and saliendo[jugador] then
+		return "nada" -- ya se está guardando su salida (si no, volvería a tomar el bloqueo de sesión)
 	end
 	if sinGuardar() then
 		if soltar then
 			-- la ayuda de prueba no guarda, pero hay que liberar el bloqueo de sesión
 			Datos._Guardar(store :: DataStore, clave(jugador), ID_SERVIDOR, nil, true)
 		end
-		return
+		return "ok"
 	end
 	while guardando[jugador] do
 		task.wait(0.1)
+	end
+	-- mientras esperaba pudo haber salido: un guardado normal ya no debe tomar el bloqueo otra vez
+	if not soltar and (saliendo[jugador] or cargados[jugador] ~= datos) then
+		return "nada"
 	end
 	guardando[jugador] = true
 	datos.UltimaVez = os.time()
@@ -279,13 +288,16 @@ function Datos.Guardar(jugador: Player, soltar: boolean)
 			jugador:Kick("Tu partida se abrió en otro servidor.")
 		end
 	end
+	return resultado
 end
 
 -- Al salir: guarda, suelta el bloqueo y olvida los datos.
 function Datos.Salir(jugador: Player)
 	if cargados[jugador] then
+		saliendo[jugador] = true
 		Datos.Guardar(jugador, true)
 		cargados[jugador] = nil
+		saliendo[jugador] = nil
 	end
 end
 

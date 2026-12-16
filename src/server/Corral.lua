@@ -251,9 +251,13 @@ end
 -- Mete un animal en la mochila. Si está llena, se vende solo (para no perderlo).
 local function aMochila(jugador: Player, d, datos)
 	if #d.Mochila >= Config.Mochila.Max then
-		local precio = Formulas.PrecioVenta(datos.Ingreso)
+		-- mochila llena: se vende sola (y avisa si el jugador sigue en el juego)
+		local precio = Formulas.PrecioVenta(tonumber(datos.Ingreso) or 0)
 		d.Dinero += precio
-		Remotos.Avisar(jugador, "Mochila llena: vendiste " .. Config.Animales[datos.Especie].Nombre .. " por " .. Formulas.Dinero(precio), "azul")
+		local especie = Config.Animales[datos.Especie]
+		if jugador.Parent and especie then
+			Remotos.Avisar(jugador, "Mochila llena: vendiste " .. especie.Nombre .. " por " .. Formulas.Dinero(precio), "azul")
+		end
 		return
 	end
 	table.insert(d.Mochila, datos)
@@ -286,11 +290,13 @@ function Corral.Entrar(jugador: Player, indice: number)
 		-- reconstruir el corral guardado (lo que no sea válido o no quepa va a la mochila)
 		local validos = {}
 		for _, datos in ipairs(d.Corral) do
-			if type(datos) == "table" and Config.Animales[datos.Especie] and #validos < d.Espacios then
-				table.insert(validos, datos)
-			else
-				aMochila(jugador, d, datos)
-			end
+			if type(datos) == "table" and Config.Animales[datos.Especie] then
+				if #validos < d.Espacios then
+					table.insert(validos, datos)
+				else
+					aMochila(jugador, d, datos)
+				end
+			end -- (lo que no es un animal válido se descarta: no se puede vender ni mostrar)
 		end
 		d.Corral = validos
 		for _, datos in ipairs(d.Corral) do
@@ -334,7 +340,7 @@ function Corral.Salir(jugador: Player)
 	-- el animal que llevabas en brazos se guarda en la mochila
 	local d = Estado.Obtener(jugador)
 	if d and i.Cargando then
-		table.insert(d.Mochila, i.Cargando)
+		aMochila(jugador, d, i.Cargando)
 		d.EnBrazos = nil
 	end
 	info[jugador] = nil
@@ -607,7 +613,7 @@ function Corral.Iniciar()
 		end
 	end)
 	Remotos.Offline.OnServerEvent:Connect(function(jugador, accion)
-		if accion == "Reclamar" then
+		if accion == "Reclamar" and not jugador:GetAttribute("CompraX2") then
 			reclamarOffline(jugador, 1)
 		end
 		-- "X2" se paga con Robux: lo entrega Compras.lua (ProcessReceipt)

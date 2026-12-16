@@ -343,6 +343,7 @@ function Soplar.Iniciar()
 			end
 		elseif evento == "Fin" then
 			terminarLocal()
+			Interfaz.OcultarLados(false) -- (también si se canceló durante la entrada)
 			if not (b and b > 0) then
 				soltarCamara() -- burbuja floja: no hay vuelo
 			else
