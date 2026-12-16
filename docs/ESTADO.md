@@ -92,6 +92,13 @@ Etapa actual: **3 (arte estilo STUD)** + v0.8.0 (la burbuja sube de color y el a
       parpadeen) y vistas 3D desde la plataforma
 - [ ] Probar en Studio (2 jugadores) y en celular
 
+## v0.8.1 — arreglo: base gris tapaba el pasillo
+- [x] Bug visto por el usuario: los animales salían "abajo de una cosa gris". Era la base gris vieja del lugar
+      (Baseplate de Studio, arriba en y = 0): desde v0.7.1 el pasillo está 4 studs más abajo y quedó tapado
+- [x] Mapa.lua baja la Baseplate hasta Config.Mapa.BaseViejaTope (-9). Revisado en el visor (antes/después en
+      arte/referencias/linea/arreglo_base_gris_v081.jpg) y que el piso de las granjas y del pasillo no tenga huecos
+- [ ] Probar en Studio
+
 ## v0.8.0 — la burbuja sube de color (nueva forma de atrapar)
 - [x] v0.7.1 vista por el usuario: "quedó mejor" (se seguirá puliendo de a poco)
 - [x] Config.Burbuja: colores por rareza, dados de suerte (SuerteDados), variantes Gigante y Oro, tope
@@ -199,6 +206,7 @@ Etapa actual: **3 (arte estilo STUD)** + v0.8.0 (la burbuja sube de color y el a
 - [ ] Probar en Studio (2 jugadores) y en celular
 
 ## Registro (lo más nuevo arriba)
+- v0.8.1: la base gris vieja del lugar tapaba el pasillo hundido; ahora se baja sola al armar el mapa.
 - v0.8.0: la burbuja sube de color en el aire (rareza) y el animal aparece en tus brazos; variantes Gigante
   y Oro; sin susto ni carrera. Falta probar en Studio.
 - v0.7.1: pasillo de los animales 4 studs más abajo que la línea (como el video), pared invisible, línea de 2 filas

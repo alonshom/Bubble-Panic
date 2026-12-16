@@ -747,7 +747,13 @@ function Mapa.Construir()
 	for i = 1, M.Corrales do
 		corrales[i] = construirCorral(i)
 	end
-	-- la base vieja del lugar (si existe) queda tapada; el SpawnLocation se mueve a la plaza
+	-- la base gris vieja del lugar (Baseplate, arriba en y = 0) tapaba el pasillo hundido (el piso del
+	-- pasillo está Bajada studs más abajo): se baja hasta BaseViejaTope. El SpawnLocation va a la plaza.
+	for _, hijo in ipairs(Workspace:GetChildren()) do
+		if hijo:IsA("BasePart") and hijo.Name == "Baseplate" then
+			hijo.Position = Vector3.new(hijo.Position.X, M.BaseViejaTope - hijo.Size.Y / 2, hijo.Position.Z)
+		end
+	end
 	local spawn = Workspace:FindFirstChildOfClass("SpawnLocation")
 	if spawn then
 		spawn.Position = Vector3.new(M.PlazaX, 1, M.PlazaZ)

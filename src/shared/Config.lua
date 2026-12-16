@@ -3,7 +3,7 @@
 
 local Config = {}
 
-Config.Version = "0.8.0"
+Config.Version = "0.8.1"
 
 -- Nombre del DataStore. En Studio se usa SIEMPRE la copia de prueba. (Guardado: Etapa 2)
 Config.DataStore = {
@@ -101,6 +101,7 @@ Config.Mapa = {
 	FranjaZ = -1, -- la línea (2 filas de cuadritos a nivel del pasto) va desde aquí hasta la boca del pasillo
 	DistanciaDesdeZ = -10, -- las distancias del soplido se miden desde aquí (así el alcance de cada zona no cambia)
 	Bajada = 4, -- el pasillo de los animales está así de MÁS ABAJO que la línea (no se puede entrar)
+	BaseViejaTope = -9, -- la base gris del lugar (Baseplate) se baja hasta aquí para que no tape el pasillo hundido
 	SalidaAdelante = 5, -- apareces así de delante del portón de tu corral, mirando al pasillo
 	Separacion = 48, -- distancia en X entre corrales vecinos (entre cerca y cerca quedan 8 studs)
 	CorralAncho = 40,
