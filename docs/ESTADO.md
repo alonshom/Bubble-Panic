@@ -2,7 +2,7 @@
 
 Marca con [x] lo terminado. El Claude que termine algo lo actualiza aquí y hace commit.
 
-Etapa actual: **3 (arte estilo STUD)** + v0.8.0 (la burbuja sube de color y el animal aparece en tus brazos) + v0.7.1 (pasillo hundido bajo la línea, como el video) + v0.7.0 (línea de soplado) + v0.6.2 (barras de colores, calabaza prolija e inflable, x2 con brillo) + v0.6.1 (calabaza sin botones, 👆 x2, soplido 5 s, barras juntas) + v0.6.0 (la Recámara de Globos ahora es la Calabaza de Entrenamiento: el avatar la abraza y sopla por la boquilla; Barro, Plata, Oro, Diamante con alas...)
+Etapa actual: **3 (arte estilo STUD)** + v0.9.0 (animación del pompero, burbuja que crece, ¡PLOP! y tarjeta nueva) + v0.8.0 (la burbuja sube de color y el animal aparece en tus brazos) + v0.7.1 (pasillo hundido bajo la línea, como el video) + v0.7.0 (línea de soplado) + v0.6.2 (barras de colores, calabaza prolija e inflable, x2 con brillo) + v0.6.1 (calabaza sin botones, 👆 x2, soplido 5 s, barras juntas) + v0.6.0 (la Recámara de Globos ahora es la Calabaza de Entrenamiento: el avatar la abraza y sopla por la boquilla; Barro, Plata, Oro, Diamante con alas...)
 
 ## Etapa 0 — Preparación
 - [x] Repositorio en GitHub (alonshom/Bubble-Panic)
@@ -91,6 +91,22 @@ Etapa actual: **3 (arte estilo STUD)** + v0.8.0 (la burbuja sube de color y el a
 - [x] Revisado sin Studio: compila, chequeo de tipos de Roblox, mapa armado en un Roblox simulado (sin caras que
       parpadeen) y vistas 3D desde la plataforma
 - [ ] Probar en Studio (2 jugadores) y en celular
+
+## v0.9.0 — animaciones de la línea como el video de ejemplo (sin cambiar mecánicas)
+- [x] Pompero.lua: el avatar saca el pompero con la mano DERECHA (como por magia, ¡puf! de brillos, sin
+      bolsillo modelado), lo levanta bien alto (¡tadá!) y lo lleva a la boca; mientras soplas la cabeza
+      empuja con cada toque y salen burbujitas. Lo ven todos (atributos "Pompero"/"PomperoT" del jugador)
+- [x] Cámara de entrada (Soplar.lua, 3 s = Config.Soplido.IntroSegundos): gira alrededor del avatar, primer
+      plano de la cara con el pompero y vuelve detrás. Recién ahí empieza el soplido de 5 s
+- [x] La burbuja crece en el pompero (Config.Soplido.InflarSegundos) con tamaño según la fuerza
+      (Config.Burbuja.TamanoMin/Max), vuela con rayitas de velocidad y hace ¡PLOP! en el piso: aro blanco,
+      gotitas, letras y pedacitos del piso de la zona (Config.Zonas[n].Suelo: pasto, arena, nieve, ceniza)
+- [x] Tarjeta nueva (Revelacion.lua, como el video): el animal aparece donde reventó, cámara de frente,
+      destello blanco, rayos de luz del color de la rareza, brillos, [1 en X], ¡NUEVA!, nombre y rareza.
+      Después pasa a tus brazos. Se quitó la tarjeta vieja de Interfaz.lua
+- [x] Poses revisadas con un R15 de bloques en el visor (arte/referencias/linea/animacion_entrada_v090.jpg)
+- [x] Compila y chequeo de tipos sin avisos
+- [ ] Probar en Studio (y con avatar R6: ahí el brazo no se anima, solo aparece el pompero)
 
 ## v0.8.1 — arreglo: base gris tapaba el pasillo
 - [x] Bug visto por el usuario: los animales salían "abajo de una cosa gris". Era la base gris vieja del lugar
@@ -206,6 +222,8 @@ Etapa actual: **3 (arte estilo STUD)** + v0.8.0 (la burbuja sube de color y el a
 - [ ] Probar en Studio (2 jugadores) y en celular
 
 ## Registro (lo más nuevo arriba)
+- v0.9.0: animación de entrada con pompero (mano derecha), burbuja que crece según la fuerza, ¡PLOP! con
+  pedacitos del piso y tarjeta nueva con rayos como el video. Falta probar en Studio.
 - v0.8.1: la base gris vieja del lugar tapaba el pasillo hundido; ahora se baja sola al armar el mapa.
 - v0.8.0: la burbuja sube de color en el aire (rareza) y el animal aparece en tus brazos; variantes Gigante
   y Oro; sin susto ni carrera. Falta probar en Studio.

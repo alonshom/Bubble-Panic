@@ -3,7 +3,7 @@
 
 local Config = {}
 
-Config.Version = "0.8.1"
+Config.Version = "0.9.0"
 
 -- Nombre del DataStore. En Studio se usa SIEMPRE la copia de prueba. (Guardado: Etapa 2)
 Config.DataStore = {
@@ -38,6 +38,9 @@ Config.Soplido = {
 	PromedioMinimo = 0.05, -- con menos, la burbuja sale "floja" y no vuela
 	EsperaEntreSoplidos = 0.75, -- segundos
 	FundidoSegundos = 0.4, -- al pisar la línea: la pantalla se oscurece y aclara en este tiempo; después empieza
+	IntroSegundos = 3, -- animación de entrada (sacas el pompero del "bolsillo" y lo llevas a la boca); después empieza el soplido
+	InflarSegundos = 0.9, -- al terminar de soplar, la burbuja crece en el pompero antes de salir volando
+	FOV = 70, -- campo de visión normal de la cámara (la entrada y la tarjeta lo cambian y lo devuelven a este)
 	VueloSegundosMin = 2, -- mínimo para alcanzar a ver la burbuja subir de color (Config.Burbuja)
 	VueloSegundosPorStud = 0.012,
 	AlturaArco = 0.15, -- altura del arco = distancia * esto
@@ -85,6 +88,15 @@ Config.Burbuja = {
 		{ Id = "Oro", Nombre = "¡DE ORO!", Mutacion = "Dorado", Prob = 0.015, Color = Color3.fromRGB(255, 205, 50) },
 	},
 	VarianteMax = 0.5, -- tope de probabilidad de cada variante, por mucha suerte que tengas
+	TamanoMin = 1.6, -- tamaño de la burbuja con un soplido muy débil...
+	TamanoMax = 5.5, -- ...y con las dos barras llenas (crece en el pompero según la fuerza)
+}
+
+-- Tarjeta del animal (como el video de ejemplo): al ¡PLOP! el animal aparece donde reventó la burbuja con
+-- destello blanco, rayos de luz detrás, brillos, [1 en X], ¡NUEVA!, nombre y rareza; después pasa a tus brazos.
+Config.Revelar = {
+	EsperaPop = 0.5, -- segundos entre el ¡PLOP! y que aparezca el animal
+	Segundos = 3.2, -- lo que dura la tarjeta
 }
 
 -- Mapa estilo bloques. Eje +Z = hacia el Sendero de Zonas.
@@ -208,10 +220,11 @@ Config.Animales = {
 
 -- Zonas: van una detrás de otra en el Sendero. ZDesde/ZHasta = franja del campo.
 -- Base = $/s base de los animales de esa zona. Suerte = multiplica tamaños y mutaciones.
+-- Suelo = lo que salta del piso con el ¡PLOP! (pasto, arena, nieve, ceniza; con los colores de Tonos).
 -- Tonos = los dos colores del pasto a cuadros; Muro = tierra + borde; Deco = adornos de la zona.
 Config.Zonas = {
 	{
-		Id = "Pradera", Nombre = "Pradera Pompa", Icono = "🌼", ZDesde = 5, ZHasta = 65, Suerte = 1, Base = 1, Cantidad = 16,
+		Id = "Pradera", Suelo = "pasto", Nombre = "Pradera Pompa", Icono = "🌼", ZDesde = 5, ZHasta = 65, Suerte = 1, Base = 1, Cantidad = 16,
 		Color = Color3.fromRGB(110, 200, 90), Tonos = { Color3.fromRGB(84, 214, 64), Color3.fromRGB(110, 232, 84) },
 		Muro = { Color3.fromRGB(150, 100, 60), Color3.fromRGB(125, 82, 50), Color3.fromRGB(84, 214, 64) }, Deco = "flores",
 		Animales = {
@@ -220,31 +233,31 @@ Config.Zonas = {
 		},
 	},
 	{
-		Id = "Bosque", Nombre = "Bosque Burbuja", Icono = "🌲", ZDesde = 65, ZHasta = 125, Suerte = 1.5, Base = 6,
+		Id = "Bosque", Suelo = "pasto", Nombre = "Bosque Burbuja", Icono = "🌲", ZDesde = 65, ZHasta = 125, Suerte = 1.5, Base = 6,
 		Color = Color3.fromRGB(50, 130, 70), Tonos = { Color3.fromRGB(46, 160, 70), Color3.fromRGB(62, 182, 86) },
 		Muro = { Color3.fromRGB(120, 85, 55), Color3.fromRGB(100, 70, 45), Color3.fromRGB(46, 160, 70) }, Deco = "arboles",
 		Animales = { { "Ardilla", 60 }, { "Zorro", 28 }, { "Buho", 9 }, { "Oso", 2.5 }, { "Lobo", 0.5 } },
 	},
 	{
-		Id = "Desierto", Nombre = "Desierto Jabón", Icono = "🌵", ZDesde = 125, ZHasta = 185, Suerte = 2, Base = 40,
+		Id = "Desierto", Suelo = "arena", Nombre = "Desierto Jabón", Icono = "🌵", ZDesde = 125, ZHasta = 185, Suerte = 2, Base = 40,
 		Color = Color3.fromRGB(225, 195, 120), Tonos = { Color3.fromRGB(240, 205, 120), Color3.fromRGB(250, 220, 145) },
 		Muro = { Color3.fromRGB(215, 160, 90), Color3.fromRGB(195, 140, 75), Color3.fromRGB(250, 220, 145) }, Deco = "cactus",
 		Animales = { { "Lagartija", 60 }, { "Suricata", 28 }, { "Fennec", 9 }, { "Camello", 2.5 }, { "GatoEsfinge", 0.5 } },
 	},
 	{
-		Id = "Nieve", Nombre = "Nieve Espuma", Icono = "❄", ZDesde = 185, ZHasta = 245, Suerte = 3, Base = 300,
+		Id = "Nieve", Suelo = "nieve", Nombre = "Nieve Espuma", Icono = "❄", ZDesde = 185, ZHasta = 245, Suerte = 3, Base = 300,
 		Color = Color3.fromRGB(225, 240, 255), Tonos = { Color3.fromRGB(225, 240, 255), Color3.fromRGB(200, 225, 250) },
 		Muro = { Color3.fromRGB(150, 185, 225), Color3.fromRGB(130, 165, 210), Color3.fromRGB(250, 252, 255) }, Deco = "pinos",
 		Animales = { { "Pinguino", 55 }, { "Foca", 28 }, { "ZorroArtico", 11 }, { "Reno", 5 }, { "OsoPolar", 1 } },
 	},
 	{
-		Id = "Arrecife", Nombre = "Arrecife Burbuja", Icono = "🐚", ZDesde = 245, ZHasta = 305, Suerte = 5, Base = 2500,
+		Id = "Arrecife", Suelo = "arena", Nombre = "Arrecife Burbuja", Icono = "🐚", ZDesde = 245, ZHasta = 305, Suerte = 5, Base = 2500,
 		Color = Color3.fromRGB(80, 200, 230), Tonos = { Color3.fromRGB(245, 225, 170), Color3.fromRGB(235, 210, 150) },
 		Muro = { Color3.fromRGB(70, 160, 210), Color3.fromRGB(55, 135, 190), Color3.fromRGB(90, 220, 235) }, Deco = "agua",
 		Animales = { { "PezGlobo", 55 }, { "Medusa", 28 }, { "Tortuga", 11 }, { "Pulpo", 5 }, { "Ballenita", 1 } },
 	},
 	{
-		Id = "Volcan", Nombre = "Volcán Hervor", Icono = "🔥", ZDesde = 305, ZHasta = 365, Suerte = 8, Base = 25000,
+		Id = "Volcan", Suelo = "ceniza", Nombre = "Volcán Hervor", Icono = "🔥", ZDesde = 305, ZHasta = 365, Suerte = 8, Base = 25000,
 		Color = Color3.fromRGB(90, 60, 70), Tonos = { Color3.fromRGB(95, 70, 80), Color3.fromRGB(110, 82, 92) },
 		Muro = { Color3.fromRGB(60, 40, 70), Color3.fromRGB(45, 30, 55), Color3.fromRGB(255, 120, 40) }, Deco = "lava",
 		Animales = { { "AjoloteLava", 55 }, { "CabraBrasa", 28 }, { "TortugaMagma", 11 }, { "Fenix", 5 }, { "DragonBrasa", 1 } },

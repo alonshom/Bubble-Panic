@@ -1,5 +1,5 @@
 -- Interfaz: kit de botones y paneles, HUD (botones a los lados, contadores abajo a la izquierda),
--- avisos de colores arriba, tarjeta de revelación (letras que aparecen de a una + ¡NUEVO!),
+-- avisos de colores arriba,
 -- "¡SUBIR DE NIVEL!", "¡PERFECTO!", aviso de jabón nuevo y la ventana "¡Bienvenido de nuevo!".
 -- Los paneles grandes (Jabones, Mis animales, Índice, Evento, Ajustes) están en Paneles.lua.
 local Players = game:GetService("Players")
@@ -230,137 +230,7 @@ function Interfaz.Destello(color: Color3?)
 	end)
 end
 
--- ───────────────────────────── tarjeta de revelación
-
-local tarjeta: Frame
-
-local function cartaRevelar(datos)
-	local especie = Config.Animales[datos.Especie]
-	if not especie then
-		return
-	end
-	local rareza = Config.Rarezas[especie.Rareza]
-	local tam = Formulas.PorId(Config.Tamanos, datos.Tamano)
-	local mut = Formulas.PorId(Config.Mutaciones, datos.Mutacion)
-	local extra = {}
-	if tam and tam.Nombre ~= "" then
-		table.insert(extra, tam.Nombre)
-	end
-	if mut and mut.Nombre ~= "" then
-		table.insert(extra, "✨" .. mut.Nombre .. "✨")
-	end
-	local token = {}
-	tarjeta:SetAttribute("Token", tostring(token))
-	local function vigente()
-		return tarjeta:GetAttribute("Token") == tostring(token)
-	end
-	tarjeta.UnoEn.Text = "[" .. datos.UnoEn .. "]  ·  🍀 Suerte x" .. Formulas.Corto(datos.Suerte or 1)
-	tarjeta.Extra.Text = table.concat(extra, " · ")
-	tarjeta.Extra.Visible = false
-	tarjeta.Rareza.Text = Formulas.Mayus(rareza.Nombre)
-	tarjeta.Rareza.TextColor3 = rareza.Color
-	tarjeta.Rareza.Visible = false
-	tarjeta.Ingreso.Text = "+" .. Formulas.Dinero(datos.Ingreso) .. "/s"
-	tarjeta.Ingreso.Visible = false
-	tarjeta.Nuevo.Visible = false
-	tarjeta.Seguir.Visible = false
-	tarjeta.UIStroke.Color = rareza.Color
-	tarjeta.Nombre.TextColor3 = Color3.new(1, 1, 1)
-	tarjeta.Visible = true
-	local escala = tarjeta:FindFirstChild("Escala") or crear("UIScale", { Name = "Escala" }, tarjeta)
-	escala.Scale = 0.5
-	TweenService:Create(escala, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-
-	-- el nombre se revela letra por letra
-	local nombre = Formulas.Mayus(especie.Nombre)
-	local letras = {}
-	for _, cp in utf8.codes(nombre) do
-		table.insert(letras, utf8.char(cp))
-	end
-	local visible = {}
-	for k, l in ipairs(letras) do
-		visible[k] = (l == " ")
-	end
-	local function dibujar()
-		local partes = {}
-		for k, l in ipairs(letras) do
-			table.insert(partes, visible[k] and l or "_")
-		end
-		tarjeta.Nombre.Text = table.concat(partes, " ")
-	end
-	dibujar()
-	local orden = {}
-	for k in ipairs(letras) do
-		if not visible[k] then
-			table.insert(orden, k)
-		end
-	end
-	for k = #orden, 2, -1 do
-		local j = math.random(1, k)
-		orden[k], orden[j] = orden[j], orden[k]
-	end
-	task.spawn(function()
-		task.wait(0.35)
-		local pausa = math.clamp(1.6 / math.max(#orden, 1), 0.08, 0.22)
-		for _, k in ipairs(orden) do
-			if not vigente() then
-				return
-			end
-			visible[k] = true
-			dibujar()
-			Sonidos.Tocar("Letra")
-			task.wait(pausa)
-		end
-		if not vigente() then
-			return
-		end
-		tarjeta.Nombre.Text = nombre
-		tarjeta.Nombre.TextColor3 = rareza.Color
-		tarjeta.Rareza.Visible = true
-		tarjeta.Ingreso.Visible = true
-		tarjeta.Extra.Visible = #extra > 0
-		tarjeta.Nuevo.Visible = datos.Nuevo == true
-		tarjeta.Seguir.Visible = true
-		Sonidos.Tocar("Nuevo")
-		if rareza.Orden >= 5 then
-			Interfaz.Destello(rareza.Color)
-		end
-		task.wait(10)
-		if vigente() then
-			tarjeta.Visible = false
-		end
-	end)
-end
-
-local function construirTarjeta()
-	tarjeta = crear("Frame", {
-		Name = "Tarjeta", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45),
-		Size = UDim2.fromOffset(440, 300), BackgroundColor3 = C.Cuerpo, Visible = false, ZIndex = 30,
-	}, gui)
-	redondear(tarjeta, 20)
-	crear("UIStroke", { Thickness = 5, Color = Color3.new(1, 1, 1) }, tarjeta)
-	crear("UIGradient", { Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(170, 160, 210)), Rotation = 90 }, tarjeta)
-	local filas = {
-		{ "UnoEn", 0.04, 0.12, Color3.fromRGB(255, 240, 150) },
-		{ "Extra", 0.17, 0.11, Color3.fromRGB(255, 210, 90) },
-		{ "Nombre", 0.3, 0.2, Color3.new(1, 1, 1) },
-		{ "Rareza", 0.52, 0.11, Color3.new(1, 1, 1) },
-		{ "Ingreso", 0.64, 0.14, Color3.fromRGB(130, 255, 130) },
-	}
-	for _, f in ipairs(filas) do
-		texto({ Name = f[1], Position = UDim2.fromScale(0.05, f[2]), Size = UDim2.fromScale(0.9, f[3]), TextColor3 = f[4], ZIndex = 31 }, tarjeta)
-	end
-	local nuevo = crear("TextLabel", {
-		Name = "Nuevo", Text = "¡NUEVO!", Font = FUENTE, TextScaled = true, TextColor3 = Color3.new(1, 1, 1), BackgroundColor3 = C.Naranja,
-		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 12, 0.5, -10), Size = UDim2.fromOffset(110, 38), Rotation = 12, ZIndex = 33, Visible = false,
-	}, tarjeta)
-	redondear(nuevo, 10)
-	borde(nuevo, 3)
-	local seguir = Interfaz.Boton("Seguir", C.Azul, { Text = "TOCA PARA CONTINUAR", Position = UDim2.fromScale(0.15, 0.82), Size = UDim2.fromScale(0.7, 0.13), ZIndex = 31 }, tarjeta)
-	seguir.Activated:Connect(function()
-		tarjeta.Visible = false
-	end)
-end
+-- (la tarjeta del animal atrapado está en Revelacion.lua)
 
 -- ───────────────────────────── jabón desbloqueado y bienvenida
 
@@ -502,7 +372,6 @@ function Interfaz.Iniciar()
 	end)
 	Interfaz.Izquierda = izq
 
-	construirTarjeta()
 	construirBienvenida()
 
 	local function refrescar()
@@ -533,7 +402,6 @@ function Interfaz.Iniciar()
 	end)
 
 	Remotes.Notificar.OnClientEvent:Connect(Interfaz.Avisar)
-	Remotes.Revelar.OnClientEvent:Connect(cartaRevelar)
 	Remotes.Recamara.OnClientEvent:Connect(function(evento, a, b)
 		if evento == "Nivel" then
 			Sonidos.Tocar("Nivel")

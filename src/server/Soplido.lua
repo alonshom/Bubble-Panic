@@ -6,9 +6,12 @@
 -- línea y entrar otra vez. El cliente solo manda cuántos toques hizo en cada pulmón (por tandas).
 -- Al soltar la burbuja el servidor ya sortea qué sale: la burbuja vuela subiendo de color (blanco,
 -- verde, azul, morado, dorado, arcoíris = la rareza; ver Config.Burbuja) y al hacer ¡POP! el animal
--- aparece directo en tus brazos.
+-- aparece donde reventó, con su tarjeta (Revelacion.lua del cliente), y después pasa a tus brazos.
+-- POMPERO: el jugador tiene el atributo "Pompero" ("Intro", "Soplando", "Inflar") y "PomperoT" (hora del
+-- servidor en que empezó esa parte); con eso TODOS los clientes animan su avatar (Pompero.lua).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -48,6 +51,12 @@ local function toquesValidos(n: any): number?
 		return nil
 	end
 	return n
+end
+
+-- Parte de la animación del pompero (la ven todos). nil = guardar el pompero.
+local function fase(jugador: Player, nombre: string?, desde: number?)
+	jugador:SetAttribute("Pompero", nombre)
+	jugador:SetAttribute("PomperoT", nombre and (desde or Workspace:GetServerTimeNow()) or nil)
 end
 
 local function liberarHumanoide(s: Sesion)
@@ -138,7 +147,6 @@ local function terminar(jugador: Player, s: Sesion)
 		return
 	end
 	sesiones[jugador] = nil
-	liberarHumanoide(s)
 
 	-- última bajada hasta el final exacto del soplido
 	local fin = s.Inicio + S.DuracionSegundos
@@ -151,9 +159,13 @@ local function terminar(jugador: Player, s: Sesion)
 	local d = Estado.Obtener(jugador)
 	local indice = jugador:GetAttribute("Corral")
 	if not d or typeof(indice) ~= "number" then
+		fase(jugador, nil)
+		liberarHumanoide(s)
 		return
 	end
 	if promedio < S.PromedioMinimo then
+		fase(jugador, nil)
+		liberarHumanoide(s)
 		Remotos.SoplidoCliente:FireClient(jugador, "Fin", promedio, 0)
 		Remotos.Avisar(jugador, "La burbuja salió floja… ¡toca más rápido los dos pulmones!")
 		return
@@ -182,25 +194,49 @@ local function terminar(jugador: Player, s: Sesion)
 	end
 	local datos, escalones, variantes, suerte = sortear(zona, extra, estrella and estrella.Especie)
 
+	-- la burbuja crece en el pompero según la fuerza del soplido y después sale volando
+	local B = Config.Burbuja
+	local tamano = B.TamanoMin + (B.TamanoMax - B.TamanoMin) * math.clamp(promedio, 0, 1)
+	local inflar = S.InflarSegundos
+	fase(jugador, "Inflar")
 	Remotos.SoplidoCliente:FireClient(jugador, "Fin", promedio, distancia, perfecto, extra)
-	Remotos.Efectos:FireAllClients("Vuelo", origen, destino, vuelo, jugador.UserId, escalones, variantes)
+	Remotos.Efectos:FireAllClients("Vuelo", origen, destino, vuelo, jugador.UserId, escalones, variantes, tamano, inflar)
 
 	ocupado[jugador] = true
+	task.wait(inflar)
+	fase(jugador, nil) -- la burbuja ya salió: se guarda el pompero
+	liberarHumanoide(s)
 	task.wait(vuelo)
-	Remotos.Efectos:FireAllClients("Pop", destino)
+	Remotos.Efectos:FireAllClients("Plop", destino, tamano)
 	if estrella then
 		Animales.Quitar(estrella)
 	end
-	-- el animal aparece directo en tus brazos
-	local raizAhora = jugador.Character and jugador.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not jugador.Parent or not Estado.Obtener(jugador) then
+		ocupado[jugador] = nil
+		return
+	end
+
+	-- el animal aparece donde reventó la burbuja, con su tarjeta, y después pasa a tus brazos
+	task.wait(Config.Revelar.EsperaPop)
+	local tam = Formulas.PorId(Config.Tamanos, datos.Tamano)
+	local modelo = Animales.Modelo(datos.Especie, tam and tam.Escala or 1, datos.Mutacion)
+	modelo.Name = "Revelado"
+	modelo:SetAttribute("Anim", "feliz")
+	modelo:PivotTo(CFrame.new(destino.X, destino.Y - 0.05, destino.Z)) -- mirando hacia la línea (-Z)
+	modelo.Parent = Mapa.Carpeta("Animales")
+	local aviso = table.clone(datos)
+	aviso.Nuevo = Corral.EsNuevo(jugador, datos.Especie)
+	aviso.Suerte = suerte
+	aviso.Modelo = modelo
+	aviso.Segundos = Config.Revelar.Segundos
+	Remotos.Revelar:FireClient(jugador, aviso)
+	task.wait(Config.Revelar.Segundos)
+	modelo:Destroy()
 	if jugador.Parent and Estado.Obtener(jugador) then
+		local raizAhora = jugador.Character and jugador.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		if raizAhora then
 			Remotos.Efectos:FireAllClients("Pop", raizAhora.Position + Vector3.new(0, 1, 0))
 		end
-		local aviso = table.clone(datos)
-		aviso.Nuevo = Corral.EsNuevo(jugador, datos.Especie)
-		aviso.Suerte = suerte
-		Remotos.Revelar:FireClient(jugador, aviso)
 		Corral.Dar(jugador, datos)
 	end
 	ocupado[jugador] = nil
@@ -230,10 +266,12 @@ local function empezar(jugador: Player, raiz: BasePart)
 	personaje:PivotTo(CFrame.lookAt(pos, pos + ADELANTE))
 	raiz.AssemblyLinearVelocity = Vector3.zero
 
+	-- pantalla negra -> animación de entrada (pompero) -> soplido
 	local ahora = os.clock()
+	local espera = S.FundidoSegundos + S.IntroSegundos
 	local s: Sesion = {
-		Inicio = ahora + S.FundidoSegundos,
-		Ultimo = ahora + S.FundidoSegundos,
+		Inicio = ahora + espera,
+		Ultimo = ahora + espera,
 		Izq = 0,
 		Der = 0,
 		Dir = ADELANTE,
@@ -247,14 +285,16 @@ local function empezar(jugador: Player, raiz: BasePart)
 	humanoide.WalkSpeed = 0
 	humanoide.JumpPower = 0
 	humanoide.JumpHeight = 0
-	Remotos.SoplidoCliente:FireClient(jugador, "Llegada", S.FundidoSegundos)
-	task.delay(S.FundidoSegundos, function()
+	fase(jugador, "Intro", Workspace:GetServerTimeNow() + S.FundidoSegundos)
+	Remotos.SoplidoCliente:FireClient(jugador, "Llegada", S.FundidoSegundos, S.IntroSegundos)
+	task.delay(espera, function()
 		if sesiones[jugador] == s then
+			fase(jugador, "Soplando")
 			Remotos.SoplidoCliente:FireClient(jugador, "Empezado", S.DuracionSegundos)
 		end
 	end)
 	-- pequeño margen para que llegue la última tanda de toques por la red
-	task.delay(S.FundidoSegundos + S.DuracionSegundos + 0.2, terminar, jugador, s)
+	task.delay(espera + S.DuracionSegundos + 0.2, terminar, jugador, s)
 end
 
 -- Vigila la línea: quien la pisa (y puede soplar) empieza; quien sale, puede volver a entrar.
@@ -311,6 +351,9 @@ function Soplido.Iniciar()
 end
 
 function Soplido.Salir(jugador: Player)
+	if jugador.Parent then
+		fase(jugador, nil)
+	end
 	sesiones[jugador] = nil
 	ocupado[jugador] = nil
 	ultimoFin[jugador] = nil

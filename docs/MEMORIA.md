@@ -191,6 +191,17 @@ Resumen de todo lo decidido con el usuario. Actualízalo cuando se decida algo n
 - Vuelo mínimo subido a 2 s para alcanzar a ver los colores (antes 0,8 s; igual es más corto que antes
   porque ya no está la carrera del animal).
 
+## v0.9.0: ANIMACIONES DE LA LÍNEA (video de ejemplo del usuario, ~14 s)
+- El video es SOLO un ejemplo: no se cambian mecánicas ni los botones (barras como las tenemos).
+- Entrada de 3 s (más épica que el video): pompero en la mano DERECHA, se saca "del bolsillo" como Mickey
+  (aparece en la mano por magia; NO modelar bolsillo), se levanta alto y va a la boca; la cámara gira y
+  hace primer plano. Después el avatar sigue animado mientras tocas.
+- El pompero solo se ve en la línea (desde la animación hasta que sale la burbuja), no siempre.
+- La burbuja crece en el pompero justo antes de salir, proporcional a la fuerza del soplido.
+- ¡PLOP! al tocar el piso; lo que salta depende del piso de cada zona (no siempre pasto).
+- Tarjeta: "así mismo como en el video" (rayos, brillos, [1 en X], ¡NUEVA!, nombre, rareza). El animal
+  aparece donde reventó la burbuja (opción 1 del usuario) y después pasa a tus brazos.
+- El potrillo del video era solo un ejemplo de mascota.
+
 ## Preguntas pendientes para el usuario
 - (ninguna por ahora; el logo con el nombre "Bubble Panic" va al final del todo)
-- Esperando el ejemplo de la nueva tarjeta "1 en X" que el usuario va a mandar.

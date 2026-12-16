@@ -2,7 +2,9 @@
 -- El cliente solo MUESTRA una predicción; el servidor calcula el resultado real.
 -- LÍNEA DE SOPLADO: cuando el servidor avisa "Llegada" (pisaste la línea), la pantalla se oscurece,
 -- la cámara queda FIJA detrás del avatar mirando derecho al pasillo, se esconden los botones de los
--- lados y, al aclarar, empieza el soplido solo ("Empezado"). La burbuja va siempre derecho.
+-- lados y, al aclarar, viene la ANIMACIÓN DE ENTRADA (3 s): la cámara gira alrededor del avatar mientras
+-- saca el pompero y lo lleva a la boca (Pompero.lua), se acerca a la cara y vuelve detrás del avatar.
+-- Recién ahí empieza el soplido ("Empezado"). La burbuja va siempre derecho.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -17,6 +19,7 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Interfaz = require(script.Parent.Interfaz)
 local Efectos = require(script.Parent.Efectos)
 local Sonidos = require(script.Parent.Sonidos)
+local Pompero = require(script.Parent.Pompero)
 
 local S = Config.Soplido
 local jugador = Players.LocalPlayer
@@ -26,6 +29,8 @@ local Soplar = {}
 local soplando = false
 local camaraFija = false -- cámara detrás del avatar mirando al pasillo (desde la llegada hasta el vuelo)
 local origenLinea = Vector3.zero -- donde quedaste parado en la línea (la burbuja sale de ahí)
+local introDesde: number? = nil -- os.clock() en que empieza la animación de entrada (cámara)
+local introDura = 3
 local izq, der = 0, 0
 local pendIzq, pendDer = 0, 0
 local finLocal = 0
@@ -54,16 +59,75 @@ local function raiz(): BasePart?
 end
 
 -- Cámara fija detrás del avatar, mirando derecho al pasillo.
+local function camaraDetras(p: Vector3): CFrame
+	return CFrame.lookAt(p + Vector3.new(0, 5.5, -11), p + Vector3.new(0, 2.5, 22))
+end
 local function ponerCamara()
 	local r = raiz()
 	if r then
 		local camara = Workspace.CurrentCamera
 		camara.CameraType = Enum.CameraType.Scriptable
-		camara.CFrame = CFrame.lookAt(r.Position + Vector3.new(0, 5.5, -11), r.Position + Vector3.new(0, 2.5, 22))
+		camara.CFrame = camaraDetras(r.Position)
 	end
 end
 
+-- Cámara de la animación de entrada. Gira alrededor del avatar (que mira a +Z; su mano derecha queda
+-- hacia -X): empieza detrás a la izquierda, pasa por su derecha, se acerca a la cara con el pompero
+-- (con zoom) y vuelve rápido a quedar detrás. Cada fila: { u, ángulo°, distancia, altura, mira a la cara (0..1), campo de visión }
+-- (ángulo 0 = detrás, 90 = a su derecha, 180 = de frente)
+local TOMAS = {
+	{ 0.00, -35, 10, 4.2, 0, 70 },
+	{ 0.30, 55, 7, 3.2, 0.3, 66 },
+	{ 0.55, 110, 5.2, 2.6, 0.7, 58 },
+	{ 0.80, 130, 3.6, 1.7, 1, 48 },
+	{ 0.86, 132, 3.4, 1.7, 1, 46 },
+}
+local function camaraIntro(u: number): (CFrame, number)
+	local r = raiz()
+	if not r then
+		return Workspace.CurrentCamera.CFrame, S.FOV
+	end
+	local p = r.Position
+	local personaje = jugador.Character
+	local cabeza = personaje and personaje:FindFirstChild("Head") :: BasePart?
+	local cara = (cabeza and cabeza.Position or p + Vector3.new(0, 1.5, 0)) + Vector3.new(0, 0, 0.6)
+	local function toma(f): (CFrame, number)
+		local ang = math.rad(f[2])
+		-- detrás = -Z; a su derecha = -X
+		local dir = Vector3.new(-math.sin(ang), 0, -math.cos(ang))
+		local pos = p + Vector3.new(0, f[4], 0) + dir * f[3]
+		-- sin meterse en los muros si estás parado en la orilla de la línea
+		local borde = Config.Mapa.CampoX - 1
+		pos = Vector3.new(math.clamp(pos.X, -borde, borde), pos.Y, pos.Z)
+		local mira = (p + Vector3.new(0, 1.2, 0)):Lerp(cara, f[5])
+		return CFrame.lookAt(pos, mira), f[6]
+	end
+	local ultima = TOMAS[#TOMAS]
+	if u >= ultima[1] then
+		-- vuelta rápida a quedar detrás del avatar
+		local a = math.clamp((u - ultima[1]) / (1 - ultima[1]), 0, 1)
+		a = a * a * (3 - 2 * a)
+		local cf, fov = toma(ultima)
+		return cf:Lerp(camaraDetras(p), a), fov + (S.FOV - fov) * a
+	end
+	for i = 1, #TOMAS - 1 do
+		local a, b = TOMAS[i], TOMAS[i + 1]
+		if u <= b[1] then
+			local t = math.clamp((u - a[1]) / (b[1] - a[1]), 0, 1)
+			t = t * t * (3 - 2 * t)
+			local mezcla = {}
+			for k = 1, 6 do
+				mezcla[k] = a[k] + (b[k] - a[k]) * t
+			end
+			return toma(mezcla)
+		end
+	end
+	return toma(TOMAS[1])
+end
+
 local function soltarCamara()
+	introDesde = nil
+	Workspace.CurrentCamera.FieldOfView = S.FOV
 	if camaraFija then
 		camaraFija = false
 		Workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
@@ -74,6 +138,7 @@ local function tocar(lado: string)
 	if not soplando then
 		return
 	end
+	Pompero.Soplo() -- tu avatar sopla con cada toque
 	if lado == "Izq" then
 		pendIzq += 1
 		izq = math.min(1, izq + S.SubidaPorToque)
@@ -118,8 +183,8 @@ local function terminarLocal()
 	end)
 end
 
--- Pisaste la línea: se oscurece la pantalla, quedas mirando al pasillo y se aclara.
-local function alLlegar(fundido: number)
+-- Pisaste la línea: se oscurece la pantalla, quedas mirando al pasillo, se aclara y viene la entrada.
+local function alLlegar(fundido: number, intro: number)
 	local r = raiz()
 	-- igual que el servidor: la distancia se mide desde DistanciaDesdeZ, en tu X
 	local x = r and math.clamp(r.Position.X, -Config.Mapa.CampoX + 2.5, Config.Mapa.CampoX - 2.5)
@@ -127,8 +192,15 @@ local function alLlegar(fundido: number)
 	local mitad = math.max(0.05, fundido / 2)
 	TweenService:Create(negro, TweenInfo.new(mitad), { BackgroundTransparency = 0 }):Play()
 	task.delay(mitad, function()
+		-- la animación de entrada empieza cuando la pantalla termina de aclarar (igual que el avatar)
+		introDesde = os.clock() + mitad
+		introDura = math.max(0.1, intro)
 		camaraFija = true
-		ponerCamara()
+		local cf, fov = camaraIntro(0)
+		local camara = Workspace.CurrentCamera
+		camara.CameraType = Enum.CameraType.Scriptable
+		camara.CFrame = cf
+		camara.FieldOfView = fov
 		Interfaz.OcultarLados(true)
 		TweenService:Create(negro, TweenInfo.new(mitad), { BackgroundTransparency = 1 }):Play()
 	end)
@@ -137,6 +209,8 @@ end
 local function alEmpezar(duracion: number)
 	soplando = true
 	camaraFija = true
+	introDesde = nil
+	Workspace.CurrentCamera.FieldOfView = S.FOV
 	izq, der, pendIzq, pendDer = 0, 0, 0, 0
 	finLocal = os.clock() + duracion
 	ultimoEnvio = os.clock()
@@ -255,7 +329,7 @@ function Soplar.Iniciar()
 
 	Remotes.SoplidoCliente.OnClientEvent:Connect(function(evento, a, b, perfecto, extra)
 		if evento == "Llegada" then
-			alLlegar(tonumber(a) or 0.4)
+			alLlegar(tonumber(a) or 0.4, tonumber(b) or S.IntroSegundos)
 		elseif evento == "Empezado" then
 			alEmpezar(a)
 		elseif evento == "Rechazado" then
@@ -280,7 +354,14 @@ function Soplar.Iniciar()
 	end)
 
 	RunService.RenderStepped:Connect(function(dt)
-		if camaraFija then
+		if introDesde and camaraFija then
+			local u = math.clamp((os.clock() - introDesde) / introDura, 0, 1)
+			local cf, fov = camaraIntro(u)
+			local camara = Workspace.CurrentCamera
+			camara.CameraType = Enum.CameraType.Scriptable
+			camara.CFrame = cf
+			camara.FieldOfView = fov
+		elseif camaraFija then
 			ponerCamara()
 		end
 		if not soplando then
