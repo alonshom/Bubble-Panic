@@ -2,7 +2,7 @@
 
 Marca con [x] lo terminado. El Claude que termine algo lo actualiza aquí y hace commit.
 
-Etapa actual: **3 (arte estilo STUD)** + v0.7.0 (línea de soplado) + v0.6.2 (barras de colores, calabaza prolija e inflable, x2 con brillo) + v0.6.1 (calabaza sin botones, 👆 x2, soplido 5 s, barras juntas) + v0.6.0 (la Recámara de Globos ahora es la Calabaza de Entrenamiento: el avatar la abraza y sopla por la boquilla; Barro, Plata, Oro, Diamante con alas...)
+Etapa actual: **3 (arte estilo STUD)** + v0.7.1 (pasillo hundido bajo la línea, como el video) + v0.7.0 (línea de soplado) + v0.6.2 (barras de colores, calabaza prolija e inflable, x2 con brillo) + v0.6.1 (calabaza sin botones, 👆 x2, soplido 5 s, barras juntas) + v0.6.0 (la Recámara de Globos ahora es la Calabaza de Entrenamiento: el avatar la abraza y sopla por la boquilla; Barro, Plata, Oro, Diamante con alas...)
 
 ## Etapa 0 — Preparación
 - [x] Repositorio en GitHub (alonshom/Bubble-Panic)
@@ -92,6 +92,19 @@ Etapa actual: **3 (arte estilo STUD)** + v0.7.0 (línea de soplado) + v0.6.2 (ba
       parpadeen) y vistas 3D desde la plataforma
 - [ ] Probar en Studio (2 jugadores) y en celular
 
+## v0.7.1 — la línea igual al video "Ejemplo_Linea" (pasillo hundido)
+- [x] v0.7.0 vista por el usuario: la línea NO le gustó (no se parecía al video). Lo demás (fundido, cámara, barras) bien
+- [x] Todo el pasillo de los animales (piso, muros, arcos, árboles, adornos y animales) quedó Config.Mapa.Bajada (4)
+      studs MÁS ABAJO. El lado de las granjas y la línea NO se movieron (la línea queda a nivel del pasto)
+- [x] Línea: 2 filas de cuadritos de 3x3 naranja y amarillo con studs, de muro a muro, al borde del barranco; franja
+      blanca delgada que brilla con halo suave del lado de las granjas; debajo se ve la cara de tierra del barranco
+- [x] Pared invisible al borde de la línea: no se puede bajar al pasillo
+- [x] El animal asustado sube el escalón de un saltito (Animales.lua) para llegar a ti
+- [x] Las distancias del soplido NO cambiaron (se miden desde Config.Mapa.DistanciaDesdeZ)
+- [x] Revisado sin Studio: compila, chequeo de tipos sin avisos y el mapa armado en el visor
+      (arte/referencias/linea/comparacion_v071.jpg: izquierda el video, derecha el nuestro)
+- [ ] Probar en Studio
+
 ## v0.7.0 — línea de soplado (reemplaza las plataformas)
 - [x] v0.6.2 probada en Studio por el usuario: todo bien
 - [x] Sin las 6 plataformas ni sus letreros: la franja a cuadros es la LÍNEA DE SOPLADO, de muro a muro, con borde
@@ -173,6 +186,8 @@ Etapa actual: **3 (arte estilo STUD)** + v0.7.0 (línea de soplado) + v0.6.2 (ba
 - [ ] Probar en Studio (2 jugadores) y en celular
 
 ## Registro (lo más nuevo arriba)
+- v0.7.1: pasillo de los animales 4 studs más abajo que la línea (como el video), pared invisible, línea de 2 filas
+  de cuadritos a nivel del pasto con franja blanca brillante, el animal sube el escalón. Falta probar en Studio.
 - v0.7.0: línea de soplado (una para todos, llegada con fundido a negro, soplido automático, burbuja derecho) en vez
   de las 6 plataformas. v0.6.2 probada en Studio: todo bien. Falta probar v0.7.0.
 - v0.6.2: barras de 5 colores, calabaza prolija (caras en trapecio), se infla al soplar, cabeza que se mueve y x2 con

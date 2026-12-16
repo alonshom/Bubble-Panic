@@ -476,25 +476,52 @@ end
 
 -- ───────────────────────────── el pasillo, la plaza y alrededores
 
--- La LÍNEA DE SOPLADO: franja a cuadros naranja y amarillo en la boca del pasillo, de lado a lado,
--- con un borde blanco brillante del lado de las granjas.
+-- La LÍNEA DE SOPLADO (como el video de referencia): 2 filas de cuadritos naranjos y amarillos con
+-- studs, A NIVEL DEL PASTO, de muro a muro en la boca del pasillo, justo en el borde del barranco (el
+-- pasillo de los animales está Bajada studs más abajo y no se puede entrar). Del lado de las granjas,
+-- una raya blanca fina con resplandor suave sobre el pasto y hacia arriba.
 local function construirFranja(padre: Instance)
 	local f = Instance.new("Folder")
 	f.Name = "Franja"
 	f.Parent = padre
 	local X = M.CampoX
 	local z0, z1 = M.FranjaZ, Config.Zonas[1].ZDesde
-	local nx = math.max(1, math.floor(2 * X / 4 + 0.5))
-	local nz = math.max(1, math.floor((z1 - z0) / 3.5 + 0.5))
+	local LADO = 3 -- cuadritos de 3x3 studs
+	local nx = math.max(1, math.floor(2 * X / LADO + 0.5))
+	local nz = math.max(1, math.floor((z1 - z0) / LADO + 0.5))
 	local lx, lz = 2 * X / nx, (z1 - z0) / nz
 	for i = 0, nx - 1 do
 		for j = 0, nz - 1 do
-			local c = ((i + j) % 2 == 0) and Color3.fromRGB(255, 150, 40) or Color3.fromRGB(255, 215, 60)
-			bloque("Cuadro", Vector3.new(lx, 0.4, lz), Vector3.new(-X + (i + 0.5) * lx, 1, z0 + (j + 0.5) * lz), c, f)
+			local c = ((i + j) % 2 == 0) and Color3.fromRGB(240, 128, 28) or Color3.fromRGB(252, 186, 40)
+			-- igual que las losas del pasto (1 de alto, arriba en 0.95): a nivel, sin escalón
+			local cuadro = bloque("Cuadro", Vector3.new(lx, 1, lz), Vector3.new(-X + (i + 0.5) * lx, 0.45, z0 + (j + 0.5) * lz), c, f)
+			cuadro.TopSurface = Enum.SurfaceType.Studs
 		end
 	end
-	local borde = adorno("BordeLinea", Vector3.new(2 * X, 0.5, 0.9), Vector3.new(0, 1.05, z0 + 0.45), Color3.new(1, 1, 1), f, Enum.Material.Neon)
-	borde.CastShadow = false
+	-- debajo de la línea: tierra hasta el piso del pasillo (es el canto del barranco que se ve desde abajo)
+	local tierra = Config.Zonas[1].Muro[2]
+	bloque("Barranco", Vector3.new(2 * X, M.Bajada + 1, z1 - z0), Vector3.new(0, -0.05 - (M.Bajada + 1) / 2, (z0 + z1) / 2), tierra, f)
+	-- pared invisible en el borde: al pasillo no se puede bajar
+	local pared = bloque("ParedInvisible", Vector3.new(2 * X, 40, 1), Vector3.new(0, 20, z1 + 0.5), Color3.new(1, 1, 1), f)
+	pared.Transparency = 1
+	pared.CanQuery = false
+	pared.CanTouch = false
+	pared.CastShadow = false
+	-- la raya blanca fina, pegada al borde de adelante, al ras del piso
+	local raya = adorno("BordeLinea", Vector3.new(2 * X, 0.1, 0.35), Vector3.new(0, 0.98, z0 + 0.1), Color3.new(1, 1, 1), f, Enum.Material.Neon)
+	raya.CastShadow = false
+	-- resplandor: capas de luz blanca cada vez más transparentes, sobre el piso (a los dos lados de
+	-- la raya) y hacia arriba
+	for k, capa in ipairs({ { 0.9, 0.55 }, { 1.8, 0.75 }, { 3, 0.88 } }) do
+		local ancho, transparencia = capa[1], capa[2]
+		local piso = adorno("Resplandor", Vector3.new(2 * X, 0.04, ancho), Vector3.new(0, 0.97 + k * 0.002, z0 + 0.1), Color3.new(1, 1, 1), f, Enum.Material.Neon)
+		piso.Transparency = transparencia
+		piso.CastShadow = false
+		local alto = ancho * 0.6
+		local arriba = adorno("Resplandor", Vector3.new(2 * X, alto, 0.04 + k * 0.01), Vector3.new(0, 0.95 + alto / 2, z0 + 0.1), Color3.new(1, 1, 1), f, Enum.Material.Neon)
+		arriba.Transparency = math.min(0.95, transparencia + 0.1)
+		arriba.CastShadow = false
+	end
 end
 
 local function construirCampo()
@@ -504,7 +531,6 @@ local function construirCampo()
 	local X = M.CampoX
 	local A = M.ParedAlto
 	local W = M.Meseta
-	construirFranja(campo)
 	for i, zona in ipairs(Config.Zonas) do
 		local f = cuadros("Zona_" .. zona.Id, -X, X, zona.ZDesde, zona.ZHasta, zona.Tonos, campo)
 		f:SetAttribute("Zona", i)
@@ -539,6 +565,15 @@ local function construirCampo()
 	local ultima = Config.Zonas[#Config.Zonas]
 	muroX(M.CampoZFin + 3, -X - W - 0.5, X + W + 0.5, ultima.Muro, campo)
 	bloque("Tapa", Vector3.new(2 * (X + W) - 0.2, A, 6), Vector3.new(0, A / 2, M.CampoZFin + 6), ultima.Muro[2], campo)
+	-- todo el pasillo de los animales queda Bajada studs más abajo que la línea (como el video)
+	local abajo = Vector3.new(0, -M.Bajada, 0)
+	for _, d in ipairs(campo:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.CFrame = d.CFrame + abajo
+		end
+	end
+	-- la línea de soplado queda arriba, a nivel del pasto
+	construirFranja(carpeta)
 end
 
 local function construirPlaza()
@@ -786,12 +821,12 @@ function Mapa.EnLinea(pos: Vector3): boolean
 	return math.abs(pos.X) <= M.CampoX and pos.Z >= M.FranjaZ and pos.Z <= Config.Zonas[1].ZDesde and pos.Y < 14
 end
 
--- Mantiene un punto dentro del campo.
+-- Mantiene un punto dentro del campo (en el piso del pasillo, que está Bajada studs más abajo).
 function Mapa.LimitarAlCampo(pos: Vector3): Vector3
 	local primera = Config.Zonas[1]
 	return Vector3.new(
 		math.clamp(pos.X, -M.CampoX + 3, M.CampoX - 3),
-		1,
+		1 - M.Bajada,
 		math.clamp(pos.Z, primera.ZDesde, M.CampoZFin - 3)
 	)
 end

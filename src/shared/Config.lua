@@ -3,7 +3,7 @@
 
 local Config = {}
 
-Config.Version = "0.7.0"
+Config.Version = "0.7.1"
 
 -- Nombre del DataStore. En Studio se usa SIEMPRE la copia de prueba. (Guardado: Etapa 2)
 Config.DataStore = {
@@ -71,8 +71,10 @@ Config.Pulmones = {
 -- frente a su esquina, está su Calabaza de Entrenamiento. La plaza queda a un costado (a la izquierda).
 Config.Mapa = {
 	Corrales = 6,
-	LineaZ = -10, -- al pisar la línea quedas parado aquí (las distancias del soplido se miden desde aquí)
-	FranjaZ = -16, -- la línea (franja a cuadros) va desde aquí hasta la entrada del pasillo
+	LineaZ = 2, -- al pisar la línea quedas parado aquí (al medio de sus 2 filas de cuadritos)
+	FranjaZ = -1, -- la línea (2 filas de cuadritos a nivel del pasto) va desde aquí hasta la boca del pasillo
+	DistanciaDesdeZ = -10, -- las distancias del soplido se miden desde aquí (así el alcance de cada zona no cambia)
+	Bajada = 4, -- el pasillo de los animales está así de MÁS ABAJO que la línea (no se puede entrar)
 	SalidaAdelante = 5, -- apareces así de delante del portón de tu corral, mirando al pasillo
 	Separacion = 48, -- distancia en X entre corrales vecinos (entre cerca y cerca quedan 8 studs)
 	CorralAncho = 40,

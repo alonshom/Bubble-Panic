@@ -144,7 +144,7 @@ end
 
 local function puntoEnZona(zona: number): Vector3
 	local z = Config.Zonas[zona]
-	return Vector3.new(rng:NextNumber(-M.CampoX + 6, M.CampoX - 6), 1, rng:NextNumber(z.ZDesde + 4, z.ZHasta - 4))
+	return Vector3.new(rng:NextNumber(-M.CampoX + 6, M.CampoX - 6), 1 - M.Bajada, rng:NextNumber(z.ZDesde + 4, z.ZHasta - 4))
 end
 
 local function elegirEspecie(zona: number): string
@@ -240,6 +240,20 @@ local function quitar(s: Salvaje)
 	end
 end
 
+-- Altura del suelo para un animal en z: el pasillo está Bajada studs más abajo que la línea. Al
+-- correr hacia el jugador, en los últimos SALTO studs antes del borde da un salto para subir.
+local SALTO = 3
+local function suelo(z: number): number
+	local borde = Config.Zonas[1].ZDesde
+	if z <= borde then
+		return 1
+	elseif z >= borde + SALTO then
+		return 1 - M.Bajada
+	end
+	local t = (borde + SALTO - z) / SALTO -- 0 abajo -> 1 arriba
+	return 1 - M.Bajada + M.Bajada * t + 1.5 * math.sin(math.pi * t)
+end
+
 -- Mueve un modelo hacia un punto a cierta velocidad. Devuelve true si llegó.
 local function avanzar(modelo: Model, hacia: Vector3, velocidad: number, dt: number): boolean
 	local actual = modelo:GetPivot().Position
@@ -250,7 +264,7 @@ local function avanzar(modelo: Model, hacia: Vector3, velocidad: number, dt: num
 	end
 	local paso = math.min(dist, velocidad * dt)
 	local nueva = actual + delta.Unit * paso
-	nueva = Vector3.new(nueva.X, 1, nueva.Z)
+	nueva = Vector3.new(nueva.X, suelo(nueva.Z), nueva.Z)
 	-- el frente del modelo es -Z: mirar hacia el destino
 	modelo:PivotTo(CFrame.lookAt(nueva, nueva + delta.Unit))
 	return dist - paso < 0.5

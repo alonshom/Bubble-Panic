@@ -26,7 +26,7 @@ type Sesion = {
 	Izq: number,
 	Der: number,
 	Dir: Vector3,
-	Origen: Vector3, -- en la línea, donde quedaste parado (las distancias se miden desde aquí)
+	Origen: Vector3, -- desde aquí se mide la distancia (en tu X, en Config.Mapa.DistanciaDesdeZ)
 	Humanoide: Humanoid,
 	Velocidad: number,
 	Salto: number,
@@ -187,7 +187,7 @@ local function empezar(jugador: Player, raiz: BasePart)
 		Izq = 0,
 		Der = 0,
 		Dir = ADELANTE,
-		Origen = Vector3.new(x, 1, Config.Mapa.LineaZ),
+		Origen = Vector3.new(x, 1, Config.Mapa.DistanciaDesdeZ), -- (así el alcance de cada zona no cambia)
 		Humanoide = humanoide,
 		Velocidad = humanoide.WalkSpeed,
 		Salto = humanoide.JumpPower,

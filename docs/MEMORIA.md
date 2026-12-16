@@ -166,5 +166,14 @@ Resumen de todo lo decidido con el usuario. Actualízalo cuando se decida algo n
   base siempre se ve SIN bordes suavizados (nada redondo como un círculo). Mandó referencias en Google Drive,
   carpeta "Referencias Bubble Panic" (capturas copiadas en arte/referencias/estilo_stud/). Tarea aparte, pendiente.
 
+## v0.7.1: LA LÍNEA COMO EN EL VIDEO "Ejemplo_Linea"
+- Al usuario NO le gustó la línea de v0.7.0. Quiere la línea EXACTA del video: el pasillo de los animales (por
+  donde vuela la burbuja) está MÁS ABAJO y no se puede entrar.
+- Regla del usuario: NO subir la línea ni nada del lado de las granjas ("así va a quedar muy mal"). Solo se BAJA
+  el pasillo de los animales (Config.Mapa.Bajada = 4).
+- La línea: 2 filas de cuadritos 3x3 naranja/amarillo con studs, a nivel del pasto, franja blanca delgada que
+  brilla del lado de las granjas, y debajo la cara de tierra del barranco. Pared invisible al borde.
+- El animal asustado sube el escalón de un saltito. Las distancias del soplido no cambian.
+
 ## Preguntas pendientes para el usuario
 - (ninguna por ahora; el logo con el nombre "Bubble Panic" va al final del todo)

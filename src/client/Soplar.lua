@@ -121,7 +121,9 @@ end
 -- Pisaste la línea: se oscurece la pantalla, quedas mirando al pasillo y se aclara.
 local function alLlegar(fundido: number)
 	local r = raiz()
-	origenLinea = r and Vector3.new(r.Position.X, 1, Config.Mapa.LineaZ) or origenLinea
+	-- igual que el servidor: la distancia se mide desde DistanciaDesdeZ, en tu X
+	local x = r and math.clamp(r.Position.X, -Config.Mapa.CampoX + 2.5, Config.Mapa.CampoX - 2.5)
+	origenLinea = x and Vector3.new(x, 1, Config.Mapa.DistanciaDesdeZ) or origenLinea
 	local mitad = math.max(0.05, fundido / 2)
 	TweenService:Create(negro, TweenInfo.new(mitad), { BackgroundTransparency = 0 }):Play()
 	task.delay(mitad, function()
@@ -300,7 +302,7 @@ function Soplar.Iniciar()
 			local destino = origenLinea + Vector3.zAxis * distancia
 			local zx = math.clamp(destino.X, -Config.Mapa.CampoX + 3, Config.Mapa.CampoX - 3)
 			local zz = math.clamp(destino.Z, Config.Zonas[1].ZDesde, Config.Mapa.CampoZFin - 3)
-			marca.CFrame = CFrame.new(zx, 1.15, zz) * CFrame.Angles(0, 0, math.rad(90))
+			marca.CFrame = CFrame.new(zx, 1.15 - Config.Mapa.Bajada, zz) * CFrame.Angles(0, 0, math.rad(90))
 			local zona = Formulas.ZonaEnZ(zz)
 			prediccion.Text = (zona and (Config.Zonas[zona].Icono .. " " .. Config.Zonas[zona].Nombre) or "Cerca") .. " · " .. math.floor(promedio * 100) .. "%" .. (promedio >= Config.Pulmones.PerfectoDesde and " · ¡PERFECTO!" or "")
 		end
