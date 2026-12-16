@@ -384,12 +384,12 @@ Config.Skins = {} -- Etapa 10
 -- ("rbxassetid://123..."). Vacío = no suena (el juego funciona igual).
 -- ESTILO STUD (referencias del usuario en arte/referencias/estilo_stud): tacos cuadrados en todas las
 -- piezas del mapa. La textura (arte/texturas/stud_color.png y stud_normal.png) va en un MaterialVariant
--- que crea Rojo en MaterialService (default.project.json). Sin las imágenes subidas a Roblox se ve liso.
+-- que crea Rojo en MaterialService (default.project.json): color 92500861826985, relieve 134540543304624.
 Config.Estilo = {
 	Variante = "BurbujaStud", -- nombre del MaterialVariant (igual que en default.project.json)
 	StudsPorCuadro = 3, -- tamaño del cuadro de la textura (2x2 tacos): 3 = cada taco mide 1,5 studs
 	Brillo = { Intensidad = 0.5, Tamano = 24, Umbral = 0.92 }, -- BloomEffect (solo lo muy claro brilla)
-	Activo = false, -- se prende cuando las 2 imágenes estén subidas a Roblox y sus ids en default.project.json
+	Activo = true, -- false = todo liso como antes (imágenes subidas: ids en default.project.json)
 }
 
 Config.Sonidos = {
@@ -408,15 +408,15 @@ Config.Sonidos = {
 	Boton = "rbxassetid://111166269079247", -- boton.ogg
 	Error = "rbxassetid://137943194714038", -- error.ogg
 	Susto = "rbxassetid://92042413014773", -- susto.ogg
-	-- v0.10: sonidos nuevos (arte/audio). Vacío = todavía no subido a Roblox: suena uno parecido (Sonidos.lua)
-	Puf = "", -- puf.ogg (el pompero aparece en la mano)
-	Inflar = "", -- inflar.ogg (la burbuja crece en el pompero)
-	Whoosh = "", -- whoosh.ogg (la burbuja sale volando / la cámara se mueve)
-	Plop = "", -- plop.ogg (la burbuja revienta en el piso)
-	Confeti = "", -- confeti.ogg (tarjeta Épica o mejor)
-	TarjetaNormal = "", -- tarjeta_normal.ogg (rareza Común a Rara)
-	TarjetaEpica = "", -- tarjeta_epica.ogg (Épica)
-	TarjetaLegendaria = "", -- tarjeta_legendaria.ogg (Legendaria o más)
+	-- v0.10: sonidos nuevos (arte/audio), subidos con Open Cloud. Vacío = suena uno parecido (Sonidos.lua)
+	Puf = "rbxassetid://88326483489750", -- puf.ogg (el pompero aparece en la mano)
+	Inflar = "rbxassetid://91690393996833", -- inflar.ogg (la burbuja crece en el pompero)
+	Whoosh = "rbxassetid://134332492905587", -- whoosh.ogg (la burbuja sale volando / la cámara se mueve)
+	Plop = "rbxassetid://90660456875730", -- plop.ogg (la burbuja revienta en el piso)
+	Confeti = "rbxassetid://84426858116833", -- confeti.ogg (tarjeta Épica o mejor)
+	TarjetaNormal = "rbxassetid://84498066355864", -- tarjeta_normal.ogg (rareza Común a Rara)
+	TarjetaEpica = "rbxassetid://105581057055000", -- tarjeta_epica.ogg (Épica)
+	TarjetaLegendaria = "rbxassetid://119279778472006", -- tarjeta_legendaria.ogg (Legendaria o más)
 }
 
 return Config
