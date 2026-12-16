@@ -109,8 +109,7 @@ Etapa actual: **3 (arte estilo STUD)** + v0.10.0 (pulido general: efectos, sonid
 - [x] Subidos con Open Cloud (clave del usuario guardada en el entorno "bubble-panic", host apis.roblox.com;
       dueño: usuario 2589171928). Imágenes aprobadas; ids en Config.Sonidos y default.project.json.
       Config.Estilo.Activo = true
-- [ ] Los 8 sonidos estaban "en revisión" de Roblox al subirlos: si alguno no suena, mirar su estado en
-      Creator Hub → Creaciones → Audio
+- [x] Los 8 sonidos: aprobados por Roblox
 - [ ] Pendiente (rendimiento): los animales del pasillo se mueven en el servidor cada cuadro (mucha red en
       celular); mejor moverlos en el cliente como los del corral (Paseo.lua). Preguntar antes.
 - [ ] Probar en Studio (2 jugadores) y en celular
@@ -260,6 +259,8 @@ Etapa actual: **3 (arte estilo STUD)** + v0.10.0 (pulido general: efectos, sonid
 - [ ] Probar en Studio (2 jugadores) y en celular
 
 ## Registro (lo más nuevo arriba)
+- v0.10.1: arreglo: el pompero fallaba al guardarse (Pompero:286, soltarPose con el personaje en vez del
+  estado) y el brazo quedaba torcido. Visto en el video del usuario. Los 8 sonidos ya están aprobados.
 - v0.10.0: pulido general: efectos de la burbuja y la tarjeta, 8 sonidos nuevos, textura STUD (falta subirla),
   calabaza con articulaciones nuevas y 6 arreglos del servidor (trampa de toques, guardado, Robux).
 - v0.9.1: el brazo ahora sí lleva el pompero a la boca (articulaciones nuevas de Roblox); cámaras: pompero →

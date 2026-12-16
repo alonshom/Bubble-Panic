@@ -293,7 +293,7 @@ local function quitar(p: Player)
 		estados[p] = nil
 		e.Modelo:Destroy()
 		if e.Personaje.Parent then
-			soltarPose(e.Personaje)
+			soltarPose(e)
 		end
 	end
 end

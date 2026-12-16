@@ -3,7 +3,7 @@
 
 local Config = {}
 
-Config.Version = "0.10.0"
+Config.Version = "0.10.1"
 
 -- Nombre del DataStore. En Studio se usa SIEMPRE la copia de prueba. (Guardado: Etapa 2)
 Config.DataStore = {
