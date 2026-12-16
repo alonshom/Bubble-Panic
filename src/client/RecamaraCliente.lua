@@ -23,6 +23,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local Interfaz = require(script.Parent.Interfaz)
+local Juntas = require(script.Parent.Juntas)
 
 local jugador = Players.LocalPlayer
 local C = Interfaz.Colores
@@ -271,12 +272,6 @@ type Soplador = { Aire: ParticleEmitter, Boca: Attachment, Fase: number }
 local BOCA = CFrame.new(0, -0.22, -0.62) -- la boca, delante de la cara (relativo a la cabeza)
 local sopladores: { [Player]: Soplador } = {}
 
-local function motor(personaje: Model, parte: string, nombre: string): Motor6D?
-	local p = personaje:FindFirstChild(parte)
-	local m = p and p:FindFirstChild(nombre)
-	return (m and m:IsA("Motor6D")) and m or nil
-end
-
 -- Brazos abrazando la calabaza, cintura inclinada hacia la boquilla y cabeza un poco abajo (R15).
 -- `inclina` va de 0 (derecho, tomando aire) a 1 (soplando).
 local POSE: { { Parte: string, Motor: string, Giro: CFrame } } = {
@@ -287,17 +282,10 @@ local POSE: { { Parte: string, Motor: string, Giro: CFrame } } = {
 }
 local function pose(personaje: Model, inclina: number, fase: number)
 	for _, pz in ipairs(POSE) do
-		local m = motor(personaje, pz.Parte, pz.Motor)
-		if m then
-			m.Transform = pz.Giro
-		end
+		Juntas.Poner(personaje, pz.Parte, pz.Motor, pz.Giro)
 	end
-	local cintura = motor(personaje, "UpperTorso", "Waist")
-	if cintura then
-		cintura.Transform = CFrame.Angles(-math.rad(6 + 10 * inclina), 0, 0)
-	end
-	local cuello = motor(personaje, "Head", "Neck")
-	if cuello then
+	Juntas.Poner(personaje, "UpperTorso", "Waist", CFrame.Angles(-math.rad(6 + 10 * inclina), 0, 0))
+	do
 		-- soplando: la cabeza empuja hacia la boquilla en 3 bocanadas y se mece de lado a lado;
 		-- tomando aire: se levanta un poco hacia atrás
 		local cabeceo, ladeo, giro = -math.rad(4 + 8 * inclina), 0, 0
@@ -309,7 +297,7 @@ local function pose(personaje: Model, inclina: number, fase: number)
 		else
 			cabeceo += math.rad(14) * sin(math.pi * (fase - 0.7) / 0.3)
 		end
-		cuello.Transform = CFrame.Angles(cabeceo, giro, ladeo)
+		Juntas.Poner(personaje, "Head", "Neck", CFrame.Angles(cabeceo, giro, ladeo))
 	end
 end
 
@@ -324,10 +312,7 @@ local function soltarPose(personaje: Model?)
 		table.insert(juntas, { pz.Parte, pz.Motor })
 	end
 	for _, par in ipairs(juntas) do
-		local m = motor(personaje, par[1], par[2])
-		if m then
-			m.Transform = CFrame.identity
-		end
+		Juntas.Soltar(personaje, par[1], par[2])
 	end
 end
 
