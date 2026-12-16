@@ -175,6 +175,69 @@ function Formulas.Elegir(lista, pesos, total: number, rng: Random)
 	return lista[#lista], pesos[#lista] / total
 end
 
+-- ───── Burbuja que sube de color (Config.Burbuja)
+
+-- Dados de suerte: suerte 1 = 1 dado; más suerte = más intentos por subida (crece despacio).
+function Formulas.Dados(suerte: number): number
+	return math.max(1, suerte) ^ Config.Burbuja.SuerteDados
+end
+
+-- Probabilidad de acertar al menos una vez con p por dado.
+function Formulas.ConDados(p: number, dados: number): number
+	return 1 - (1 - math.clamp(p, 0, 1)) ^ dados
+end
+
+-- Escalera de colores de una zona: las rarezas que tiene (de menor a mayor), con el peso total de cada
+-- una y sus especies { { Rareza, Peso, Especies = { {Id, Peso} } } }.
+function Formulas.Escalera(zonaIndice: number)
+	local porRareza = {}
+	local lista = {}
+	for _, par in ipairs(Config.Zonas[zonaIndice].Animales) do
+		local r = Config.Animales[par[1]].Rareza
+		local e = porRareza[r]
+		if not e then
+			e = { Rareza = r, Peso = 0, Especies = {} }
+			porRareza[r] = e
+			table.insert(lista, e)
+		end
+		e.Peso += par[2]
+		table.insert(e.Especies, { Id = par[1], Peso = par[2] })
+	end
+	table.sort(lista, function(a, b)
+		return Config.Rarezas[a.Rareza].Orden < Config.Rarezas[b.Rareza].Orden
+	end)
+	return lista
+end
+
+-- Probabilidad de subir del escalón i al i+1 con esos dados. Con 1 dado respeta la tabla de la zona.
+function Formulas.ProbSubir(escalera, i: number, dados: number): number
+	if i >= #escalera then
+		return 0
+	end
+	local aqui, arriba = 0, 0
+	for j = i, #escalera do
+		aqui += escalera[j].Peso
+		if j > i then
+			arriba += escalera[j].Peso
+		end
+	end
+	return aqui > 0 and Formulas.ConDados(arriba / aqui, dados) or 0
+end
+
+-- Probabilidad de que la burbuja termine justo en el escalón i.
+function Formulas.ProbEscalon(escalera, i: number, dados: number): number
+	local p = 1
+	for k = 1, i - 1 do
+		p *= Formulas.ProbSubir(escalera, k, dados)
+	end
+	return p * (1 - Formulas.ProbSubir(escalera, i, dados))
+end
+
+-- Probabilidad de una variante (Config.Burbuja.Variantes) con esa suerte total.
+function Formulas.ProbVariante(variante, suerte: number): number
+	return math.min(Config.Burbuja.VarianteMax, Formulas.ConDados(variante.Prob, Formulas.Dados(suerte)))
+end
+
 -- Ingreso por segundo de un animal.
 function Formulas.Ingreso(especieId: string, zonaIndice: number, tamanoId: string, mutacionId: string): number
 	local especie = Config.Animales[especieId]

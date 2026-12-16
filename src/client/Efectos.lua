@@ -1,5 +1,6 @@
--- Efectos: burbuja volando en arco, ¡POP!, susto del animal y, para TU burbuja, la cámara que la
--- sigue con un cartel arriba que muestra la zona por la que pasa y la suerte que va subiendo.
+-- Efectos: burbuja volando en arco que SUBE DE COLOR (blanco, verde, azul, morado, dorado, arcoíris;
+-- lo sorteó el servidor, ver Config.Burbuja), sus saltos de variante (gigante, de oro), el ¡POP! y,
+-- para TU burbuja, la cámara que la sigue con un cartel arriba (zona por la que pasa y suerte).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -46,9 +47,59 @@ local function bola(tam: number, color: Color3, transparencia: number): Part
 	return p
 end
 
-local function vuelo(origen: Vector3, destino: Vector3, duracion: number, userId: number?)
-	local burbuja = bola(3, Color3.fromRGB(170, 230, 255), 0.45)
+local B = Config.Burbuja
+
+-- Destello de un salto de color: un anillo del color nuevo que crece y se apaga.
+local function destello(pos: Vector3, color: Color3, tam: number)
+	local anillo = bola(tam, color, 0.35)
+	anillo.Material = Enum.Material.Neon
+	anillo.CFrame = CFrame.new(pos)
+	anillo.Parent = Workspace
+	TweenService:Create(anillo, TweenInfo.new(0.3), { Size = Vector3.one * tam * 2.4, Transparency = 1 }):Play()
+	Debris:AddItem(anillo, 0.35)
+end
+
+local function vuelo(origen: Vector3, destino: Vector3, duracion: number, userId: number?, escalones: { string }?, variantes: { string }?)
+	escalones = (type(escalones) == "table" and #escalones > 0) and escalones or { "Comun" }
+	variantes = type(variantes) == "table" and variantes or {}
+	local burbuja = bola(3, B.Colores.Comun, 0.3)
 	burbuja.Parent = Workspace
+	local luz = Instance.new("PointLight")
+	luz.Range = 12
+	luz.Brightness = 1.5
+	luz.Color = B.Colores.Comun
+	luz.Parent = burbuja
+	-- nombre del color arriba de la burbuja ("Verde", "Azul"...)
+	local letrero = Instance.new("BillboardGui")
+	letrero.Size = UDim2.fromOffset(170, 44)
+	letrero.StudsOffset = Vector3.new(0, 4, 0)
+	letrero.AlwaysOnTop = true
+	letrero.MaxDistance = 160
+	letrero.Enabled = false
+	letrero.Parent = burbuja
+	local texto = Instance.new("TextLabel")
+	texto.Size = UDim2.fromScale(1, 1)
+	texto.BackgroundTransparency = 1
+	texto.Font = Enum.Font.FredokaOne
+	texto.TextScaled = true
+	texto.TextStrokeTransparency = 0
+	texto.Parent = letrero
+
+	-- los saltos se reparten en el vuelo: primero los colores, al final las variantes
+	local saltos = {}
+	for k = 2, #escalones do
+		table.insert(saltos, { Rareza = escalones[k] })
+	end
+	for _, id in ipairs(variantes) do
+		table.insert(saltos, { Variante = Formulas.PorId(B.Variantes, id) })
+	end
+	for k, salto in ipairs(saltos) do
+		salto.T = duracion * (0.15 + 0.7 * k / #saltos)
+	end
+	local rareza = "Comun"
+	local tamBase = 3
+	local brillo: Sparkles? = nil
+
 	local altura = math.min((destino - origen).Magnitude * Config.Soplido.AlturaArco, Config.Soplido.AlturaArcoMax)
 	local mia = userId == jugador.UserId
 	local camara = Workspace.CurrentCamera
@@ -60,14 +111,50 @@ local function vuelo(origen: Vector3, destino: Vector3, duracion: number, userId
 		Sonidos.Vuelo(true)
 	end
 	local t = 0
+	local siguiente = 1
 	local conexion
 	conexion = RunService.RenderStepped:Connect(function(dt)
 		t += dt
 		local a = math.clamp(t / duracion, 0, 1)
 		local pos = origen:Lerp(destino + Vector3.new(0, 2, 0), a) + Vector3.new(0, altura * 4 * a * (1 - a), 0)
+		-- ¿toca un salto de color o de variante?
+		local salto = saltos[siguiente]
+		if salto and t >= salto.T then
+			siguiente += 1
+			local color: Color3
+			if salto.Rareza then
+				rareza = salto.Rareza
+				color = B.Colores[rareza] or B.Colores.Comun
+				texto.Text = B.Nombres[rareza] or ""
+				Sonidos.Tocar("Letra")
+			else
+				local v = salto.Variante
+				color = v and v.Color or Color3.new(1, 1, 1)
+				texto.Text = v and v.Nombre or ""
+				if v and v.Tamano then
+					tamBase = 4.5 -- ¡GIGANTE!: la burbuja crece
+				end
+				if not brillo then
+					brillo = Instance.new("Sparkles")
+					brillo.Parent = burbuja
+				end
+				brillo.SparkleColor = color
+				Sonidos.Tocar("Perfecto")
+			end
+			texto.TextColor3 = color
+			letrero.Enabled = true
+			burbuja.Size = Vector3.one * (tamBase + 1.5) -- saltito
+			destello(pos, color, tamBase)
+		end
 		burbuja.CFrame = CFrame.new(pos)
-		burbuja.Size = Vector3.one * (3 + a * 1.5)
-		burbuja.Color = Color3.fromHSV((t * 0.6) % 1, 0.35, 1) -- brillo arcoíris
+		local crecer = tamBase + a * 1.5
+		burbuja.Size = burbuja.Size:Lerp(Vector3.one * crecer, math.clamp(dt * 10, 0, 1))
+		local color = B.Arcoiris[rareza] and Color3.fromHSV((t * 0.8) % 1, 0.55, 1) or B.Colores[rareza] or B.Colores.Comun
+		burbuja.Color = color
+		luz.Color = color
+		if B.Arcoiris[rareza] then
+			texto.TextColor3 = color
+		end
 		if mia and c then
 			local adelante = (destino - origen) * Vector3.new(1, 0, 1)
 			adelante = adelante.Magnitude > 0.1 and adelante.Unit or Vector3.new(0, 0, 1)
@@ -120,36 +207,12 @@ local function pop(pos: Vector3)
 	end
 end
 
-local function susto(modelo: Model)
-	if not modelo or not modelo.PrimaryPart then
-		return
-	end
-	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromOffset(80, 60)
-	gui.StudsOffset = Vector3.new(0, 6, 0)
-	gui.AlwaysOnTop = true
-	gui.Parent = modelo.PrimaryPart
-	local t = Instance.new("TextLabel")
-	t.Size = UDim2.fromScale(1, 1)
-	t.BackgroundTransparency = 1
-	t.Font = Enum.Font.FredokaOne
-	t.TextScaled = true
-	t.TextColor3 = Color3.fromRGB(255, 80, 80)
-	t.TextStrokeTransparency = 0
-	t.Text = "!!"
-	t.Parent = gui
-	Sonidos.Tocar("Susto")
-	Debris:AddItem(gui, 1.4)
-end
-
 function Efectos.Iniciar()
-	Remotes.Efectos.OnClientEvent:Connect(function(evento, a, b, c, d)
+	Remotes.Efectos.OnClientEvent:Connect(function(evento, a, b, c, d, e, f)
 		if evento == "Vuelo" then
-			vuelo(a, b, c, d)
+			vuelo(a, b, c, d, e, f)
 		elseif evento == "Pop" then
 			pop(a)
-		elseif evento == "Susto" then
-			susto(a)
 		end
 	end)
 end

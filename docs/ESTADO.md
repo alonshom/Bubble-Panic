@@ -2,7 +2,7 @@
 
 Marca con [x] lo terminado. El Claude que termine algo lo actualiza aquí y hace commit.
 
-Etapa actual: **3 (arte estilo STUD)** + v0.7.1 (pasillo hundido bajo la línea, como el video) + v0.7.0 (línea de soplado) + v0.6.2 (barras de colores, calabaza prolija e inflable, x2 con brillo) + v0.6.1 (calabaza sin botones, 👆 x2, soplido 5 s, barras juntas) + v0.6.0 (la Recámara de Globos ahora es la Calabaza de Entrenamiento: el avatar la abraza y sopla por la boquilla; Barro, Plata, Oro, Diamante con alas...)
+Etapa actual: **3 (arte estilo STUD)** + v0.8.0 (la burbuja sube de color y el animal aparece en tus brazos) + v0.7.1 (pasillo hundido bajo la línea, como el video) + v0.7.0 (línea de soplado) + v0.6.2 (barras de colores, calabaza prolija e inflable, x2 con brillo) + v0.6.1 (calabaza sin botones, 👆 x2, soplido 5 s, barras juntas) + v0.6.0 (la Recámara de Globos ahora es la Calabaza de Entrenamiento: el avatar la abraza y sopla por la boquilla; Barro, Plata, Oro, Diamante con alas...)
 
 ## Etapa 0 — Preparación
 - [x] Repositorio en GitHub (alonshom/Bubble-Panic)
@@ -91,6 +91,19 @@ Etapa actual: **3 (arte estilo STUD)** + v0.7.1 (pasillo hundido bajo la línea,
 - [x] Revisado sin Studio: compila, chequeo de tipos de Roblox, mapa armado en un Roblox simulado (sin caras que
       parpadeen) y vistas 3D desde la plataforma
 - [ ] Probar en Studio (2 jugadores) y en celular
+
+## v0.8.0 — la burbuja sube de color (nueva forma de atrapar)
+- [x] v0.7.1 vista por el usuario: "quedó mejor" (se seguirá puliendo de a poco)
+- [x] Config.Burbuja: colores por rareza, dados de suerte (SuerteDados), variantes Gigante y Oro, tope
+- [x] Servidor (Soplido.lua): al soltar sortea color (escalera de rarezas de la zona), especie y variantes;
+      con suerte 1 da exactamente la tabla de la zona (simulado: 200.000 soplidos)
+- [x] Cliente (Efectos.lua): la burbuja sale blanca y salta de color en el aire con destello, sonido y
+      letrero ("Verde", "Azul"...); arcoíris cambia sin parar; variante = salto final con brillo (Gigante crece)
+- [x] Al ¡POP! el animal aparece en tus brazos (sin susto ni carrera). Animal Estrella: reventar cerca
+- [x] Se quitó el susto y la carrera (Animales.Asustar, efecto "!!", salto del escalón)
+- [x] Revisado sin Studio: compila y chequeo de tipos sin avisos
+- [ ] Probar en Studio
+- [ ] Tarjeta "1 en X" nueva (el usuario manda un ejemplo)
 
 ## v0.7.1 — la línea igual al video "Ejemplo_Linea" (pasillo hundido)
 - [x] v0.7.0 vista por el usuario: la línea NO le gustó (no se parecía al video). Lo demás (fundido, cámara, barras) bien
@@ -186,6 +199,8 @@ Etapa actual: **3 (arte estilo STUD)** + v0.7.1 (pasillo hundido bajo la línea,
 - [ ] Probar en Studio (2 jugadores) y en celular
 
 ## Registro (lo más nuevo arriba)
+- v0.8.0: la burbuja sube de color en el aire (rareza) y el animal aparece en tus brazos; variantes Gigante
+  y Oro; sin susto ni carrera. Falta probar en Studio.
 - v0.7.1: pasillo de los animales 4 studs más abajo que la línea (como el video), pared invisible, línea de 2 filas
   de cuadritos a nivel del pasto con franja blanca brillante, el animal sube el escalón. Falta probar en Studio.
 - v0.7.0: línea de soplado (una para todos, llegada con fundido a negro, soplido automático, burbuja derecho) en vez

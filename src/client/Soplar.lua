@@ -240,7 +240,7 @@ function Soplar.Iniciar()
 	marca = Instance.new("Part")
 	marca.Name = "MarcaDestino"
 	marca.Shape = Enum.PartType.Cylinder
-	marca.Size = Vector3.new(0.3, S.RadioSusto * 2, S.RadioSusto * 2)
+	marca.Size = Vector3.new(0.3, S.RadioEstrella * 2, S.RadioEstrella * 2)
 	marca.Anchored = true
 	marca.CanCollide = false
 	marca.CanQuery = false

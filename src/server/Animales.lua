@@ -1,5 +1,6 @@
--- Animales salvajes del Sendero de Zonas: aparecen, pasean, se asustan con el ¡POP!
--- y corren hacia el jugador. Si la especie tiene rig (Rigs.lua) se arma con ModeloAnimal (mallas reales
+-- Animales salvajes del Sendero de Zonas: aparecen y pasean por el pasillo (desde v0.8.0 son de
+-- adorno: el animal que atrapas sale de la burbuja, ver Soplido.lua; solo el Animal Estrella se atrapa
+-- reventándole la burbuja cerca). Si la especie tiene rig (Rigs.lua) se arma con ModeloAnimal (mallas reales
 -- o bloques de respaldo, animado por el cliente); si no, con el modelo de prototipo.
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7,7 +8,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Formulas = require(Shared:WaitForChild("Formulas"))
-local Remotos = require(script.Parent.Remotos)
 local Mapa = require(script.Parent.Mapa)
 local ModeloAnimal = require(script.Parent.ModeloAnimal)
 
@@ -240,20 +240,6 @@ local function quitar(s: Salvaje)
 	end
 end
 
--- Altura del suelo para un animal en z: el pasillo está Bajada studs más abajo que la línea. Al
--- correr hacia el jugador, en los últimos SALTO studs antes del borde da un salto para subir.
-local SALTO = 3
-local function suelo(z: number): number
-	local borde = Config.Zonas[1].ZDesde
-	if z <= borde then
-		return 1
-	elseif z >= borde + SALTO then
-		return 1 - M.Bajada
-	end
-	local t = (borde + SALTO - z) / SALTO -- 0 abajo -> 1 arriba
-	return 1 - M.Bajada + M.Bajada * t + 1.5 * math.sin(math.pi * t)
-end
-
 -- Mueve un modelo hacia un punto a cierta velocidad. Devuelve true si llegó.
 local function avanzar(modelo: Model, hacia: Vector3, velocidad: number, dt: number): boolean
 	local actual = modelo:GetPivot().Position
@@ -264,7 +250,7 @@ local function avanzar(modelo: Model, hacia: Vector3, velocidad: number, dt: num
 	end
 	local paso = math.min(dist, velocidad * dt)
 	local nueva = actual + delta.Unit * paso
-	nueva = Vector3.new(nueva.X, suelo(nueva.Z), nueva.Z)
+	nueva = Vector3.new(nueva.X, 1 - M.Bajada, nueva.Z) -- piso del pasillo (más abajo que la línea)
 	-- el frente del modelo es -Z: mirar hacia el destino
 	modelo:PivotTo(CFrame.lookAt(nueva, nueva + delta.Unit))
 	return dist - paso < 0.5
@@ -298,11 +284,11 @@ function Animales.Iniciar()
 	end)
 end
 
--- El animal libre más cercano a un punto (dentro del radio).
-function Animales.MasCercano(pos: Vector3, radio: number): Salvaje?
+-- Animal Estrella libre cerca de un punto: queda reservado (se detiene) para quien lo atrapó.
+function Animales.ReservarEstrella(pos: Vector3, radio: number): Salvaje?
 	local mejor, mejorDist = nil, radio
 	for _, s in ipairs(salvajes) do
-		if not s.Reservado then
+		if s.Estrella and not s.Reservado then
 			local p = s.Modelo:GetPivot().Position
 			local d = Vector3.new(p.X - pos.X, 0, p.Z - pos.Z).Magnitude
 			if d <= mejorDist then
@@ -310,56 +296,15 @@ function Animales.MasCercano(pos: Vector3, radio: number): Salvaje?
 			end
 		end
 	end
+	if mejor then
+		mejor.Reservado = true
+	end
 	return mejor
 end
 
--- Susto + carrera hacia el jugador. Espera hasta que llega. Devuelve true si llegó.
-function Animales.Asustar(s: Salvaje, jugador: Player): boolean
-	s.Reservado = true
-	local modelo = s.Modelo
-	modelo:SetAttribute("Anim", "susto")
-	Remotos.Efectos:FireAllClients("Susto", modelo)
-
-	-- salto de susto
-	local inicio = modelo:GetPivot()
-	local t = 0
-	while t < 0.35 do
-		t += RunService.Heartbeat:Wait()
-		local y = math.sin(math.clamp(t / 0.35, 0, 1) * math.pi) * 2.5
-		modelo:PivotTo(inicio + Vector3.new(0, y, 0))
-	end
-	modelo:PivotTo(inicio)
-	task.wait(0.15)
-	modelo:SetAttribute("Anim", "correr")
-
-	-- carrera hacia el jugador
-	local limite = os.clock() + 10
-	local llego = false
-	local raiz0 = jugador.Character and jugador.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local velocidad = Config.Soplido.VelocidadCarrera
-	if raiz0 then
-		local dist = (modelo:GetPivot().Position - raiz0.Position).Magnitude
-		velocidad = math.max(velocidad, dist / Config.Soplido.CarreraSegundosMax)
-	end
-	while os.clock() < limite do
-		local dt = RunService.Heartbeat:Wait()
-		local personaje = jugador.Character
-		local raiz = personaje and personaje:FindFirstChild("HumanoidRootPart") :: BasePart?
-		if not raiz or not jugador.Parent then
-			break
-		end
-		if avanzar(modelo, raiz.Position, velocidad, dt) then
-			llego = true
-			break
-		end
-		local p = modelo:GetPivot().Position
-		if Vector3.new(p.X - raiz.Position.X, 0, p.Z - raiz.Position.Z).Magnitude < 3.5 then
-			llego = true
-			break
-		end
-	end
+-- Quita un animal del pasillo (si no es el Estrella, aparece otro al rato).
+function Animales.Quitar(s: Salvaje)
 	quitar(s)
-	return llego
 end
 
 return Animales

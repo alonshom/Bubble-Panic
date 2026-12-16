@@ -3,7 +3,7 @@
 
 local Config = {}
 
-Config.Version = "0.7.1"
+Config.Version = "0.8.0"
 
 -- Nombre del DataStore. En Studio se usa SIEMPRE la copia de prueba. (Guardado: Etapa 2)
 Config.DataStore = {
@@ -38,14 +38,12 @@ Config.Soplido = {
 	PromedioMinimo = 0.05, -- con menos, la burbuja sale "floja" y no vuela
 	EsperaEntreSoplidos = 0.75, -- segundos
 	FundidoSegundos = 0.4, -- al pisar la línea: la pantalla se oscurece y aclara en este tiempo; después empieza
-	VueloSegundosMin = 0.8,
+	VueloSegundosMin = 2, -- mínimo para alcanzar a ver la burbuja subir de color (Config.Burbuja)
 	VueloSegundosPorStud = 0.012,
 	AlturaArco = 0.15, -- altura del arco = distancia * esto
 	AlturaArcoMax = 18, -- tope para que la burbuja no se esconda detrás de la barra de arriba
 	DireccionZMin = 0.3, -- la burbuja siempre va hacia el campo (si miras al corral, se refleja)
-	RadioSusto = 22, -- el ¡POP! asusta al animal más cercano dentro de este radio
-	VelocidadCarrera = 38, -- studs/s mínimos del animal asustado corriendo hacia ti
-	CarreraSegundosMax = 2.2, -- si está lejos corre más rápido para llegar en este tiempo
+	RadioEstrella = 22, -- si la burbuja revienta así de cerca del Animal Estrella, te llevas ese animal
 	TeclasPC = { Izquierdo = Enum.KeyCode.A, Derecho = Enum.KeyCode.D },
 	-- Distancia = DistanciaMaxima(Pulmones) * promedio de las dos barras
 }
@@ -59,6 +57,34 @@ Config.Pulmones = {
 	},
 	PerfectoDesde = 0.9, -- promedio de las barras para "¡PERFECTO!"
 	PerfectoSuerte = 1.5, -- suerte extra de un soplido perfecto
+}
+
+-- LA BURBUJA SUBE DE COLOR MIENTRAS VUELA (v0.8.0). Sale BLANCA y en el aire puede subir a la rareza
+-- siguiente de la zona donde va a reventar: blanco (Común) → verde → azul → morado → dorado → arcoíris.
+-- Al hacer ¡POP! te sale un animal de ese color y de esa zona, directo a tus brazos.
+-- Con suerte 1 sale igual que la tabla de la zona (Config.Zonas[n].Animales). La suerte son "dados":
+-- cada subida se intenta tantas veces como dados tengas (dados = suerte ^ SuerteDados).
+-- La suerte de los colores es jabón x Índice x eventos x perfecto (la zona NO cuenta: ya tiene su tabla).
+Config.Burbuja = {
+	Colores = {
+		Comun = Color3.fromRGB(245, 248, 255), -- blanco
+		PocoComun = Color3.fromRGB(80, 225, 90), -- verde
+		Raro = Color3.fromRGB(60, 150, 255), -- azul
+		Epico = Color3.fromRGB(175, 80, 255), -- morado
+		Legendario = Color3.fromRGB(255, 200, 40), -- dorado
+		Mitico = Color3.fromRGB(255, 120, 200), -- arcoíris (cambia de color sin parar)
+		Secreto = Color3.fromRGB(255, 120, 200), -- arcoíris
+	},
+	Arcoiris = { Mitico = true, Secreto = true },
+	Nombres = { Comun = "Común", PocoComun = "Verde", Raro = "Azul", Epico = "Morado", Legendario = "Dorado", Mitico = "¡ARCOÍRIS!", Secreto = "¡ARCOÍRIS!" },
+	SuerteDados = 0.35, -- con suerte x10 tienes ~2,2 dados
+	-- Variantes: al final del vuelo la burbuja puede dar un salto extra con brillo especial.
+	-- Prob = probabilidad con 1 dado; sus dados usan TODA la suerte (zona x jabón x Índice x eventos x perfecto).
+	Variantes = {
+		{ Id = "Gigante", Nombre = "¡GIGANTE!", Tamano = "Gigante", Prob = 0.03, Color = Color3.fromRGB(120, 255, 200) },
+		{ Id = "Oro", Nombre = "¡DE ORO!", Mutacion = "Dorado", Prob = 0.015, Color = Color3.fromRGB(255, 205, 50) },
+	},
+	VarianteMax = 0.5, -- tope de probabilidad de cada variante, por mucha suerte que tengas
 }
 
 -- Mapa estilo bloques. Eje +Z = hacia el Sendero de Zonas.

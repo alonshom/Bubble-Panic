@@ -4,6 +4,9 @@
 -- quieto; el cliente oscurece la pantalla un momento y después el soplido empieza SOLO. La burbuja va
 -- siempre derecho por el pasillo. Al terminar quedas libre; para volver a soplar hay que salir de la
 -- línea y entrar otra vez. El cliente solo manda cuántos toques hizo en cada pulmón (por tandas).
+-- Al soltar la burbuja el servidor ya sortea qué sale: la burbuja vuela subiendo de color (blanco,
+-- verde, azul, morado, dorado, arcoíris = la rareza; ver Config.Burbuja) y al hacer ¡POP! el animal
+-- aparece directo en tus brazos.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -35,7 +38,7 @@ type Sesion = {
 
 local Soplido = {}
 local sesiones: { [Player]: Sesion } = {}
-local ocupado: { [Player]: boolean } = {} -- burbuja volando o animal corriendo
+local ocupado: { [Player]: boolean } = {} -- burbuja volando
 local ultimoFin: { [Player]: number } = {}
 local debeSalir: { [Player]: boolean } = {} -- ya sopló (o lo rechazó) en la línea: tiene que salir y volver a entrar
 local ADELANTE = Vector3.zAxis -- la burbuja va siempre derecho por el pasillo
@@ -61,37 +64,73 @@ local function suerteExtra(d, perfecto: boolean): number
 	return (jabon and jabon.Suerte or 1) * Estado.SuerteIndice(d) * Eventos.Suerte() * (perfecto and Config.Pulmones.PerfectoSuerte or 1)
 end
 
-local function revelar(jugador: Player, especie: string, zona: number, extra: number)
-	local d = Estado.Obtener(jugador)
-	if not d then
-		return
+-- Sortea lo que sale de la burbuja (antes de que vuele, para que el cliente la vea subir de color).
+-- Devuelve los datos del animal, los escalones de color (Ids de rareza, del blanco al final) y las
+-- variantes que salieron (Ids de Config.Burbuja.Variantes).
+local function sortear(zona: number, extra: number, forzada: string?)
+	local escalera = Formulas.Escalera(zona)
+	local dados = Formulas.Dados(extra)
+	local final = 1
+	if forzada then
+		-- Animal Estrella: sube justo hasta su color
+		local r = Config.Animales[forzada].Rareza
+		for i, e in ipairs(escalera) do
+			if e.Rareza == r then
+				final = i
+			end
+		end
+	else
+		while final < #escalera and rng:NextNumber() < Formulas.ProbSubir(escalera, final, dados) do
+			final += 1
+		end
 	end
+	local escalon = escalera[final]
+	local especie, prob = forzada, 0
+	if forzada then
+		prob = Animales.ProbEspecie(zona, forzada)
+	else
+		local r = rng:NextNumber() * escalon.Peso
+		for _, e in ipairs(escalon.Especies) do
+			especie = e.Id
+			r -= e.Peso
+			if r <= 0 then
+				break
+			end
+		end
+		local pesoEspecie = 0
+		for _, e in ipairs(escalon.Especies) do
+			if e.Id == especie then
+				pesoEspecie = e.Peso
+			end
+		end
+		prob = Formulas.ProbEscalon(escalera, final, dados) * pesoEspecie / escalon.Peso
+	end
+
+	-- variantes: usan toda la suerte (la zona también)
 	local suerte = Config.Zonas[zona].Suerte * extra
-	local pt, tt = Formulas.Pesos(Config.Tamanos, suerte)
-	local tam, pTam = Formulas.Elegir(Config.Tamanos, pt, tt, rng)
-	local pm, tm = Formulas.Pesos(Config.Mutaciones, suerte)
-	local mut, pMut = Formulas.Elegir(Config.Mutaciones, pm, tm, rng)
-	local prob = Animales.ProbEspecie(zona, especie)
-	-- solo cuentan para el "1 en X" los tamaños y mutaciones especiales
-	if tam.Suerte then
-		prob *= pTam
+	local tamano, mutacion, variantes = "Normal", "Ninguna", {}
+	for _, v in ipairs(Config.Burbuja.Variantes) do
+		local p = Formulas.ProbVariante(v, suerte)
+		if rng:NextNumber() < p then
+			prob *= p
+			table.insert(variantes, v.Id)
+			tamano = v.Tamano or tamano
+			mutacion = v.Mutacion or mutacion
+		end
 	end
-	if mut.Suerte then
-		prob *= pMut
+	local escalones = {}
+	for i = 1, final do
+		table.insert(escalones, escalera[i].Rareza)
 	end
 	local datos = {
-		Especie = especie,
+		Especie = especie :: string,
 		Zona = zona,
-		Tamano = tam.Id,
-		Mutacion = mut.Id,
-		Ingreso = Formulas.Ingreso(especie, zona, tam.Id, mut.Id),
+		Tamano = tamano,
+		Mutacion = mutacion,
+		Ingreso = Formulas.Ingreso(especie :: string, zona, tamano, mutacion),
 		UnoEn = Formulas.UnoEn(prob),
 	}
-	local aviso = table.clone(datos)
-	aviso.Nuevo = Corral.EsNuevo(jugador, especie)
-	aviso.Suerte = suerte
-	Remotos.Revelar:FireClient(jugador, aviso)
-	Corral.Dar(jugador, datos)
+	return datos, escalones, variantes, suerte
 end
 
 local function terminar(jugador: Player, s: Sesion)
@@ -132,26 +171,37 @@ local function terminar(jugador: Player, s: Sesion)
 	origen = Vector3.new(math.clamp(origen.X, -bordeX, bordeX), origen.Y, origen.Z)
 	local vuelo = math.max(S.VueloSegundosMin, (destino - origen).Magnitude * S.VueloSegundosPorStud)
 
+	-- zona donde revienta (antes de la primera zona cuenta como la primera)
+	local zonas = Config.Zonas
+	local zona = Formulas.ZonaEnZ(destino.Z) or (destino.Z < zonas[1].ZDesde and 1 or #zonas)
+	-- ¿revienta cerca del Animal Estrella? te llevas ese (con suerte x3 para las variantes)
+	local estrella = Animales.ReservarEstrella(destino, S.RadioEstrella)
+	if estrella then
+		zona = estrella.Zona
+		extra *= 3
+	end
+	local datos, escalones, variantes, suerte = sortear(zona, extra, estrella and estrella.Especie)
+
 	Remotos.SoplidoCliente:FireClient(jugador, "Fin", promedio, distancia, perfecto, extra)
-	Remotos.Efectos:FireAllClients("Vuelo", origen, destino, vuelo, jugador.UserId)
+	Remotos.Efectos:FireAllClients("Vuelo", origen, destino, vuelo, jugador.UserId, escalones, variantes)
 
 	ocupado[jugador] = true
 	task.wait(vuelo)
 	Remotos.Efectos:FireAllClients("Pop", destino)
-
-	local salvaje = Animales.MasCercano(destino, S.RadioSusto)
-	if not salvaje then
-		ocupado[jugador] = nil
-		Remotos.Avisar(jugador, "¡POP! No había ningún animal cerca. ¡Apunta a uno!")
-		return
+	if estrella then
+		Animales.Quitar(estrella)
 	end
-	local especie, zona = salvaje.Especie, salvaje.Zona
-	if salvaje.Estrella then
-		extra *= 3
-	end
-	local llego = Animales.Asustar(salvaje, jugador)
-	if llego and jugador.Parent then
-		revelar(jugador, especie, zona, extra)
+	-- el animal aparece directo en tus brazos
+	local raizAhora = jugador.Character and jugador.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if jugador.Parent and Estado.Obtener(jugador) then
+		if raizAhora then
+			Remotos.Efectos:FireAllClients("Pop", raizAhora.Position + Vector3.new(0, 1, 0))
+		end
+		local aviso = table.clone(datos)
+		aviso.Nuevo = Corral.EsNuevo(jugador, datos.Especie)
+		aviso.Suerte = suerte
+		Remotos.Revelar:FireClient(jugador, aviso)
+		Corral.Dar(jugador, datos)
 	end
 	ocupado[jugador] = nil
 end

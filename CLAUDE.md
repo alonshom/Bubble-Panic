@@ -1,7 +1,8 @@
 # Bubble Panic
 
 Juego de Roblox: soplas burbujas con DOS barras de pulmón (tocar rápido, bajan solas, promedio
-al final = fuerza), la burbuja vuela y hace ¡POP!, asusta a un animal que corre hacia ti, lo
+al final = fuerza), la burbuja vuela SUBIENDO DE COLOR (blanco→verde→azul→morado→dorado→arcoíris =
+rareza), hace ¡POP! y el animal de ese color aparece en tus brazos (desde v0.8.0; ya no se asusta), lo
 llevas a tu corral (ahí pasea libre) y genera dinero. Los Pulmones se farmean con el tiempo en la
 Calabaza de Entrenamiento (en el código "Recamara"): una calabaza al lado de tu corral que el avatar abraza y
 sopla por la boquilla; se mejora con monedas (Barro, Plata, Oro, Diamante con alas...).

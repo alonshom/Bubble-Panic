@@ -175,5 +175,22 @@ Resumen de todo lo decidido con el usuario. Actualízalo cuando se decida algo n
   brilla del lado de las granjas, y debajo la cara de tierra del barranco. Pared invisible al borde.
 - El animal asustado sube el escalón de un saltito. Las distancias del soplido no cambian.
 
+## v0.8.0: LA BURBUJA SUBE DE COLOR (cambio de mecánica, elegido por el usuario)
+- El usuario quiere un juego tan simple como "lanzar comida" y "disparo para animales", pero con una forma
+  PROPIA de conseguir animales: rápida (niños chicos se aburren), simple y sin animaciones largas. Rechazó
+  ideas más complejas (inflar con riesgo, traer al animal flotando, recetas, burbujas con amigos).
+- Elegida la opción A: la burbuja sale BLANCA y mientras vuela sube de color: verde → azul → morado →
+  dorado → arcoíris (= rareza Común, Poco común, Raro, Épico, Legendario, Mítico). Al ¡POP! sale un animal
+  de ese color y de la zona donde revienta, y aparece DIRECTO EN TUS BRAZOS (ya no se asusta ni corre).
+- Pulmones = distancia = zona (igual). Jabones = "dados" de suerte: cada subida se intenta tantas veces
+  como dados (dados = suerte ^ 0,35). Con suerte 1 salen las mismas probabilidades de la tabla de la zona.
+- Variantes por ahora SOLO Gigante y Oro (para probar; faltan animales y modelos). Salen como un último
+  salto con brillo al final del vuelo. Los otros tamaños/mutaciones siguen en Config solo por los datos viejos.
+- El Animal Estrella se atrapa si la burbuja revienta cerca de él (sube justo hasta su color, suerte x3).
+- Tarjeta "1 en X": el usuario mandará un ejemplo nuevo; por ahora quedó igual.
+- Vuelo mínimo subido a 2 s para alcanzar a ver los colores (antes 0,8 s; igual es más corto que antes
+  porque ya no está la carrera del animal).
+
 ## Preguntas pendientes para el usuario
 - (ninguna por ahora; el logo con el nombre "Bubble Panic" va al final del todo)
+- Esperando el ejemplo de la nueva tarjeta "1 en X" que el usuario va a mandar.

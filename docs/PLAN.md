@@ -78,6 +78,12 @@ Lo que **nadie más tiene**: el **¡POP! que asusta**. Es gracioso (el animal pe
 
 ### Paso 3 — Sale volando y ¡POP!
 
+> **CAMBIO v0.8.0 (decisión del usuario):** ya NO se asusta a un animal ni corre hacia ti. La burbuja sale
+> BLANCA y mientras vuela SUBE DE COLOR (verde, azul, morado, dorado, arcoíris = la rareza; los jabones son
+> los "dados" de suerte). Al final puede dar un salto de variante (¡GIGANTE!, ¡DE ORO!). Al ¡POP! el animal
+> de ese color y de esa zona aparece DIRECTO en tus brazos. Los pasos 3 y 4 de abajo quedan como historia.
+> Detalle en docs/MEMORIA.md (v0.8.0) y Config.Burbuja.
+
 - Al terminar el soplido, la burbuja **vuela en arco** (flotando, con brillo arcoíris) hasta la marca.
 - Al llegar **EXPLOTA (¡POP!)** con pompitas y onda de choque.
 - El **animal más cercano a la explosión** se asusta: salta, pone cara de susto (ojos grandes, signos “!!”).
