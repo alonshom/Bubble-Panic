@@ -170,6 +170,7 @@ end
 -- ───────────────────────────── avisos (toasts)
 
 local gui: ScreenGui
+local ladosOcultos = false -- mientras soplas en la línea (ver Interfaz.OcultarLados)
 local avisos: Frame
 local COLOR_AVISO = { verde = C.Verde, azul = C.Azul, rojo = C.Rojo, oro = C.Naranja }
 
@@ -494,12 +495,12 @@ function Interfaz.Iniciar()
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(ajustarEscala)
 	ajustarEscala()
 
-	-- abajo a la derecha: SOPLAR y RECOGER (encima del botón de saltar del celular)
+	-- abajo a la derecha: RECOGER (encima del botón de saltar del celular)
 	local recoger = Interfaz.Boton("Recoger", C.Azul, { Text = "RECOGER", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -238), Size = UDim2.fromOffset(170, 52) }, gui)
 	recoger.Activated:Connect(function()
 		Remotes.Recoger:FireServer()
 	end)
-	Interfaz.BotonSoplar = Interfaz.Boton("Soplar", C.Cian, { Text = "🫧 SOPLAR (E)", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -160), Size = UDim2.fromOffset(200, 72) }, gui)
+	Interfaz.Izquierda = izq
 
 	construirTarjeta()
 	construirBienvenida()
@@ -512,14 +513,16 @@ function Interfaz.Iniciar()
 		local pendiente = jugador:GetAttribute("Pendiente") or 0
 		recoger.Text = pendiente > 0 and ("RECOGER " .. Formulas.Dinero(pendiente)) or "RECOGER"
 		local enRecamara = jugador:GetAttribute("EnRecamara") == true
-		Interfaz.BotonSoplar.Visible = Interfaz.BotonSoplar.Visible and not enRecamara
-		recoger.Visible = not enRecamara
+		recoger.Visible = not enRecamara and not ladosOcultos
 	end
 	jugador.AttributeChanged:Connect(refrescar)
 	refrescar()
-	jugador:GetAttributeChangedSignal("EnRecamara"):Connect(function()
-		Interfaz.BotonSoplar.Visible = not jugador:GetAttribute("EnRecamara")
-	end)
+	-- mientras soplas en la línea se esconden los botones de los lados (como en el video de referencia)
+	function Interfaz.OcultarLados(si: boolean)
+		ladosOcultos = si
+		izq.Visible = not si
+		refrescar()
+	end
 
 	-- carteles del mapa que abren paneles (puesto de jabones, libro del Índice, duende)
 	ProximityPromptService.PromptTriggered:Connect(function(prompt)

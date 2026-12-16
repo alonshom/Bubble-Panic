@@ -5,7 +5,7 @@
 -- solo se ven desde la de Diamante. Todo con Parts (nada de la Toolbox) y sin choques, salvo un
 -- cilindro invisible para no atravesarla. Cada pieza lleva el atributo "Pieza" para que
 -- Recamara.lua la pinte según tu nivel: "Cuerpo", "Cordon", "Ala" o "Hueco" (el hoyo de la boquilla).
--- Medidas en studs sobre el piso; el frente (el lado del nudo) mira a +Z, hacia las plataformas.
+-- Medidas en studs sobre el piso; el frente (el lado del nudo) mira a +Z, hacia la línea de soplado.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))

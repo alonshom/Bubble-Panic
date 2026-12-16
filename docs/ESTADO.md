@@ -2,7 +2,7 @@
 
 Marca con [x] lo terminado. El Claude que termine algo lo actualiza aquí y hace commit.
 
-Etapa actual: **3 (arte estilo STUD)** + v0.6.2 (barras de colores, calabaza prolija e inflable, x2 con brillo) + v0.6.1 (calabaza sin botones, 👆 x2, soplido 5 s, barras juntas) + v0.6.0 (la Recámara de Globos ahora es la Calabaza de Entrenamiento: el avatar la abraza y sopla por la boquilla; Barro, Plata, Oro, Diamante con alas...)
+Etapa actual: **3 (arte estilo STUD)** + v0.7.0 (línea de soplado) + v0.6.2 (barras de colores, calabaza prolija e inflable, x2 con brillo) + v0.6.1 (calabaza sin botones, 👆 x2, soplido 5 s, barras juntas) + v0.6.0 (la Recámara de Globos ahora es la Calabaza de Entrenamiento: el avatar la abraza y sopla por la boquilla; Barro, Plata, Oro, Diamante con alas...)
 
 ## Etapa 0 — Preparación
 - [x] Repositorio en GitHub (alonshom/Bubble-Panic)
@@ -92,6 +92,19 @@ Etapa actual: **3 (arte estilo STUD)** + v0.6.2 (barras de colores, calabaza pro
       parpadeen) y vistas 3D desde la plataforma
 - [ ] Probar en Studio (2 jugadores) y en celular
 
+## v0.7.0 — línea de soplado (reemplaza las plataformas)
+- [x] v0.6.2 probada en Studio por el usuario: todo bien
+- [x] Sin las 6 plataformas ni sus letreros: la franja a cuadros es la LÍNEA DE SOPLADO, de muro a muro, con borde
+      blanco brillante (Neon) del lado de las granjas; una para todos
+- [x] El servidor vigila la línea (Soplido.lua, cada 0.1 s): al pisarla te deja parado donde entraste (en
+      Config.Mapa.LineaZ) mirando derecho, quieto; el cliente oscurece la pantalla (Config.Soplido.FundidoSegundos)
+      y el soplido de 5 s empieza solo. Sin botón SOPLAR ni tecla E
+- [x] Cámara fija detrás del avatar; se esconden los botones de la izquierda y RECOGER mientras soplas
+- [x] La burbuja va siempre derecho por el pasillo; para soplar otra vez hay que salir de la línea y entrar
+- [x] Al aparecer: delante del portón de tu corral, mirando al pasillo
+- [x] Revisado sin Studio: compila y chequeo de tipos sin avisos
+- [ ] Probar en Studio (2 jugadores soplando a la vez en la línea) y en celular
+
 ## v0.6.2 — barras de colores, calabaza prolija, se infla al soplar y x2 con brillo
 - [x] v0.6.1 probada en Studio (PC) por el usuario: barras juntas OK, 👆 cada 10 s OK, avatar morado OK, saltar = salir OK
 - [x] Barras de pulmón: 5 cuadritos apilados (rojo, naranjo, amarillo, verde oscuro, verde) que se encienden al llenarse
@@ -103,7 +116,6 @@ Etapa actual: **3 (arte estilo STUD)** + v0.6.2 (barras de colores, calabaza pro
 - [x] x2 del 👆: morado con borde BLANCO, destellos y luz morada (todos lo ven)
 - [x] Revisado sin Studio: compila, chequeo de tipos sin errores nuevos, fotos 3D de la calabaza nueva
 - [ ] Probar en Studio y en celular (incluido tocar las mitades de la pantalla)
-- [ ] Pendiente: cambiar las plataformas por una LÍNEA DE SOPLADO (esperando video del usuario en Google Drive)
 
 ## v0.6.1 — calabaza sin botones, 👆 x2, soplido de 5 s y barras juntas
 - [x] Soplido de burbujas: 5 segundos (Config.Soplido.DuracionSegundos)
@@ -161,6 +173,8 @@ Etapa actual: **3 (arte estilo STUD)** + v0.6.2 (barras de colores, calabaza pro
 - [ ] Probar en Studio (2 jugadores) y en celular
 
 ## Registro (lo más nuevo arriba)
+- v0.7.0: línea de soplado (una para todos, llegada con fundido a negro, soplido automático, burbuja derecho) en vez
+  de las 6 plataformas. v0.6.2 probada en Studio: todo bien. Falta probar v0.7.0.
 - v0.6.2: barras de 5 colores, calabaza prolija (caras en trapecio), se infla al soplar, cabeza que se mueve y x2 con
   borde blanco y destellos. v0.6.1 probada en Studio (PC): todo OK. Falta probar v0.6.2.
 - v0.6.1: calabaza sin botones (farmea sola, saltar = salir, 15 min inactivo = fuera), círculo 👆 x2 morado,

@@ -28,7 +28,7 @@ local function mirarAlCampo(personaje: Model)
 	if not raiz then
 		return
 	end
-	task.wait(0.4) -- el servidor te lleva a tu plataforma justo después de aparecer
+	task.wait(0.4) -- el servidor te lleva delante de tu corral justo después de aparecer
 	local camara = Workspace.CurrentCamera
 	local p = raiz.Position
 	camara.CFrame = CFrame.lookAt(p + Vector3.new(0, 9, -16), p + Vector3.new(0, 2, 12))

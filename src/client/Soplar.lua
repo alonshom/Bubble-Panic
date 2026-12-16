@@ -1,10 +1,13 @@
 -- Soplido del lado del cliente: las dos barras de pulmón, la marca de destino y los toques.
 -- El cliente solo MUESTRA una predicción; el servidor calcula el resultado real.
+-- LÍNEA DE SOPLADO: cuando el servidor avisa "Llegada" (pisaste la línea), la pantalla se oscurece,
+-- la cámara queda FIJA detrás del avatar mirando derecho al pasillo, se esconden los botones de los
+-- lados y, al aclarar, empieza el soplido solo ("Empezado"). La burbuja va siempre derecho.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ContextActionService = game:GetService("ContextActionService")
-local ProximityPromptService = game:GetService("ProximityPromptService")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -21,24 +24,12 @@ local jugador = Players.LocalPlayer
 local Soplar = {}
 
 local soplando = false
-local esperando = false
+local camaraFija = false -- cámara detrás del avatar mirando al pasillo (desde la llegada hasta el vuelo)
+local origenLinea = Vector3.zero -- donde quedaste parado en la línea (la burbuja sale de ahí)
 local izq, der = 0, 0
 local pendIzq, pendDer = 0, 0
 local finLocal = 0
 local ultimoEnvio = 0
-
--- Botones del mapa (ProximityPrompt: mejorar calabaza, ampliar...) que se ven ahora. Con uno a la vista,
--- la tecla de soplar (E) es para ese botón: así no sale además "Párate en tu plataforma de soplado".
-local promptsVisibles: { [ProximityPrompt]: boolean } = {}
-local function hayBotonCerca(): boolean
-	for p in pairs(promptsVisibles) do
-		if p.Parent and p.Enabled then
-			return true
-		end
-		promptsVisibles[p] = nil
-	end
-	return false
-end
 
 local panel: Frame
 local barraIzq: { Frame } -- los 5 rellenos de cada barra (de abajo hacia arriba)
@@ -55,18 +46,28 @@ local TRAMOS = {
 local cuenta: TextLabel
 local prediccion: TextLabel
 local marca: Part
+local negro: Frame -- pantalla negra del fundido
 
-local function direccion(): Vector3
-	local camara = Workspace.CurrentCamera
-	local d = Formulas.DireccionSoplido(camara.CFrame.LookVector) or Vector3.new(0, 0, 1)
-	return d
+local function raiz(): BasePart?
+	local personaje = jugador.Character
+	return personaje and personaje:FindFirstChild("HumanoidRootPart") :: BasePart?
 end
 
-local function plataforma(): BasePart?
-	local indice = jugador:GetAttribute("Corral")
-	local mapa = Workspace:FindFirstChild("Mapa")
-	local corral = mapa and mapa:FindFirstChild("Corrales") and mapa.Corrales:FindFirstChild("Corral_" .. tostring(indice))
-	return corral and corral:FindFirstChild("Plataforma") :: BasePart?
+-- Cámara fija detrás del avatar, mirando derecho al pasillo.
+local function ponerCamara()
+	local r = raiz()
+	if r then
+		local camara = Workspace.CurrentCamera
+		camara.CameraType = Enum.CameraType.Scriptable
+		camara.CFrame = CFrame.lookAt(r.Position + Vector3.new(0, 5.5, -11), r.Position + Vector3.new(0, 2.5, 22))
+	end
+end
+
+local function soltarCamara()
+	if camaraFija then
+		camaraFija = false
+		Workspace.CurrentCamera.CameraType = Enum.CameraType.Custom
+	end
 end
 
 local function tocar(lado: string)
@@ -90,7 +91,7 @@ local function accionPulmon(nombre: string, estado: Enum.UserInputState)
 end
 
 local function enviar()
-	Remotes.Soplido:FireServer("Toques", pendIzq, pendDer, direccion())
+	Remotes.Soplido:FireServer("Toques", pendIzq, pendDer)
 	pendIzq, pendDer = 0, 0
 end
 
@@ -103,40 +104,42 @@ local function terminarLocal()
 	ContextActionService:UnbindAction("PulmonIzq")
 	ContextActionService:UnbindAction("PulmonDer")
 	panel.Visible = false
-	Interfaz.BotonSoplar.Visible = true
+	Interfaz.OcultarLados(false)
 	task.delay(1.5, function()
 		if not soplando then
 			marca.Parent = nil
 		end
 	end)
+	-- por si el servidor no manda el vuelo: la cámara vuelve a la normal
+	task.delay(2, function()
+		if not soplando and camaraFija then
+			soltarCamara()
+		end
+	end)
 end
 
-local function empezar(silencioso: boolean?)
-	if soplando or esperando then
-		return
-	end
-	if jugador:GetAttribute("Cargando") then
-		-- con la tecla E callado: la misma tecla sirve para los botones del mapa (ampliar, mejorar...)
-		if not silencioso then
-			Interfaz.Avisar("Primero lleva tu animal al corral")
-		end
-		return
-	end
-	esperando = true
-	Remotes.Soplido:FireServer("Empezar", direccion())
-	task.delay(2, function()
-		esperando = false
+-- Pisaste la línea: se oscurece la pantalla, quedas mirando al pasillo y se aclara.
+local function alLlegar(fundido: number)
+	local r = raiz()
+	origenLinea = r and Vector3.new(r.Position.X, 1, Config.Mapa.LineaZ) or origenLinea
+	local mitad = math.max(0.05, fundido / 2)
+	TweenService:Create(negro, TweenInfo.new(mitad), { BackgroundTransparency = 0 }):Play()
+	task.delay(mitad, function()
+		camaraFija = true
+		ponerCamara()
+		Interfaz.OcultarLados(true)
+		TweenService:Create(negro, TweenInfo.new(mitad), { BackgroundTransparency = 1 }):Play()
 	end)
 end
 
 local function alEmpezar(duracion: number)
-	esperando = false
 	soplando = true
+	camaraFija = true
 	izq, der, pendIzq, pendDer = 0, 0, 0, 0
 	finLocal = os.clock() + duracion
 	ultimoEnvio = os.clock()
 	panel.Visible = true
-	Interfaz.BotonSoplar.Visible = false
+	Interfaz.OcultarLados(true)
 	marca.Parent = Workspace
 	local prioridad = Enum.ContextActionPriority.High.Value + 10
 	ContextActionService:BindActionAtPriority("PulmonIzq", accionPulmon, false, prioridad, S.TeclasPC.Izquierdo, Enum.KeyCode.ButtonL2, Enum.KeyCode.ButtonL1)
@@ -244,30 +247,26 @@ function Soplar.Iniciar()
 	marca.Color = Color3.fromRGB(120, 220, 255)
 	marca.Transparency = 0.6
 
-	Interfaz.BotonSoplar.Activated:Connect(function()
-		empezar(false)
-	end)
-	ProximityPromptService.PromptShown:Connect(function(p)
-		promptsVisibles[p] = true
-	end)
-	ProximityPromptService.PromptHidden:Connect(function(p)
-		promptsVisibles[p] = nil
-	end)
-	ContextActionService:BindAction("Soplar", function(_, estado)
-		if estado == Enum.UserInputState.Begin and not hayBotonCerca() then
-			empezar(true)
-		end
-		return Enum.ContextActionResult.Pass
-	end, false, S.TeclaSoplar, Enum.KeyCode.ButtonX)
+	-- pantalla negra del fundido (encima de todo, también de la barra de arriba)
+	local fundidoGui = C("ScreenGui", { Name = "Fundido", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 50 }, jugador:WaitForChild("PlayerGui"))
+	negro = C("Frame", { Name = "Negro", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Active = false }, fundidoGui)
 
 	Remotes.SoplidoCliente.OnClientEvent:Connect(function(evento, a, b, perfecto, extra)
-		if evento == "Empezado" then
+		if evento == "Llegada" then
+			alLlegar(tonumber(a) or 0.4)
+		elseif evento == "Empezado" then
 			alEmpezar(a)
 		elseif evento == "Rechazado" then
-			esperando = false
-			Interfaz.Avisar(a)
+			if typeof(a) == "string" and a ~= "" then
+				Interfaz.Avisar(a)
+			end
 		elseif evento == "Fin" then
 			terminarLocal()
+			if not (b and b > 0) then
+				soltarCamara() -- burbuja floja: no hay vuelo
+			else
+				camaraFija = false -- ahora la cámara sigue a la burbuja (Efectos) y después vuelve sola
+			end
 			Efectos.SuerteExtra = tonumber(extra) or 1
 			if perfecto then
 				Sonidos.Tocar("Perfecto")
@@ -279,6 +278,9 @@ function Soplar.Iniciar()
 	end)
 
 	RunService.RenderStepped:Connect(function(dt)
+		if camaraFija then
+			ponerCamara()
+		end
 		if not soplando then
 			return
 		end
@@ -293,9 +295,9 @@ function Soplar.Iniciar()
 		local promedio = (izq + der) / 2
 		local viento = (ReplicatedStorage:GetAttribute("VientoHasta") or 0) > Workspace:GetServerTimeNow() and Config.Eventos.Viento.Alcance or 1
 		local distancia = (jugador:GetAttribute("DistMax") or 0) * promedio * viento
-		local p = plataforma()
-		if p then
-			local destino = Vector3.new(p.Position.X, 1, p.Position.Z) + direccion() * distancia
+		do
+			-- siempre derecho por el pasillo desde donde quedaste parado en la línea
+			local destino = origenLinea + Vector3.zAxis * distancia
 			local zx = math.clamp(destino.X, -Config.Mapa.CampoX + 3, Config.Mapa.CampoX - 3)
 			local zz = math.clamp(destino.Z, Config.Zonas[1].ZDesde, Config.Mapa.CampoZFin - 3)
 			marca.CFrame = CFrame.new(zx, 1.15, zz) * CFrame.Angles(0, 0, math.rad(90))

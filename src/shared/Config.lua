@@ -37,7 +37,7 @@ Config.Soplido = {
 	ToquesMaxPorSegundo = 15, -- límite humano por pulmón que revisa el servidor
 	PromedioMinimo = 0.05, -- con menos, la burbuja sale "floja" y no vuela
 	EsperaEntreSoplidos = 0.75, -- segundos
-	RadioPlataforma = 6, -- hay que estar así de cerca del centro de tu plataforma de soplado (mide 6x6)
+	FundidoSegundos = 0.4, -- al pisar la línea: la pantalla se oscurece y aclara en este tiempo; después empieza
 	VueloSegundosMin = 0.8,
 	VueloSegundosPorStud = 0.012,
 	AlturaArco = 0.15, -- altura del arco = distancia * esto
@@ -46,7 +46,6 @@ Config.Soplido = {
 	RadioSusto = 22, -- el ¡POP! asusta al animal más cercano dentro de este radio
 	VelocidadCarrera = 38, -- studs/s mínimos del animal asustado corriendo hacia ti
 	CarreraSegundosMax = 2.2, -- si está lejos corre más rápido para llegar en este tiempo
-	TeclaSoplar = Enum.KeyCode.E,
 	TeclasPC = { Izquierdo = Enum.KeyCode.A, Derecho = Enum.KeyCode.D },
 	-- Distancia = DistanciaMaxima(Pulmones) * promedio de las dos barras
 }
@@ -64,17 +63,17 @@ Config.Pulmones = {
 
 -- Mapa estilo bloques. Eje +Z = hacia el Sendero de Zonas.
 -- El Sendero es un PASILLO ANGOSTO entre muros altos (como una zanja): -CampoX..+CampoX.
--- En la boca del pasillo hay una franja a cuadros naranja y amarillo con las 6 plataformas de
--- soplado en fila (una por corral, del color de su corral). Detrás están los 6 corrales en UNA SOLA
--- FILA de lado a lado (nada atrás): mirando hacia el pasillo, el corral 1 queda a la izquierda y el
--- 6 a la derecha, en el mismo orden que sus plataformas. Al lado de cada corral, hacia afuera y
+-- En la boca del pasillo está la LÍNEA DE SOPLADO: una franja a cuadros naranja y amarillo de lado a
+-- lado del pasillo, con borde blanco brillante del lado de las granjas. Es una sola para todos: al
+-- pisarla (en cualquier punto) la pantalla se oscurece, quedas parado en la línea mirando derecho al
+-- pasillo y el soplido empieza solo. Detrás están los 6 corrales en UNA SOLA FILA de lado a lado (nada
+-- atrás): mirando hacia el pasillo, el corral 1 queda a la izquierda y el 6 a la derecha. Al lado de cada corral, hacia afuera y
 -- frente a su esquina, está su Calabaza de Entrenamiento. La plaza queda a un costado (a la izquierda).
 Config.Mapa = {
 	Corrales = 6,
-	PlataformaZ = -10, -- fila de plataformas de soplado (en la franja de la boca del pasillo)
-	PlataformaTam = 6, -- cada plataforma mide 6x6
-	PlataformaSeparacion = 7, -- distancia en X entre plataformas
-	FranjaZ = -16, -- la franja a cuadros va desde aquí hasta la entrada del pasillo
+	LineaZ = -10, -- al pisar la línea quedas parado aquí (las distancias del soplido se miden desde aquí)
+	FranjaZ = -16, -- la línea (franja a cuadros) va desde aquí hasta la entrada del pasillo
+	SalidaAdelante = 5, -- apareces así de delante del portón de tu corral, mirando al pasillo
 	Separacion = 48, -- distancia en X entre corrales vecinos (entre cerca y cerca quedan 8 studs)
 	CorralAncho = 40,
 	CorralFondo = 48,
@@ -313,7 +312,7 @@ Config.Recamara = {
 	Radio = 4.5, -- radio del círculo de la calabaza: parado ahí (un ratito) te pones a soplar
 	EsperaEntrar = 0.75, -- segundos parado en el círculo antes de ponerte a soplar (cruzarlo corriendo no cuenta)
 	Tamano = 0.94, -- escala de la calabaza: con 0.94 la boquilla queda a 4 studs del piso (la alcanza un avatar normal inclinado)
-	PuestoAtras = 2.1, -- el avatar sopla parado así de atrás del centro de la calabaza, mirando a las plataformas
+	PuestoAtras = 2.1, -- el avatar sopla parado así de atrás del centro de la calabaza, mirando a la línea
 	RadioQuieto = 2, -- si algo te empuja así de lejos de tu puesto, dejas de soplar (caminar no se puede: velocidad 0)
 	Inflar = 0.07, -- con cada soplido la calabaza se hincha hasta +7% y se deshincha al tomar aire
 	SoploSegundos = 2.4, -- cada soplido (soplar y tomar aire) dura esto (la mitad con el x2 del 👆)

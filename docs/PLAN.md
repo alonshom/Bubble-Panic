@@ -141,7 +141,7 @@ Tarjeta grande: **[1 en 2.601] · GIGANTE · ✨DORADO✨ · Zorro de Nieve · L
 ## 1.8 El mapa (compacto, todo cerca)
 
 - **6–8 corrales** en semicírculo alrededor de la **Plaza de las Pompas** (tiendas, Índice, ruleta, códigos, tablero, portal de evento).
-- Cada corral tiene delante una **plataforma de soplado** mirando al **Sendero de Zonas**: un campo largo, en línea recta, con muros de tierra estilo stud y túneles por donde salen los animales. Las zonas van una detrás de otra: más lejos = más rara.
+- En la boca del pasillo está la **línea de soplado** (una para todos; al pisarla empieza el soplido solo) mirando al **Sendero de Zonas**: un campo largo, en línea recta, con muros de tierra estilo stud y túneles por donde salen los animales. Las zonas van una detrás de otra: más lejos = más rara.
 - Cada zona tiene su color, decoración y multiplicador de suerte, visible en un cartel.
 - Todo a menos de **20 segundos caminando**.
 
@@ -356,7 +356,7 @@ Incluye una prueba de duplicación.
 ## ETAPA 3 — Arte estilo STUD (mapa + primeros animales)
 
 - [ ] Kit de mapa stud: pasto, tierra, piedra, arena, nieve, lava, agua; cercas, árboles, rocas, fuentes de burbujas.
-- [ ] Corral bonito (suelo, cerca, cartel con nombre; sin casillas: los animales pasean libres) + plataforma de soplado.
+- [ ] Corral bonito (suelo, cerca, cartel con nombre; sin casillas: los animales pasean libres) + línea de soplado.
 - [ ] Plaza de las Pompas con tiendas (mostradores con toldo).
 - [ ] Sendero de zonas con muros de tierra y túneles.
 - [ ] Burbuja bonita: transparente con reflejo arcoíris y brillo.

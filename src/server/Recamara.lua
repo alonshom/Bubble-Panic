@@ -1,6 +1,6 @@
 -- Calabaza de Entrenamiento (plan 1.7; en el código se sigue llamando "Recamara"): una calabaza del
 -- alto de un jugador al lado de tu corral (la arma Calabaza.lua). Si te paras un ratito en su círculo,
--- el servidor te pone DETRÁS de ella, mirando a las plataformas, y soplas por la boquilla: farmeas
+-- el servidor te pone DETRÁS de ella, mirando a la línea de soplado, y soplas por la boquilla: farmeas
 -- Pulmones por segundo solo, sin apretar nada y siempre a la misma velocidad (la animación de abrazarla
 -- y soplar la hace RecamaraCliente.lua). Mientras soplas no puedes caminar. Cada DedoCadaSegundos el
 -- servidor manda un círculo con 👆: si lo tocas a tiempo, x2 durante DedoX2Segundos. Para dejar de
@@ -135,7 +135,7 @@ local function enCirculo(jugador: Player): boolean
 	return plano(d) <= R.Radio and math.abs(d.Y) < 8
 end
 
--- Donde sopla: detrás de la calabaza (hacia el corral), mirando a las plataformas (+Z).
+-- Donde sopla: detrás de la calabaza (hacia el corral), mirando a la línea de soplado (+Z).
 local function puesto(jugador: Player): Vector3?
 	local centro, piso = circuloDe(jugador)
 	if not centro or not piso then
@@ -243,7 +243,7 @@ local function mejorar(jugador: Player)
 end
 
 -- SALTAR (o mucho rato sin tocar nada): te saca del círculo hacia el lado de tu portón, mirando hacia
--- las plataformas de soplado.
+-- la línea de soplado.
 local function salir(jugador: Player)
 	local indice = jugador:GetAttribute("Corral")
 	local personaje = jugador.Character

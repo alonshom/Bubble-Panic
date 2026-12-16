@@ -1,9 +1,9 @@
 -- Construye el mapa estilo bloques y reparte los corrales.
 -- El Sendero es un PASILLO ANGOSTO (48 studs) hundido entre muros altos de tierra a cuadros; arriba
--- de los muros hay pasto con los adornos de cada zona. En la boca del pasillo hay una franja a
--- cuadros naranja y amarillo con las 6 plataformas de soplado en fila, cada una del color de su
--- corral. Detrás de la franja están los 6 corrales en UNA SOLA FILA de lado a lado (nada atrás),
--- en el mismo orden que sus plataformas, y la plaza a un costado. Los corrales NO tienen espacios:
+-- de los muros hay pasto con los adornos de cada zona. En la boca del pasillo está la LÍNEA DE
+-- SOPLADO: una franja a cuadros naranja y amarillo de lado a lado, con borde blanco brillante del
+-- lado de las granjas (al pisarla empieza el soplido; ver Soplido.lua). Detrás de la línea están los
+-- 6 corrales en UNA SOLA FILA de lado a lado (nada atrás) y la plaza a un costado. Los corrales NO tienen espacios:
 -- los animales pasean libres (ver src/shared/Paseo.lua). Al lado de cada corral está su Calabaza de
 -- Entrenamiento (Calabaza.lua): ahí soplas por la boquilla para entrenar los Pulmones.
 -- Pasto a cuadros de dos tonos, 6 zonas con adornos, cartel para ampliar, billetes, plaza con puesto
@@ -234,7 +234,7 @@ end
 -- ───────────────────────────── corrales
 
 -- Centro del corral: los 6 en UNA fila (todos a la misma distancia del pasillo). Mirando hacia el
--- pasillo, el 1 queda a la izquierda (+X) y el 6 a la derecha (-X), igual que sus plataformas.
+-- pasillo, el 1 queda a la izquierda (+X) y el 6 a la derecha (-X).
 -- Ojo: mirando hacia +Z, la izquierda es +X.
 function Mapa.CentroCorral(indice: number): (number, number)
 	return ((M.Corrales + 1) / 2 - indice) * M.Separacion, M.CorralZ
@@ -245,12 +245,6 @@ end
 function Mapa.LadoAfuera(indice: number): number
 	local x = Mapa.CentroCorral(indice)
 	return x >= 0 and 1 or -1
-end
-
--- X de la plataforma de soplado: todas en fila en la boca del pasillo. Para quien mira hacia el
--- pasillo (al aparecer, al volver del corral) la 1 queda a la izquierda (+X) y la 6 a la derecha.
-function Mapa.XPlataforma(indice: number): number
-	return ((M.Corrales + 1) / 2 - indice) * M.PlataformaSeparacion
 end
 
 -- Orden en que se reparten los corrales: primero los del centro (los más cerca del pasillo).
@@ -266,7 +260,7 @@ table.sort(ORDEN, function(a, b)
 	return a < b
 end)
 
--- Un color por corral (cartel, borde de la plataforma y número) para encontrar el tuyo rápido.
+-- Un color por corral (cartel, portón y número) para encontrar el tuyo rápido.
 local COLORES = {
 	Color3.fromRGB(255, 90, 90), Color3.fromRGB(255, 170, 40), Color3.fromRGB(255, 225, 60),
 	Color3.fromRGB(90, 210, 90), Color3.fromRGB(70, 160, 255), Color3.fromRGB(190, 110, 255),
@@ -476,23 +470,14 @@ local function construirCorral(indice: number): Model
 	-- la Calabaza de Entrenamiento: afuera de la cerca, al lado del portón (hacia afuera del pasillo)
 	construirRecamara(modelo, x + afuera * M.RecamaraLado, z1 + M.RecamaraAdelante, color)
 
-	-- plataforma de soplado: un cuadro del color del corral sobre la franja a cuadros de la boca del
-	-- pasillo, con borde blanco y un letrero bajito detrás ("3 · Nombre") que se lee al volver del corral
-	local px = Mapa.XPlataforma(indice)
-	local t = M.PlataformaTam
-	local yFranja = 1.2 -- arriba de la franja
-	bloque("Plataforma", Vector3.new(t, 0.5, t), Vector3.new(px, yFranja + 0.25, M.PlataformaZ), color, modelo)
-	bloque("PlataformaBorde", Vector3.new(t + 0.8, 0.3, t + 0.8), Vector3.new(px, yFranja + 0.15, M.PlataformaZ), Color3.new(1, 1, 1), modelo)
-	local tablaP = adorno("CartelPlataforma", Vector3.new(t, 1.6, 0.3), Vector3.new(px, yFranja + 0.8, M.PlataformaZ - t / 2 - 0.9), color:Lerp(Color3.new(0, 0, 0), 0.3), modelo)
-	letrero(tablaP, Enum.NormalId.Front, "Plataforma " .. indice, color:Lerp(Color3.new(0, 0, 0), 0.3))
-
 	modelo.Parent = carpeta:FindFirstChild("Corrales")
 	return modelo
 end
 
 -- ───────────────────────────── el pasillo, la plaza y alrededores
 
--- Franja a cuadros naranja y amarillo en la boca del pasillo (ahí van las 6 plataformas).
+-- La LÍNEA DE SOPLADO: franja a cuadros naranja y amarillo en la boca del pasillo, de lado a lado,
+-- con un borde blanco brillante del lado de las granjas.
 local function construirFranja(padre: Instance)
 	local f = Instance.new("Folder")
 	f.Name = "Franja"
@@ -508,6 +493,8 @@ local function construirFranja(padre: Instance)
 			bloque("Cuadro", Vector3.new(lx, 0.4, lz), Vector3.new(-X + (i + 0.5) * lx, 1, z0 + (j + 0.5) * lz), c, f)
 		end
 	end
+	local borde = adorno("BordeLinea", Vector3.new(2 * X, 0.5, 0.9), Vector3.new(0, 1.05, z0 + 0.45), Color3.new(1, 1, 1), f, Enum.Material.Neon)
+	borde.CastShadow = false
 end
 
 local function construirCampo()
@@ -668,7 +655,7 @@ local function construirAlrededores()
 	local xDer = math.max(M.PlazaX + PLAZA_MEDIO + 6, (M.Corrales - 1) / 2 * M.Separacion + M.CorralAncho / 2 + 20, M.CampoX + M.Meseta)
 	local zFrente = Config.Zonas[1].ZDesde
 	local zAtras = M.CorralZ - M.CorralFondo / 2 - 22
-	-- pasto bajo corrales, plataformas y plaza (llega hasta el muro de adelante, no por debajo de él)
+	-- pasto bajo corrales, línea de soplado y plaza (llega hasta el muro de adelante, no por debajo de él)
 	cuadros("Pasto", xIzq, xDer, zAtras, zFrente - 6, { Color3.fromRGB(84, 214, 64), Color3.fromRGB(110, 232, 84) }, f, 0.45)
 	local muro = Config.Zonas[1].Muro
 	-- los muros de los costados terminan donde empieza el muro de adelante (sin caras parejas)
@@ -740,10 +727,6 @@ function Mapa.Corral(indice: number): Model
 	return corrales[indice]
 end
 
-function Mapa.Plataforma(indice: number): BasePart
-	return corrales[indice]:FindFirstChild("Plataforma") :: BasePart
-end
-
 function Mapa.Recamara(indice: number): Model
 	return corrales[indice]:FindFirstChild("Recamara") :: Model
 end
@@ -762,14 +745,6 @@ local function textoDueno(corral: Model, texto: string)
 	end
 end
 
-local function textoPlataforma(indice: number, nombre: string?)
-	local tabla = corrales[indice] and corrales[indice]:FindFirstChild("CartelPlataforma")
-	local t = tabla and tabla:FindFirstChild("Texto", true) :: TextLabel?
-	if t then
-		t.Text = nombre and (indice .. " · " .. nombre) or ("Plataforma " .. indice)
-	end
-end
-
 function Mapa.AsignarCorral(jugador: Player): number?
 	for _, i in ipairs(ORDEN) do
 		if not duenos[i] then
@@ -777,7 +752,6 @@ function Mapa.AsignarCorral(jugador: Player): number?
 			local corral = corrales[i]
 			corral:SetAttribute("Dueno", jugador.UserId)
 			textoDueno(corral, "Corral de " .. jugador.DisplayName)
-			textoPlataforma(i, jugador.DisplayName)
 			jugador:SetAttribute("Corral", i)
 			return i
 		end
@@ -796,15 +770,20 @@ function Mapa.LiberarCorral(jugador: Player)
 			local corral = corrales[i]
 			corral:SetAttribute("Dueno", 0)
 			textoDueno(corral, "Corral libre")
-			textoPlataforma(i, nil)
 		end
 	end
 end
 
--- Dónde aparece el jugador: sobre su plataforma, mirando al campo.
+-- Dónde aparece el jugador: delante del portón de su corral, mirando hacia la línea y el pasillo.
 function Mapa.CFrameSalida(indice: number): CFrame
-	local p = Mapa.Plataforma(indice).Position
-	return CFrame.lookAt(p + Vector3.new(0, 4, 0), p + Vector3.new(0, 4, 10))
+	local x, z = Mapa.CentroCorral(indice)
+	local p = Vector3.new(x, 4, z + M.CorralFondo / 2 + M.SalidaAdelante)
+	return CFrame.lookAt(p, p + Vector3.new(0, 0, 10))
+end
+
+-- ¿Está este punto sobre la línea de soplado? (la franja a cuadros, de muro a muro)
+function Mapa.EnLinea(pos: Vector3): boolean
+	return math.abs(pos.X) <= M.CampoX and pos.Z >= M.FranjaZ and pos.Z <= Config.Zonas[1].ZDesde and pos.Y < 14
 end
 
 -- Mantiene un punto dentro del campo.

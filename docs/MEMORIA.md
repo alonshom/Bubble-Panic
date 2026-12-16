@@ -63,8 +63,7 @@ Resumen de todo lo decidido con el usuario. Actualízalo cuando se decida algo n
 ## Decisiones del prototipo (Etapa 1, revisables)
 - La especie que atrapas es la del animal que asustas (los raros brillan y tienen ★ para apuntarles).
   El JABÓN y la zona dan SUERTE: suben la chance de tamaños grandes y mutaciones.
-- Hay que estar en tu plataforma de soplado para soplar (desde v0.4.1: en la franja de la boca del pasillo, del
-  color de tu corral). Tecla E o botón SOPLAR.
+- (Desde v0.7.0 ya NO hay plataformas ni botón SOPLAR ni tecla E: se sopla en la LÍNEA DE SOPLADO, ver abajo.)
 - Distancia máxima = 40 + 12 × raíz(Pulmones). Con 1 Pulmón solo llegas a la Pradera.
 - Config.Pruebas (solo en Studio) da Pulmones/Dinero para probar zonas lejanas: dejar en false.
 
@@ -147,8 +146,20 @@ Resumen de todo lo decidido con el usuario. Actualízalo cuando se decida algo n
 - v0.6.2 (pedido del usuario): barras de pulmón en 5 cuadritos apilados (rojo, naranjo, amarillo, verde oscuro,
   verde); calabaza más prolija (sin puntas que se salen); al soplar la calabaza SE INFLA y desinfla (no crece de
   verdad) y la cabeza del avatar se mueve; el x2 lleva borde BLANCO (no negro), destellos y brillo.
-- PRÓXIMO (pedido del usuario): quitar las plataformas de soplado por jugador y usar una LÍNEA DE SOPLADO a la que
-  cualquiera va. El usuario mandará un video de ejemplo por Google Drive. No hacerlo sin ver el video.
+- v0.6.2 probada por el usuario en Studio: "todo se ve bien".
+
+## v0.7.0: LÍNEA DE SOPLADO (dic. 2026, desde 2 videos del usuario)
+- Se quitaron las 6 plataformas de soplado. La franja a cuadros naranja y amarilla de la boca del pasillo es la
+  LÍNEA DE SOPLADO: de muro a muro, con borde blanco brillante del lado de las granjas, UNA sola para todos (varios
+  soplan a la vez, uno al lado del otro). Cuadros de los videos en arte/referencias/linea/.
+- Llegada: pisas la línea en cualquier punto → la pantalla se oscurece un momento → quedas parado en la línea donde
+  entraste, mirando derecho al pasillo, con la cámara FIJA detrás del avatar → el soplido de 5 s empieza SOLO (sin
+  botón SOPLAR ni tecla E). Mientras soplas se esconden los botones de los lados (como en el video).
+- No se apunta: la burbuja va SIEMPRE DERECHO por el pasillo desde donde estás parado.
+- Después de soplar quedas libre. Para volver a soplar: salir de la línea y entrar otra vez. Con un animal en
+  brazos no empieza (aviso "Primero lleva tu animal al corral").
+- Al aparecer: delante del portón de tu corral, mirando al pasillo (decisión del usuario).
+- El usuario pidió copiar SOLO la llegada a la línea y el soplar: no tocar nada más (barras, vuelo, etc. igual).
 - Logo, imágenes e íconos: se hacen AL FINAL DEL TODO (para no rehacerlos cada vez que algo cambia).
 - ESTILO STUD: el usuario dice que el juego todavía NO sigue el estilo stud que quiere (hoy son modelos 3D
   simples). Definición del usuario: no son solo cuadrados, las piezas varían para formar distintas cosas, pero la

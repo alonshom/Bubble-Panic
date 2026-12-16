@@ -2,8 +2,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local NOMBRES = {
-	"Soplido", -- cliente -> servidor: ("Empezar", dir) / ("Toques", izq, der, dir)
-	"SoplidoCliente", -- servidor -> cliente: ("Empezado", duracion) / ("Fin", promedio, distancia) / ("Rechazado", motivo)
+	"Soplido", -- cliente -> servidor: ("Toques", izq, der) (el soplido empieza solo al pisar la línea)
+	"SoplidoCliente", -- servidor -> cliente: ("Llegada", fundido) / ("Empezado", duracion) / ("Fin", promedio, distancia) / ("Rechazado", motivo)
 	"Efectos", -- servidor -> todos: ("Vuelo", origen, destino, duracion) / ("Pop", pos) / ("Susto", modelo)
 	"Revelar", -- servidor -> cliente: tabla con los datos del animal atrapado
 	"Notificar", -- servidor -> cliente: texto

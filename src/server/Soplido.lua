@@ -1,5 +1,10 @@
 -- El soplido con dos pulmones, calculado en el SERVIDOR.
--- El cliente solo manda cuántos toques hizo en cada pulmón (por tandas) y hacia dónde mira.
+-- LÍNEA DE SOPLADO: el servidor vigila quién pisa la línea (la franja a cuadros de la boca del
+-- pasillo). Al pisarla: te deja parado ahí (en el punto donde entraste) mirando derecho al pasillo,
+-- quieto; el cliente oscurece la pantalla un momento y después el soplido empieza SOLO. La burbuja va
+-- siempre derecho por el pasillo. Al terminar quedas libre; para volver a soplar hay que salir de la
+-- línea y entrar otra vez. El cliente solo manda cuántos toques hizo en cada pulmón (por tandas).
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -21,6 +26,7 @@ type Sesion = {
 	Izq: number,
 	Der: number,
 	Dir: Vector3,
+	Origen: Vector3, -- en la línea, donde quedaste parado (las distancias se miden desde aquí)
 	Humanoide: Humanoid,
 	Velocidad: number,
 	Salto: number,
@@ -31,17 +37,8 @@ local Soplido = {}
 local sesiones: { [Player]: Sesion } = {}
 local ocupado: { [Player]: boolean } = {} -- burbuja volando o animal corriendo
 local ultimoFin: { [Player]: number } = {}
-
--- Dirección horizontal válida hacia el campo (+Z).
-local function limpiarDir(dir: any): Vector3?
-	if typeof(dir) ~= "Vector3" then
-		return nil
-	end
-	if dir.Magnitude ~= dir.Magnitude then
-		return nil -- NaN
-	end
-	return Formulas.DireccionSoplido(dir)
-end
+local debeSalir: { [Player]: boolean } = {} -- ya sopló (o lo rechazó) en la línea: tiene que salir y volver a entrar
+local ADELANTE = Vector3.zAxis -- la burbuja va siempre derecho por el pasillo
 
 local function toquesValidos(n: any): number?
 	if typeof(n) ~= "number" or n ~= n or n < 0 or n ~= math.floor(n) then
@@ -126,12 +123,11 @@ local function terminar(jugador: Player, s: Sesion)
 	local perfecto = promedio >= Config.Pulmones.PerfectoDesde
 	local extra = suerteExtra(d, perfecto)
 	local distancia = Formulas.DistanciaMaxima(d.Pulmones) * promedio * Eventos.Alcance()
-	local plataforma = Mapa.Plataforma(indice).Position
-	local destino = Mapa.LimitarAlCampo(Vector3.new(plataforma.X, 1, plataforma.Z) + s.Dir * distancia)
+	local destino = Mapa.LimitarAlCampo(s.Origen + s.Dir * distancia)
 	local personaje = jugador.Character
 	local raiz = personaje and personaje:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local origen = (raiz and raiz.Position or plataforma) + Vector3.new(0, 1.5, 0) + s.Dir * 2
-	-- la burbuja sale siempre por dentro del pasillo (aunque estés en la orilla de la plataforma)
+	local origen = (raiz and raiz.Position or s.Origen) + Vector3.new(0, 1.5, 0) + s.Dir * 2
+	-- la burbuja sale siempre por dentro del pasillo (aunque estés en la orilla de la línea)
 	local bordeX = Config.Mapa.CampoX - 1.5
 	origen = Vector3.new(math.clamp(origen.X, -bordeX, bordeX), origen.Y, origen.Z)
 	local vuelo = math.max(S.VueloSegundosMin, (destino - origen).Magnitude * S.VueloSegundosPorStud)
@@ -160,42 +156,38 @@ local function terminar(jugador: Player, s: Sesion)
 	ocupado[jugador] = nil
 end
 
-local function empezar(jugador: Player, dirCruda: any)
-	if sesiones[jugador] or ocupado[jugador] then
-		return
-	end
+-- Pisó la línea: lo deja parado en ella (donde entró) mirando derecho al pasillo, quieto; el cliente
+-- oscurece la pantalla (FundidoSegundos) y después empieza el soplido.
+local function empezar(jugador: Player, raiz: BasePart)
 	local function rechazar(motivo: string)
 		Remotos.SoplidoCliente:FireClient(jugador, "Rechazado", motivo)
 	end
+	debeSalir[jugador] = true -- pase lo que pase, para la próxima hay que salir y volver a entrar
 	if Corral.EstaCargando(jugador) then
-		return rechazar("Primero lleva tu animal al corral")
+		rechazar("Primero lleva tu animal al corral")
+		return
 	end
-	if jugador:GetAttribute("EnRecamara") then
-		return rechazar("Deja de soplar la calabaza para soplar burbujas")
-	end
-	if os.clock() - (ultimoFin[jugador] or 0) < S.EsperaEntreSoplidos then
-		return rechazar("")
-	end
-	local dir = limpiarDir(dirCruda)
 	local indice = jugador:GetAttribute("Corral")
 	local personaje = jugador.Character
-	local raiz = personaje and personaje:FindFirstChild("HumanoidRootPart") :: BasePart?
 	local humanoide = personaje and personaje:FindFirstChildOfClass("Humanoid")
-	if not dir or typeof(indice) ~= "number" or not raiz or not humanoide or humanoide.Health <= 0 then
-		return rechazar("")
+	if typeof(indice) ~= "number" or not personaje or not humanoide or humanoide.Health <= 0 then
+		return
 	end
-	local p = Mapa.Plataforma(indice).Position
-	if Vector3.new(raiz.Position.X - p.X, 0, raiz.Position.Z - p.Z).Magnitude > S.RadioPlataforma then
-		return rechazar("Párate en tu plataforma de soplado")
-	end
+
+	-- su lugar en la línea: donde entró (sin pegarse al muro), en la fila de la línea, mirando a +Z
+	local x = math.clamp(raiz.Position.X, -Config.Mapa.CampoX + 2.5, Config.Mapa.CampoX - 2.5)
+	local pos = Vector3.new(x, raiz.Position.Y, Config.Mapa.LineaZ)
+	personaje:PivotTo(CFrame.lookAt(pos, pos + ADELANTE))
+	raiz.AssemblyLinearVelocity = Vector3.zero
 
 	local ahora = os.clock()
 	local s: Sesion = {
-		Inicio = ahora,
-		Ultimo = ahora,
+		Inicio = ahora + S.FundidoSegundos,
+		Ultimo = ahora + S.FundidoSegundos,
 		Izq = 0,
 		Der = 0,
-		Dir = dir,
+		Dir = ADELANTE,
+		Origen = Vector3.new(x, 1, Config.Mapa.LineaZ),
 		Humanoide = humanoide,
 		Velocidad = humanoide.WalkSpeed,
 		Salto = humanoide.JumpPower,
@@ -205,12 +197,33 @@ local function empezar(jugador: Player, dirCruda: any)
 	humanoide.WalkSpeed = 0
 	humanoide.JumpPower = 0
 	humanoide.JumpHeight = 0
-	Remotos.SoplidoCliente:FireClient(jugador, "Empezado", S.DuracionSegundos)
+	Remotos.SoplidoCliente:FireClient(jugador, "Llegada", S.FundidoSegundos)
+	task.delay(S.FundidoSegundos, function()
+		if sesiones[jugador] == s then
+			Remotos.SoplidoCliente:FireClient(jugador, "Empezado", S.DuracionSegundos)
+		end
+	end)
 	-- pequeño margen para que llegue la última tanda de toques por la red
-	task.delay(S.DuracionSegundos + 0.2, terminar, jugador, s)
+	task.delay(S.FundidoSegundos + S.DuracionSegundos + 0.2, terminar, jugador, s)
 end
 
-local function toques(jugador: Player, izqCruda: any, derCruda: any, dirCruda: any)
+-- Vigila la línea: quien la pisa (y puede soplar) empieza; quien sale, puede volver a entrar.
+local function vigilarLinea()
+	for _, jugador in ipairs(Players:GetPlayers()) do
+		local personaje = jugador.Character
+		local raiz = personaje and personaje:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not raiz or not Mapa.EnLinea(raiz.Position) then
+			debeSalir[jugador] = nil
+		elseif not debeSalir[jugador] and not sesiones[jugador] and not ocupado[jugador]
+			and not jugador:GetAttribute("EnRecamara")
+			and os.clock() - (ultimoFin[jugador] or 0) >= S.EsperaEntreSoplidos then
+			-- (si la burbuja anterior sigue volando, espera parado en la línea y empieza al terminar)
+			empezar(jugador, raiz)
+		end
+	end
+end
+
+local function toques(jugador: Player, izqCruda: any, derCruda: any)
 	local s = sesiones[jugador]
 	if not s then
 		return
@@ -218,6 +231,9 @@ local function toques(jugador: Player, izqCruda: any, derCruda: any, dirCruda: a
 	local izq, der = toquesValidos(izqCruda), toquesValidos(derCruda)
 	if not izq or not der then
 		return
+	end
+	if os.clock() < s.Inicio then
+		return -- todavía está oscureciendo la pantalla
 	end
 	local ahora = math.min(os.clock(), s.Inicio + S.DuracionSegundos)
 	local dt = math.max(0, ahora - s.Ultimo)
@@ -228,18 +244,18 @@ local function toques(jugador: Player, izqCruda: any, derCruda: any, dirCruda: a
 	s.Izq = Formulas.PasoBarra(s.Izq, dt, izq)
 	s.Der = Formulas.PasoBarra(s.Der, dt, der)
 	s.Ultimo = ahora
-	local dir = limpiarDir(dirCruda)
-	if dir then
-		s.Dir = dir
-	end
 end
 
 function Soplido.Iniciar()
-	Remotos.Soplido.OnServerEvent:Connect(function(jugador, accion, a, b, c)
-		if accion == "Empezar" then
-			empezar(jugador, a)
-		elseif accion == "Toques" then
-			toques(jugador, a, b, c)
+	Remotos.Soplido.OnServerEvent:Connect(function(jugador, accion, a, b)
+		if accion == "Toques" then
+			toques(jugador, a, b)
+		end
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(0.1)
+			vigilarLinea()
 		end
 	end)
 end
@@ -248,6 +264,7 @@ function Soplido.Salir(jugador: Player)
 	sesiones[jugador] = nil
 	ocupado[jugador] = nil
 	ultimoFin[jugador] = nil
+	debeSalir[jugador] = nil
 end
 
 return Soplido
