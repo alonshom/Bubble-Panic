@@ -3,7 +3,7 @@
 
 local Config = {}
 
-Config.Version = "0.9.0"
+Config.Version = "0.9.1"
 
 -- Nombre del DataStore. En Studio se usa SIEMPRE la copia de prueba. (Guardado: Etapa 2)
 Config.DataStore = {
@@ -39,7 +39,8 @@ Config.Soplido = {
 	EsperaEntreSoplidos = 0.75, -- segundos
 	FundidoSegundos = 0.4, -- al pisar la línea: la pantalla se oscurece y aclara en este tiempo; después empieza
 	IntroSegundos = 3, -- animación de entrada (sacas el pompero del "bolsillo" y lo llevas a la boca); después empieza el soplido
-	InflarSegundos = 0.9, -- al terminar de soplar, la burbuja crece en el pompero antes de salir volando
+	InflarSegundos = 1.6, -- al terminar de soplar, la burbuja crece en el pompero antes de salir volando (cámara en la cabeza)
+	FOVInflar = 55, -- zoom de la cámara mientras la burbuja crece
 	FOV = 70, -- campo de visión normal de la cámara (la entrada y la tarjeta lo cambian y lo devuelven a este)
 	VueloSegundosMin = 2, -- mínimo para alcanzar a ver la burbuja subir de color (Config.Burbuja)
 	VueloSegundosPorStud = 0.012,

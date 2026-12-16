@@ -6,8 +6,8 @@
 --     lo lleva frente a la boca.
 --   Soplando: el pompero frente a la boca, la cabeza empuja con cada soplido y salen burbujitas.
 --   Inflar: soplido largo mientras la burbuja crece en el aro (Efectos.lua la dibuja).
--- Las poses se revisaron con un R15 de bloques en el visor (brazos con Motor6D.Transform, como la
--- calabaza en RecamaraCliente.lua). El pompero es de bloques, hecho aquí (nada de la Toolbox).
+-- Las poses se revisaron con un R15 de bloques en el visor. El brazo se mueve girando la base de cada
+-- articulación (sirve con Motor6D y con el AnimationConstraint nuevo de Roblox; ver buscarJunta). El pompero es de bloques, hecho aquí (nada de la Toolbox).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -87,13 +87,45 @@ type Estado = {
 	ProximaBurbujita: number,
 	Impulso: number,
 	Hasta: number?, -- se guarda en este momento (después de soltar la burbuja)
+	Juntas: { [string]: Junta }, -- hombro, codo, muñeca y cuello (con su posición original)
 }
 local estados: { [Player]: Estado } = {}
 
-local function motor(personaje: Model, parte: string, nombre: string): Motor6D?
+-- Articulaciones del avatar. Roblox tiene DOS tipos: el viejo Motor6D y el nuevo AnimationConstraint
+-- (la "mejora de articulaciones" de los avatares). Las animaciones del avatar escriben su .Transform en
+-- cada cuadro, así que NO lo usamos: giramos la base de la articulación (Motor6D.C0 o el Attachment0
+-- del AnimationConstraint) y guardamos la original para devolverla al terminar.
+type Junta = { Obj: Instance, Orig: CFrame }
+local function buscarJunta(personaje: Model, parte: string, nombre: string): Junta?
 	local p = personaje:FindFirstChild(parte)
 	local m = p and p:FindFirstChild(nombre)
-	return (m and m:IsA("Motor6D")) and m or nil
+	if not (m and (m:IsA("Motor6D") or m:IsA("AnimationConstraint"))) then
+		m = nil
+		for _, d in ipairs(personaje:GetDescendants()) do
+			if d.Name == nombre and (d:IsA("Motor6D") or d:IsA("AnimationConstraint")) then
+				m = d
+				break
+			end
+		end
+	end
+	if m and m:IsA("Motor6D") then
+		return { Obj = m, Orig = m.C0 }
+	elseif m and m:IsA("AnimationConstraint") and m.Attachment0 then
+		return { Obj = m, Orig = m.Attachment0.CFrame }
+	end
+	return nil
+end
+
+local function ponerJunta(j: Junta?, giro: CFrame)
+	if not j then
+		return
+	end
+	local o = j.Obj
+	if o:IsA("Motor6D") then
+		o.C0 = j.Orig * giro
+	elseif o:IsA("AnimationConstraint") and o.Attachment0 then
+		o.Attachment0.CFrame = j.Orig * giro
+	end
 end
 
 local function nuevaPieza(e: Estado, nombre: string, tam: Vector3, desde: CFrame, color: Color3, forma: Enum.PartType?): Pieza
@@ -137,7 +169,14 @@ local function crear(p: Player, personaje: Model, mano: BasePart): Estado
 		Hitos = {},
 		ProximaBurbujita = 0,
 		Impulso = 0,
+		Juntas = {},
 	}
+	for clave, par in pairs({ Hombro = { "RightUpperArm", "RightShoulder" }, Codo = { "RightLowerArm", "RightElbow" }, Muneca = { "RightHand", "RightWrist" }, Cuello = { "Head", "Neck" } }) do
+		local j = buscarJunta(personaje, par[1], par[2])
+		if j then
+			e.Juntas[clave] = j
+		end
+	end
 	local r15 = mano.Name == "RightHand"
 	-- en R6 la mano es el brazo entero: el pompero sale del puño (abajo del brazo)
 	local base = r15 and CFrame.identity or CFrame.new(0, -0.85, 0)
@@ -255,6 +294,17 @@ function Pompero.AroDe(p: Player): CFrame?
 	return nil
 end
 
+-- Punto que mira la cámara en la entrada: el aro del pompero si ya apareció, si no la mano derecha.
+function Pompero.Foco(p: Player): Vector3?
+	local e = estados[p]
+	if e and e.Escala > 0.3 and e.Pelicula.Parent then
+		return e.Pelicula.Position
+	end
+	local personaje = p.Character
+	local mano = personaje and (personaje:FindFirstChild("RightHand") or personaje:FindFirstChild("Right Arm"))
+	return (mano and mano:IsA("BasePart")) and mano.Position or nil
+end
+
 -- Tu avatar sopla más fuerte con cada toque (solo se ve en tu pantalla; los demás soplan parejo).
 function Pompero.Soplo()
 	local e = estados[jugador]
@@ -266,12 +316,10 @@ function Pompero.Soplo()
 	end
 end
 
-local function soltarPose(personaje: Model)
-	for _, par in ipairs({ { "RightUpperArm", "RightShoulder" }, { "RightLowerArm", "RightElbow" }, { "RightHand", "RightWrist" }, { "Head", "Neck" } }) do
-		local m = motor(personaje, par[1], par[2])
-		if m then
-			m.Transform = CFrame.identity
-		end
+-- Devuelve el brazo y el cuello a su lugar original.
+local function soltarPose(e: Estado)
+	for _, j in pairs(e.Juntas) do
+		ponerJunta(j, CFrame.identity)
 	end
 end
 
@@ -377,19 +425,13 @@ local function paso(p: Player, dt: number, ahora: number)
 	elseif est.Escala > 0 then
 		escalar(est, 0)
 	end
-	-- brazo derecho (R15)
-	local hombro = motor(personaje, "RightUpperArm", "RightShoulder")
-	local codo = motor(personaje, "RightLowerArm", "RightElbow")
-	local muneca = motor(personaje, "RightHand", "RightWrist")
-	if hombro and codo and muneca then
-		hombro.Transform = pose.Hombro
-		codo.Transform = pose.Codo
-		muneca.Transform = pose.Muneca
+	-- brazo derecho (R15) y cuello
+	if est.Juntas.Hombro and est.Juntas.Codo and est.Juntas.Muneca then
+		ponerJunta(est.Juntas.Hombro, pose.Hombro)
+		ponerJunta(est.Juntas.Codo, pose.Codo)
+		ponerJunta(est.Juntas.Muneca, pose.Muneca)
 	end
-	local m = motor(personaje, "Head", "Neck")
-	if m then
-		m.Transform = CFrame.Angles(-rad(7) * cuello, 0, 0) * CFrame.new(0, 0, -0.12 * cuello)
-	end
+	ponerJunta(est.Juntas.Cuello, CFrame.Angles(-rad(7) * cuello, 0, 0) * CFrame.new(0, 0, -0.12 * cuello))
 end
 
 function Pompero.Iniciar()

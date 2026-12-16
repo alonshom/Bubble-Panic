@@ -2,7 +2,7 @@
 
 Marca con [x] lo terminado. El Claude que termine algo lo actualiza aquí y hace commit.
 
-Etapa actual: **3 (arte estilo STUD)** + v0.9.0 (animación del pompero, burbuja que crece, ¡PLOP! y tarjeta nueva) + v0.8.0 (la burbuja sube de color y el animal aparece en tus brazos) + v0.7.1 (pasillo hundido bajo la línea, como el video) + v0.7.0 (línea de soplado) + v0.6.2 (barras de colores, calabaza prolija e inflable, x2 con brillo) + v0.6.1 (calabaza sin botones, 👆 x2, soplido 5 s, barras juntas) + v0.6.0 (la Recámara de Globos ahora es la Calabaza de Entrenamiento: el avatar la abraza y sopla por la boquilla; Barro, Plata, Oro, Diamante con alas...)
+Etapa actual: **3 (arte estilo STUD)** + v0.9.1 (brazo que sí se mueve + cámaras nuevas) + v0.9.0 (animación del pompero, burbuja que crece, ¡PLOP! y tarjeta nueva) + v0.8.0 (la burbuja sube de color y el animal aparece en tus brazos) + v0.7.1 (pasillo hundido bajo la línea, como el video) + v0.7.0 (línea de soplado) + v0.6.2 (barras de colores, calabaza prolija e inflable, x2 con brillo) + v0.6.1 (calabaza sin botones, 👆 x2, soplido 5 s, barras juntas) + v0.6.0 (la Recámara de Globos ahora es la Calabaza de Entrenamiento: el avatar la abraza y sopla por la boquilla; Barro, Plata, Oro, Diamante con alas...)
 
 ## Etapa 0 — Preparación
 - [x] Repositorio en GitHub (alonshom/Bubble-Panic)
@@ -90,6 +90,21 @@ Etapa actual: **3 (arte estilo STUD)** + v0.9.0 (animación del pompero, burbuja
       panel de la recámara se achican en pantallas chicas para no encimarse
 - [x] Revisado sin Studio: compila, chequeo de tipos de Roblox, mapa armado en un Roblox simulado (sin caras que
       parpadeen) y vistas 3D desde la plataforma
+- [ ] Probar en Studio (2 jugadores) y en celular
+
+## v0.9.1 — arreglo del brazo + cámaras en el orden que pidió el usuario
+- [x] Bug: el pompero quedaba quieto en la mano (no llegaba a la boca). Causa: Roblox cambió las
+      articulaciones del avatar (AnimationConstraint en vez de Motor6D) y las animaciones pisan .Transform.
+      Ahora Pompero.lua gira la BASE de la articulación (Motor6D.C0 o Attachment0 del AnimationConstraint) y
+      la devuelve al terminar. Sirve con los dos tipos. Solo R15 (en R6 no se mueve el brazo).
+- [x] Cámaras (Soplar.lua / Efectos.lua): 1) la entrada ENFOCA EL POMPERO (sacarlo, levantarlo, llevarlo a
+      la boca) y vuelve detrás; 2) soplido con las barras; 3) primer plano de la CABEZA mientras la burbuja
+      crece (InflarSegundos 0.9 → 1.6, FOVInflar 55); 4) la cámara se va a DONDE CAE la burbuja: la ves
+      llegar, tocar el piso y explotar; 5) tarjeta.
+- [x] Revisado sin Studio: compila, tipos, y tomas de la entrada en el visor
+      (arte/referencias/linea/camara_entrada_v091.png)
+- [ ] Pendiente: RecamaraCliente.lua (abrazo a la calabaza) usa el mismo .Transform → probablemente tampoco
+      mueve los brazos. Preguntar al usuario antes de cambiarlo.
 - [ ] Probar en Studio (2 jugadores) y en celular
 
 ## v0.9.0 — animaciones de la línea como el video de ejemplo (sin cambiar mecánicas)
@@ -222,6 +237,8 @@ Etapa actual: **3 (arte estilo STUD)** + v0.9.0 (animación del pompero, burbuja
 - [ ] Probar en Studio (2 jugadores) y en celular
 
 ## Registro (lo más nuevo arriba)
+- v0.9.1: el brazo ahora sí lleva el pompero a la boca (articulaciones nuevas de Roblox); cámaras: pompero →
+  soplido → cabeza creando la burbuja → donde cae y explota → tarjeta. Falta probar en Studio.
 - v0.9.0: animación de entrada con pompero (mano derecha), burbuja que crece según la fuerza, ¡PLOP! con
   pedacitos del piso y tarjeta nueva con rayos como el video. Falta probar en Studio.
 - v0.8.1: la base gris vieja del lugar tapaba el pasillo hundido; ahora se baja sola al armar el mapa.

@@ -2,8 +2,8 @@
 -- El cliente solo MUESTRA una predicción; el servidor calcula el resultado real.
 -- LÍNEA DE SOPLADO: cuando el servidor avisa "Llegada" (pisaste la línea), la pantalla se oscurece,
 -- la cámara queda FIJA detrás del avatar mirando derecho al pasillo, se esconden los botones de los
--- lados y, al aclarar, viene la ANIMACIÓN DE ENTRADA (3 s): la cámara gira alrededor del avatar mientras
--- saca el pompero y lo lleva a la boca (Pompero.lua), se acerca a la cara y vuelve detrás del avatar.
+-- lados y, al aclarar, viene la ANIMACIÓN DE ENTRADA (3 s): la cámara enfoca el pompero mientras el
+-- avatar lo saca y lo lleva a la boca (Pompero.lua), se acerca a la cara y vuelve detrás del avatar.
 -- Recién ahí empieza el soplido ("Empezado"). La burbuja va siempre derecho.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -71,16 +71,20 @@ local function ponerCamara()
 	end
 end
 
--- Cámara de la animación de entrada. Gira alrededor del avatar (que mira a +Z; su mano derecha queda
--- hacia -X): empieza detrás a la izquierda, pasa por su derecha, se acerca a la cara con el pompero
--- (con zoom) y vuelve rápido a quedar detrás. Cada fila: { u, ángulo°, distancia, altura, mira a la cara (0..1), campo de visión }
+-- Cámara de la animación de entrada: ENFOCA EL POMPERO. Va por la derecha del avatar (que mira a +Z; su
+-- mano derecha queda hacia -X) siguiendo la mano: baja al "bolsillo", ¡puf! aparece el pompero, lo
+-- levanta bien alto y lo lleva a la boca; ahí la cámara queda cerca de la cara con el pompero y al final
+-- vuelve rápido detrás del avatar para el soplido.
+-- Cada fila: { u, ángulo°, distancia, altura, mira al pompero (1) o a la cara (0), campo de visión }
 -- (ángulo 0 = detrás, 90 = a su derecha, 180 = de frente)
 local TOMAS = {
-	{ 0.00, -35, 10, 4.2, 0, 70 },
-	{ 0.30, 55, 7, 3.2, 0.3, 66 },
-	{ 0.55, 110, 5.2, 2.6, 0.7, 58 },
-	{ 0.80, 130, 3.6, 1.7, 1, 48 },
-	{ 0.86, 132, 3.4, 1.7, 1, 46 },
+	{ 0.00, 95, 7.5, 1.8, 0.5, 62 }, -- a su derecha, de cuerpo entero
+	{ 0.22, 115, 6.0, 0.6, 1, 52 }, -- baja: la mano va al "bolsillo"
+	{ 0.36, 112, 5.6, 0.8, 1, 50 }, -- ¡puf! aparece el pompero
+	{ 0.52, 112, 6.2, 1.2, 1, 58 }, -- lo levanta bien alto
+	{ 0.66, 120, 5.6, 1.6, 0.8, 54 }, -- lo baja hacia la boca
+	{ 0.80, 130, 3.6, 1.7, 0.35, 48 }, -- de cerca: cara + pompero en la boca
+	{ 0.87, 132, 3.4, 1.7, 0.35, 46 },
 }
 local function camaraIntro(u: number): (CFrame, number)
 	local r = raiz()
@@ -91,6 +95,7 @@ local function camaraIntro(u: number): (CFrame, number)
 	local personaje = jugador.Character
 	local cabeza = personaje and personaje:FindFirstChild("Head") :: BasePart?
 	local cara = (cabeza and cabeza.Position or p + Vector3.new(0, 1.5, 0)) + Vector3.new(0, 0, 0.6)
+	local foco = Pompero.Foco(jugador) or cara
 	local function toma(f): (CFrame, number)
 		local ang = math.rad(f[2])
 		-- detrás = -Z; a su derecha = -X
@@ -99,7 +104,7 @@ local function camaraIntro(u: number): (CFrame, number)
 		-- sin meterse en los muros si estás parado en la orilla de la línea
 		local borde = Config.Mapa.CampoX - 1
 		pos = Vector3.new(math.clamp(pos.X, -borde, borde), pos.Y, pos.Z)
-		local mira = (p + Vector3.new(0, 1.2, 0)):Lerp(cara, f[5])
+		local mira = cara:Lerp(foco, f[5])
 		return CFrame.lookAt(pos, mira), f[6]
 	end
 	local ultima = TOMAS[#TOMAS]
@@ -359,8 +364,10 @@ function Soplar.Iniciar()
 			local cf, fov = camaraIntro(u)
 			local camara = Workspace.CurrentCamera
 			camara.CameraType = Enum.CameraType.Scriptable
-			camara.CFrame = cf
-			camara.FieldOfView = fov
+			-- suave: la mano se mueve rápido y la cámara la sigue sin tirones
+			local k = math.clamp(dt * 10, 0, 1)
+			camara.CFrame = camara.CFrame:Lerp(cf, k)
+			camara.FieldOfView += (fov - camara.FieldOfView) * k
 		elseif camaraFija then
 			ponerCamara()
 		end

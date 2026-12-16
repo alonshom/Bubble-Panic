@@ -1,7 +1,8 @@
 -- Efectos: la burbuja CRECE en el pompero (más grande con más fuerza), vuela en arco SUBIENDO DE COLOR
 -- (blanco, verde, azul, morado, dorado, arcoíris; lo sorteó el servidor, ver Config.Burbuja), sus saltos
 -- de variante (gigante, de oro) y el ¡PLOP! al tocar el piso (aro, gotitas, letras y pedacitos del piso
--- de esa zona). Para TU burbuja: la cámara la sigue, rayitas de velocidad y un cartel arriba (zona y suerte).
+-- de esa zona). Para TU burbuja: la cámara enfoca la cabeza del avatar mientras la burbuja crece, después
+-- se va a donde va a caer (la ves llegar y explotar), con rayitas de velocidad y un cartel (zona y suerte).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -85,6 +86,28 @@ local function rayita()
 	Debris:AddItem(f, 0.3)
 end
 
+-- Cámara mientras TU burbuja crece en el pompero: de cerca, enfocando la cabeza del avatar (desde
+-- adelante a su derecha) y alejándose un poco a medida que la burbuja crece.
+local function camaraInflar(camara: Camera, centro: Vector3, r: number, dt: number)
+	local personaje = jugador.Character
+	local cabeza = personaje and personaje:FindFirstChild("Head") :: BasePart?
+	local raiz = personaje and personaje:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not (cabeza and raiz) then
+		return
+	end
+	camara.CameraType = Enum.CameraType.Scriptable
+	local adelante = raiz.CFrame.LookVector * Vector3.new(1, 0, 1)
+	adelante = adelante.Magnitude > 0.1 and adelante.Unit or Vector3.zAxis
+	local derecha = raiz.CFrame.RightVector
+	local dir = (adelante * 0.64 + derecha * 0.77).Unit
+	local pos = cabeza.Position + dir * (4 + r * 1.1) + Vector3.new(0, 0.4 + r * 0.25, 0)
+	local borde = Config.Mapa.CampoX - 1
+	pos = Vector3.new(math.clamp(pos.X, -borde, borde), pos.Y, pos.Z)
+	local k = math.clamp(dt * 8, 0, 1)
+	camara.CFrame = camara.CFrame:Lerp(CFrame.lookAt(pos, cabeza.Position:Lerp(centro, 0.5)), k)
+	camara.FieldOfView += (Config.Soplido.FOVInflar - camara.FieldOfView) * k
+end
+
 -- La burbuja: primero CRECE en el aro del pompero (inflar segundos, hasta `tamano` según la fuerza
 -- del soplido) y después vuela en arco hasta tocar el piso, subiendo de color (Config.Burbuja).
 local function vuelo(origen: Vector3, destino: Vector3, duracion: number, userId: number?, escalones: { string }?, variantes: { string }?, tamanoFinal: number?, inflar: number?)
@@ -155,6 +178,9 @@ local function vuelo(origen: Vector3, destino: Vector3, duracion: number, userId
 			salida = centro
 			burbuja.CFrame = CFrame.new(centro)
 			burbuja.Size = Vector3.new(r * (1 + 0.05 * math.sin(t * 25)), r * (1 - 0.05 * math.sin(t * 25)), r)
+			if mia then
+				camaraInflar(camara, centro, r, dt)
+			end
 			return
 		end
 		if not despego then
@@ -206,11 +232,19 @@ local function vuelo(origen: Vector3, destino: Vector3, duracion: number, userId
 			texto.TextColor3 = color
 		end
 		if mia and c then
+			-- la cámara sale de la cara del avatar, sigue un poquito a la burbuja y se va a esperarla
+			-- donde va a caer: la ves llegar, tocar el piso y explotar
 			local adelante = (llegada - salida) * Vector3.new(1, 0, 1)
 			adelante = adelante.Magnitude > 0.1 and adelante.Unit or Vector3.new(0, 0, 1)
 			local lejos = 10 + tamBase * 1.2
-			local objetivo = CFrame.lookAt(pos - adelante * lejos + Vector3.new(0, 4 + tamBase * 0.4, 0), pos + adelante * 6)
-			camara.CFrame = camara.CFrame:Lerp(objetivo, math.clamp(dt * 8, 0, 1))
+			local sigue = pos - adelante * lejos + Vector3.new(0, 4 + tamBase * 0.4, 0)
+			local espera = llegada - adelante * (14 + tamBase * 1.5) + Vector3.new(0, 6 + tamBase * 0.6, 0)
+			local w = math.clamp((a - 0.1) / 0.55, 0, 1)
+			w = w * w * (3 - 2 * w)
+			local objetivo = CFrame.lookAt(sigue:Lerp(espera, w), (pos + adelante * 6):Lerp(pos:Lerp(llegada, 0.5), w))
+			local k = math.clamp(dt * 6, 0, 1)
+			camara.CFrame = camara.CFrame:Lerp(objetivo, k)
+			camara.FieldOfView += (Config.Soplido.FOV - camara.FieldOfView) * k
 			if a < 0.97 and os.clock() >= proximaRayita then
 				proximaRayita = os.clock() + 0.045
 				rayita()
