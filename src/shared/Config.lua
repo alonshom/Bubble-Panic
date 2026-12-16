@@ -382,6 +382,15 @@ Config.Skins = {} -- Etapa 10
 
 -- Sonidos: sube los archivos de arte/audio con el Asset Manager y pega aquí los IDs
 -- ("rbxassetid://123..."). Vacío = no suena (el juego funciona igual).
+-- ESTILO STUD (referencias del usuario en arte/referencias/estilo_stud): tacos cuadrados en todas las
+-- piezas del mapa. La textura (arte/texturas/stud_color.png y stud_normal.png) va en un MaterialVariant
+-- que crea Rojo en MaterialService (default.project.json). Sin las imágenes subidas a Roblox se ve liso.
+Config.Estilo = {
+	Variante = "BurbujaStud", -- nombre del MaterialVariant (igual que en default.project.json)
+	StudsPorCuadro = 3, -- tamaño del cuadro de la textura (2x2 tacos): 3 = cada taco mide 1,5 studs
+	Activo = false, -- se prende cuando las 2 imágenes estén subidas a Roblox y sus ids en default.project.json
+}
+
 Config.Sonidos = {
 	Musica = "rbxassetid://78614696540056", -- musica_pompas.ogg (144 BPM, en bucle)
 	MusicaVolumen = 0.35,

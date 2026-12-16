@@ -726,6 +726,52 @@ local function luces()
 	end
 end
 
+-- ───────────────────────────── estilo STUD
+-- Las piezas de plástico del mapa usan el MaterialVariant de tacos (Config.Estilo). No se tocan: neón,
+-- vidrio, piezas invisibles ni los animales (tienen su propio estilo aprobado).
+local function esAnimal(p: Instance): boolean
+	local a = p.Parent
+	while a and a ~= carpeta do
+		if a:GetAttribute("Anim") ~= nil or a.Name == "Animales" then
+			return true
+		end
+		a = a.Parent
+	end
+	return false
+end
+
+local function stud(p: Instance)
+	if not p:IsA("BasePart") or p:IsA("Terrain") then
+		return
+	end
+	if p.Material ~= Enum.Material.SmoothPlastic and p.Material ~= Enum.Material.Plastic then
+		return
+	end
+	if p.Transparency >= 0.95 or esAnimal(p) then
+		return
+	end
+	p.Material = Enum.Material.Plastic
+	p.MaterialVariant = Config.Estilo.Variante
+end
+
+local function aplicarEstilo()
+	if not Config.Estilo.Activo then
+		return
+	end
+	local MaterialService = game:GetService("MaterialService")
+	local variante = MaterialService:FindFirstChild(Config.Estilo.Variante)
+	if variante and variante:IsA("MaterialVariant") then
+		variante.StudsPerTile = Config.Estilo.StudsPorCuadro
+	end
+	for _, d in ipairs(carpeta:GetDescendants()) do
+		stud(d)
+	end
+	-- lo que se construya después (corral ampliado, calabaza mejorada...) también
+	carpeta.DescendantAdded:Connect(function(d)
+		task.defer(stud, d) -- después de que su script termine de pintarla
+	end)
+end
+
 function Mapa.Construir()
 	local viejo = Workspace:FindFirstChild("Mapa")
 	if viejo then
@@ -758,6 +804,7 @@ function Mapa.Construir()
 	if spawn then
 		spawn.Position = Vector3.new(M.PlazaX, 1, M.PlazaZ)
 	end
+	aplicarEstilo()
 end
 
 function Mapa.Carpeta(nombre: string): Instance
