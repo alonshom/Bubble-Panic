@@ -315,6 +315,7 @@ Config.Recamara = {
 	Tamano = 0.94, -- escala de la calabaza: con 0.94 la boquilla queda a 4 studs del piso (la alcanza un avatar normal inclinado)
 	PuestoAtras = 2.1, -- el avatar sopla parado así de atrás del centro de la calabaza, mirando a las plataformas
 	RadioQuieto = 2, -- si algo te empuja así de lejos de tu puesto, dejas de soplar (caminar no se puede: velocidad 0)
+	Inflar = 0.07, -- con cada soplido la calabaza se hincha hasta +7% y se deshincha al tomar aire
 	SoploSegundos = 2.4, -- cada soplido (soplar y tomar aire) dura esto (la mitad con el x2 del 👆)
 }
 

@@ -14,7 +14,6 @@ local Calabaza = {}
 
 local ESCALA = Config.Recamara.Tamano -- las medidas de abajo son para tamaño 1
 local TAN = math.tan(math.rad(22.5)) -- medio lado de un octágono = apotema x esto
-local ARRIBA = Vector3.yAxis
 
 -- Perfil del cuerpo: { altura, apotema del octágono }. Entre dos puntos seguidos va un prisma (misma
 -- apotema) o un tronco con caras inclinadas. Bola de abajo, cintura (ahí va el cordón), bola de
@@ -87,22 +86,41 @@ local function prisma(base: Vector3, a: number, y0: number, y1: number, tipo: st
 	return primera :: BasePart
 end
 
--- Tronco: va de la apotema a0 (abajo, en y0) a la a1 (arriba, en y1): en cada una de las 8 caras,
--- una cuña inclinada. Por dentro queda hueco, pero no se ve: arriba y abajo lo tapan los tramos
--- vecinos (y arriba de todo, el hoyo de la boquilla).
+-- Tronco: va de la apotema a0 (abajo, en y0) a la a1 (arriba, en y1). Cada una de sus 8 caras es un
+-- TRAPECIO exacto (más ancho del lado de la bola) hecho con una placa al medio y dos cuñas triangulares
+-- a los lados: así los bordes de caras vecinas calzan justo, sin huecos ni puntas que se salgan. Las
+-- placas tienen GROSOR hacia adentro; por dentro queda hueco, pero no se ve: arriba y abajo lo tapan
+-- los tramos vecinos (y arriba de todo, el hoyo de la boquilla).
+local GROSOR = 0.15
 local function tronco(base: Vector3, a0: number, a1: number, y0: number, y1: number, padre: Instance)
-	local chica, grande = math.min(a0, a1), math.max(a0, a1)
-	local alto = y1 - y0
-	local ancho = (a0 + a1) * TAN -- el ancho de la cara a media altura
-	local abre = a0 > a1 -- más ancha abajo (la parte de arriba de una bola)
 	for k = 0, 7 do
 		local n = normal(k)
-		local pos = base + n * ((a0 + a1) / 2) + Vector3.new(0, y0 + alto / 2, 0)
-		-- la cara llena de la cuña va hacia dentro (Z) y su base (Y-) en el lado ancho del tronco
-		local vy = abre and ARRIBA or -ARRIBA
-		local vz = -n
-		local vx = vy:Cross(vz)
-		pieza("WedgePart", "Cuerpo", "Cuerpo", Vector3.new(ancho, alto, grande - chica), CFrame.fromMatrix(pos, vx, vy, vz), padre)
+		local u = Vector3.new(-n.Z, 0, n.X) -- a lo largo de la cara (horizontal)
+		-- borde ancho (cw, ww) y borde angosto (cn, wn) de la cara
+		local cAbajo = base + n * a0 + Vector3.new(0, y0, 0)
+		local cArriba = base + n * a1 + Vector3.new(0, y1, 0)
+		local cw, cn, ww, wn = cAbajo, cArriba, 2 * a0 * TAN, 2 * a1 * TAN
+		if a1 > a0 then
+			cw, cn, ww, wn = cArriba, cAbajo, wn, ww
+		end
+		local v = (cn - cw).Unit -- sube por la cara, del borde ancho al angosto
+		local largo = (cn - cw).Magnitude
+		local fuera = u:Cross(v)
+		if fuera:Dot(n) < 0 then
+			fuera = -fuera
+		end
+		local adentro = -fuera * (GROSOR / 2)
+		-- la placa del medio (ancho del borde angosto)
+		pieza("Part", "Cuerpo", "Cuerpo", Vector3.new(wn, largo, GROSOR), CFrame.fromMatrix((cw + cn) / 2 + adentro, u, v, u:Cross(v)), padre)
+		-- las dos cuñas de los lados: su ángulo recto va junto a la placa, en el borde ancho
+		local ala = (ww - wn) / 2
+		if ala > 0.001 then
+			for _, lado in ipairs({ 1, -1 }) do
+				local z = -u * lado -- hacia la placa
+				local centro = cw + u * (lado * (wn + ww) / 4) + v * (largo / 2) + adentro
+				pieza("WedgePart", "Cuerpo", "Cuerpo", Vector3.new(GROSOR, largo, ala), CFrame.fromMatrix(centro, v:Cross(z), v, z), padre)
+			end
+		end
 	end
 end
 
@@ -113,7 +131,7 @@ local function tramo(a: Vector3, b: Vector3, costado: Vector3, grueso: number, p
 	local medio = (a + b) / 2
 	local atras = (a - b).Unit
 	local derecha = costado:Cross(atras).Unit
-	pieza("Part", "Cordon", "Cordon", Vector3.new(grueso, grueso, math.max(0.05, largo - 0.03)), CFrame.fromMatrix(medio, derecha, atras:Cross(derecha), atras), padre)
+	pieza("Part", "Cordon", "Cordon", Vector3.new(grueso, grueso, math.max(0.05, largo - 0.02)), CFrame.fromMatrix(medio, derecha, atras:Cross(derecha), atras), padre)
 end
 
 -- Cordón: dos vueltas de cuadritos en la cintura, nudo adelante a la derecha y dos colas que bajan
@@ -135,17 +153,20 @@ local function cordon(base: Vector3, padre: Instance)
 	local n = normal(1)
 	local nudo = base + n * 1.17 + Vector3.new(0, 2.6, 0)
 	pieza("Part", "Cordon", "Cordon", Vector3.new(0.42, 0.42, 0.34), CFrame.lookAt(nudo, nudo + n), padre)
-	local nudo2 = base + n * 1.3 + Vector3.new(0, 2.38, 0)
-	pieza("Part", "Cordon", "Cordon", Vector3.new(0.34, 0.3, 0.3), CFrame.lookAt(nudo2, nudo2 + n) * CFrame.Angles(0, 0, math.rad(20)), padre)
-	-- las dos colas: bajan pegadas por fuera de la bola
+	local nudo2 = base + n * 1.2 + Vector3.new(0, 2.32, 0)
+	pieza("Part", "Cordon", "Cordon", Vector3.new(0.3, 0.2, 0.28), CFrame.lookAt(nudo2, nudo2 + n), padre)
+	-- las dos colas: cuelgan del nudo como un cordón de verdad: bajan pegadas a la bola hasta su parte
+	-- más ancha y desde ahí caen derecho (nunca vuelven a meterse). Pasos cortos: sin puntas que se salgan.
 	for c, cola in ipairs({ { Grados = 50, Hasta = 0.85 }, { Grados = 38, Hasta = 1.35 } }) do
 		local a = math.rad(cola.Grados)
 		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
 		local puntos = {}
-		local y = 2.35
+		local y = 2.22
+		local radio = 0
 		while y >= cola.Hasta - 0.01 do
-			table.insert(puntos, base + dir * (apotema(y) / math.cos(math.rad(math.abs(cola.Grados - 45))) + 0.17) + Vector3.new(0, y, 0))
-			y -= 0.3
+			radio = math.max(radio, apotema(y) / math.cos(math.rad(math.abs(cola.Grados - 45))) + 0.13)
+			table.insert(puntos, base + dir * radio + Vector3.new(0, y, 0))
+			y -= 0.2
 		end
 		for i = 1, #puntos - 1 do
 			tramo(puntos[i], puntos[i + 1], Vector3.new(-dir.Z, 0, dir.X), 0.2, padre)
@@ -227,6 +248,7 @@ end
 function Calabaza.Construir(base: Vector3, padre: Instance): Model
 	local m = Instance.new("Model")
 	m.Name = "Calabaza"
+	m:SetAttribute("Base", base) -- el cliente la infla y desinfla desde aquí (el centro del piso)
 	origen = base
 	for i = 1, #PERFIL - 1 do
 		local a, b = PERFIL[i], PERFIL[i + 1]

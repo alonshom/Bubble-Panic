@@ -41,8 +41,17 @@ local function hayBotonCerca(): boolean
 end
 
 local panel: Frame
-local barraIzq: Frame
-local barraDer: Frame
+local barraIzq: { Frame } -- los 5 rellenos de cada barra (de abajo hacia arriba)
+local barraDer: { Frame }
+
+-- Cada barra son 5 cuadritos apilados que se encienden a medida que se llena (de abajo hacia arriba).
+local TRAMOS = {
+	Color3.fromRGB(235, 55, 55), -- rojo
+	Color3.fromRGB(255, 145, 35), -- naranjo
+	Color3.fromRGB(255, 220, 45), -- amarillo
+	Color3.fromRGB(30, 140, 65), -- verde oscuro
+	Color3.fromRGB(90, 230, 90), -- verde
+}
 local cuenta: TextLabel
 local prediccion: TextLabel
 local marca: Part
@@ -137,7 +146,7 @@ end
 -- Las dos barras van JUNTAS en el centro de la pantalla (lado 0 = izquierda, 1 = derecha), separadas
 -- por SEPARACION píxeles. Para soplar se toca la MITAD de la pantalla de cada lado (ver crearZona).
 local SEPARACION = 14
-local function crearBarra(nombre: string, lado: number, tecla: string): Frame
+local function crearBarra(nombre: string, lado: number, tecla: string): { Frame }
 	local C = Interfaz.Crear
 	local marco = C("Frame", {
 		Name = nombre,
@@ -152,17 +161,44 @@ local function crearBarra(nombre: string, lado: number, tecla: string): Frame
 	C("UISizeConstraint", { MinSize = Vector2.new(80, 140), MaxSize = Vector2.new(130, 380) }, marco)
 	Interfaz.Redondear(marco, 18)
 	Interfaz.Borde(marco, 4)
-	local relleno = C("Frame", {
-		Name = "Relleno",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0.97),
-		Size = UDim2.fromScale(0.82, 0),
-		BackgroundColor3 = Color3.fromRGB(120, 210, 255),
-		ZIndex = 3,
-	}, marco)
-	Interfaz.Redondear(relleno, 12)
+	-- los 5 cuadritos: apagados se ven oscuritos (se nota el color); el relleno sube adentro de cada uno
+	local zona = C("Frame", { Name = "Tramos", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.97), Size = UDim2.fromScale(0.82, 0.94), ZIndex = 3 }, marco)
+	local rellenos = {}
+	local hueco = 0.025 -- separación entre cuadritos (fracción del alto)
+	for i, color in ipairs(TRAMOS) do
+		local alto = (1 - hueco * (#TRAMOS - 1)) / #TRAMOS
+		local cuadro = C("Frame", {
+			Name = "Tramo" .. i,
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.fromScale(0, 1 - (i - 1) * (alto + hueco)),
+			Size = UDim2.fromScale(1, alto),
+			BackgroundColor3 = color:Lerp(Color3.new(0, 0, 0), 0.55),
+			BackgroundTransparency = 0.35,
+			ClipsDescendants = true,
+			ZIndex = 3,
+		}, zona)
+		Interfaz.Redondear(cuadro, 6)
+		local relleno = C("Frame", {
+			Name = "Relleno",
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.fromScale(0, 1),
+			Size = UDim2.fromScale(1, 0),
+			BackgroundColor3 = color,
+			BorderSizePixel = 0,
+			ZIndex = 4,
+		}, cuadro)
+		rellenos[i] = relleno
+	end
 	Interfaz.Texto({ Text = tecla, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 1, 6), Size = UDim2.new(1, 0, 0, 40), ZIndex = 3 }, marco)
-	return relleno
+	return rellenos
+end
+
+-- Llena los cuadritos de una barra según v (0..1).
+local function pintarBarra(rellenos: { Frame }, v: number)
+	local n = #rellenos
+	for i, r in ipairs(rellenos) do
+		r.Size = UDim2.fromScale(1, math.clamp(v * n - (i - 1), 0, 1))
+	end
 end
 
 -- Celular: la mitad izquierda de la pantalla es el pulmón izquierdo y la derecha el derecho. Cada toque
@@ -182,15 +218,6 @@ local function crearZona(nombre: string, lado: number)
 			tocar(lado == 0 and "Izq" or "Der")
 		end
 	end)
-end
-
-local function colorBarra(v: number): Color3
-	if v > 0.75 then
-		return Color3.fromRGB(110, 240, 140)
-	elseif v > 0.4 then
-		return Color3.fromRGB(120, 210, 255)
-	end
-	return Color3.fromRGB(255, 170, 90)
 end
 
 function Soplar.Iniciar()
@@ -257,10 +284,8 @@ function Soplar.Iniciar()
 		end
 		izq = Formulas.PasoBarra(izq, dt, 0)
 		der = Formulas.PasoBarra(der, dt, 0)
-		barraIzq.Size = UDim2.fromScale(0.82, 0.94 * izq)
-		barraDer.Size = UDim2.fromScale(0.82, 0.94 * der)
-		barraIzq.BackgroundColor3 = colorBarra(izq)
-		barraDer.BackgroundColor3 = colorBarra(der)
+		pintarBarra(barraIzq, izq)
+		pintarBarra(barraDer, der)
 		local resta = math.max(0, finLocal - os.clock())
 		cuenta.Text = string.format("%.1f", resta)
 

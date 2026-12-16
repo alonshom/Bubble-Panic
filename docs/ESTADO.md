@@ -2,7 +2,7 @@
 
 Marca con [x] lo terminado. El Claude que termine algo lo actualiza aquí y hace commit.
 
-Etapa actual: **3 (arte estilo STUD)** + v0.6.1 (calabaza sin botones, 👆 x2, soplido 5 s, barras juntas) + v0.6.0 (la Recámara de Globos ahora es la Calabaza de Entrenamiento: el avatar la abraza y sopla por la boquilla; Barro, Plata, Oro, Diamante con alas...)
+Etapa actual: **3 (arte estilo STUD)** + v0.6.2 (barras de colores, calabaza prolija e inflable, x2 con brillo) + v0.6.1 (calabaza sin botones, 👆 x2, soplido 5 s, barras juntas) + v0.6.0 (la Recámara de Globos ahora es la Calabaza de Entrenamiento: el avatar la abraza y sopla por la boquilla; Barro, Plata, Oro, Diamante con alas...)
 
 ## Etapa 0 — Preparación
 - [x] Repositorio en GitHub (alonshom/Bubble-Panic)
@@ -92,6 +92,19 @@ Etapa actual: **3 (arte estilo STUD)** + v0.6.1 (calabaza sin botones, 👆 x2, 
       parpadeen) y vistas 3D desde la plataforma
 - [ ] Probar en Studio (2 jugadores) y en celular
 
+## v0.6.2 — barras de colores, calabaza prolija, se infla al soplar y x2 con brillo
+- [x] v0.6.1 probada en Studio (PC) por el usuario: barras juntas OK, 👆 cada 10 s OK, avatar morado OK, saltar = salir OK
+- [x] Barras de pulmón: 5 cuadritos apilados (rojo, naranjo, amarillo, verde oscuro, verde) que se encienden al llenarse
+- [x] Calabaza prolija: cada cara inclinada es un trapecio exacto (placa + 2 cuñas), ya no hay puntas que se salen ni
+      huecos en V; colas del cordón cuelgan derecho con pasos cortos; nudo sin girar. Antes/después en
+      arte/referencias/calabaza/antes_despues_v062.png
+- [x] Al soplar: la calabaza se infla (+7%, Config.Recamara.Inflar) y se desinfla al tomar aire; la cabeza del avatar
+      empuja en 3 bocanadas, se mece y se levanta al tomar aire
+- [x] x2 del 👆: morado con borde BLANCO, destellos y luz morada (todos lo ven)
+- [x] Revisado sin Studio: compila, chequeo de tipos sin errores nuevos, fotos 3D de la calabaza nueva
+- [ ] Probar en Studio y en celular (incluido tocar las mitades de la pantalla)
+- [ ] Pendiente: cambiar las plataformas por una LÍNEA DE SOPLADO (esperando video del usuario en Google Drive)
+
 ## v0.6.1 — calabaza sin botones, 👆 x2, soplido de 5 s y barras juntas
 - [x] Soplido de burbujas: 5 segundos (Config.Soplido.DuracionSegundos)
 - [x] Las dos barras juntas en el centro de la pantalla; en celular se toca la mitad izquierda o derecha (zonas
@@ -148,6 +161,8 @@ Etapa actual: **3 (arte estilo STUD)** + v0.6.1 (calabaza sin botones, 👆 x2, 
 - [ ] Probar en Studio (2 jugadores) y en celular
 
 ## Registro (lo más nuevo arriba)
+- v0.6.2: barras de 5 colores, calabaza prolija (caras en trapecio), se infla al soplar, cabeza que se mueve y x2 con
+  borde blanco y destellos. v0.6.1 probada en Studio (PC): todo OK. Falta probar v0.6.2.
 - v0.6.1: calabaza sin botones (farmea sola, saltar = salir, 15 min inactivo = fuera), círculo 👆 x2 morado,
   soplido de 5 s y barras juntas en el centro. Falta probar en Studio.
 - v0.6.0: la Recámara de Globos ahora es la Calabaza de Entrenamiento (fotos del usuario): el avatar la abraza y

@@ -7,6 +7,8 @@
 -- ANIMACIÓN DE SOPLAR (todos la ven): el servidor pone al avatar detrás de su calabaza; aquí la abraza,
 -- se inclina y sopla por la boquilla (le sale aire de la boca), toma aire y vuelve a soplar. Con cada
 -- soplido sale una bocanada de aire por la boquilla.
+-- La cabeza se mueve con cada bocanada y la calabaza SE INFLA mientras soplas y se desinfla al tomar
+-- aire (sin crecer de verdad: vuelve a su tamaño).
 -- LAS CALABAZAS: las alas (desde Diamante) aletean, la de Arcoíris cambia de color y, al mejorar,
 -- la calabaza suelta una lluvia de destellos.
 local Players = game:GetService("Players")
@@ -140,8 +142,13 @@ end
 
 -- ───────────────────────────── las calabazas de todos los corrales
 
-type Calabaza = { Corral: Model, Recamara: Model, Centro: BasePart?, Cuerpo: { BasePart }, Alas: { BasePart }, Bocanada: ParticleEmitter?, Mejora: ParticleEmitter?, Nivel: number? }
+type Calabaza = { Corral: Model, Recamara: Model, Centro: BasePart?, Cuerpo: { BasePart }, Alas: { BasePart }, Bocanada: ParticleEmitter?, Mejora: ParticleEmitter?, Nivel: number?, Partes: { BasePart }, Base: Vector3?, K: number }
 local calabazas: { [Instance]: Calabaza } = {}
+-- Forma original de cada pieza de las calabazas (para inflarlas y volver)
+local cfOriginal: { [BasePart]: CFrame } = {}
+local tamOriginal: { [BasePart]: Vector3 } = {}
+-- Cuánto está inflando cada jugador ahora (0 = nada, 1 = al máximo); lo pone pasoSoplador
+local infladoDe: { [Player]: number } = {}
 
 -- Busca las calabazas (y sus piezas). Se repite de vez en cuando: las partes pueden llegar tarde por la red.
 local function buscarCalabazas()
@@ -153,10 +160,21 @@ local function buscarCalabazas()
 	for _, c in ipairs(corrales:GetChildren()) do
 		local r = c:FindFirstChild("Recamara")
 		if c:IsA("Model") and r and r:IsA("Model") then
-			local cuerpo, alas = {}, {}
+			local cuerpo, alas, partes = {}, {}, {}
 			local bocanada, mejora
+			local modelo = r:FindFirstChild("Calabaza")
+			local base = modelo and modelo:GetAttribute("Base")
 			for _, d in ipairs(r:GetDescendants()) do
 				local tipo = d:GetAttribute("Pieza")
+				if d:IsA("BasePart") and typeof(tipo) == "string" and modelo and d:IsDescendantOf(modelo) then
+					table.insert(partes, d)
+					if not cfOriginal[d] then
+						-- las alas guardan su forma en "Base" (el resto, tal como llegó del servidor)
+						local b = d:GetAttribute("Base")
+						cfOriginal[d] = typeof(b) == "CFrame" and b or d.CFrame
+						tamOriginal[d] = d.Size
+					end
+				end
 				if d:IsA("BasePart") and tipo == "Cuerpo" then
 					table.insert(cuerpo, d)
 				elseif d:IsA("BasePart") and tipo == "Ala" then
@@ -167,10 +185,11 @@ local function buscarCalabazas()
 					mejora = d
 				end
 			end
-			local cal: Calabaza = calabazas[r] or { Corral = c, Recamara = r, Cuerpo = cuerpo, Alas = alas, Centro = nil, Bocanada = nil, Mejora = nil, Nivel = nil }
+			local cal: Calabaza = calabazas[r] or { Corral = c, Recamara = r, Cuerpo = cuerpo, Alas = alas, Centro = nil, Bocanada = nil, Mejora = nil, Nivel = nil, Partes = partes, Base = nil, K = 1 }
 			calabazas[r] = cal
 			cal.Centro = r:FindFirstChild("Centro") :: BasePart?
-			cal.Cuerpo, cal.Alas, cal.Bocanada, cal.Mejora = cuerpo, alas, bocanada, mejora
+			cal.Cuerpo, cal.Alas, cal.Bocanada, cal.Mejora, cal.Partes = cuerpo, alas, bocanada, mejora, partes
+			cal.Base = typeof(base) == "Vector3" and base or nil
 		end
 	end
 	for r in pairs(calabazas) do
@@ -203,14 +222,36 @@ local function pasoCalabazas(t: number)
 		cal.Nivel = typeof(nivel) == "number" and nivel or 1
 		local lejos = cal.Centro and (cal.Centro.Position - ojo).Magnitude > 220
 		if not lejos then
-			if cal.Recamara:GetAttribute("Alas") then
-				-- aletean despacio (más rápido si su dueño está soplando)
+			-- inflado: la calabaza se hincha mientras su dueño sopla y se deshincha al tomar aire
+			local k = 1 + Config.Recamara.Inflar * ((p and infladoDe[p]) or 0)
+			local conAlas = cal.Recamara:GetAttribute("Alas") == true
+			local cambia = math.abs(k - cal.K) > 0.0005
+			if cambia and cal.Base then
+				-- todas las piezas se alejan del centro del piso y crecen igual (así no se abren huecos)
+				cal.K = k
+				local base = cal.Base
+				for _, parte in ipairs(cal.Partes) do
+					local cf, tam = cfOriginal[parte], tamOriginal[parte]
+					if cf and tam and parte:GetAttribute("Pieza") ~= "Ala" then
+						parte.CFrame = CFrame.new(base + (cf.Position - base) * k) * cf.Rotation
+						parte.Size = tam * k
+					end
+				end
+			end
+			if conAlas then
+				-- aletean despacio (más rápido si su dueño está soplando); también se inflan con la calabaza
 				local soplando = p ~= nil and p:GetAttribute("EnRecamara") == true
 				local ang = math.rad(soplando and 14 or 7) * sin(t * (soplando and 7 or 2.2))
+				local base = cal.Base or Vector3.zero
 				for _, ala in ipairs(cal.Alas) do
-					local bisagra, lado, base = ala:GetAttribute("Bisagra"), ala:GetAttribute("Lado"), ala:GetAttribute("Base")
-					if typeof(bisagra) == "Vector3" and typeof(lado) == "number" and typeof(base) == "CFrame" then
-						ala.CFrame = CFrame.new(bisagra) * CFrame.Angles(0, 0, lado * ang) * CFrame.new(-bisagra) * base
+					local bisagra, lado, original = ala:GetAttribute("Bisagra"), ala:GetAttribute("Lado"), ala:GetAttribute("Base")
+					if typeof(bisagra) == "Vector3" and typeof(lado) == "number" and typeof(original) == "CFrame" then
+						local cf = CFrame.new(bisagra) * CFrame.Angles(0, 0, lado * ang) * CFrame.new(-bisagra) * original
+						ala.CFrame = CFrame.new(base + (cf.Position - base) * cal.K) * cf.Rotation
+						local tam = tamOriginal[ala]
+						if tam and cambia then
+							ala.Size = tam * cal.K
+						end
 					end
 				end
 			end
@@ -244,7 +285,7 @@ local POSE: { { Parte: string, Motor: string, Giro: CFrame } } = {
 	{ Parte = "RightLowerArm", Motor = "RightElbow", Giro = CFrame.Angles(math.rad(22), 0, 0) },
 	{ Parte = "LeftLowerArm", Motor = "LeftElbow", Giro = CFrame.Angles(math.rad(22), 0, 0) },
 }
-local function pose(personaje: Model, inclina: number)
+local function pose(personaje: Model, inclina: number, fase: number)
 	for _, pz in ipairs(POSE) do
 		local m = motor(personaje, pz.Parte, pz.Motor)
 		if m then
@@ -257,7 +298,18 @@ local function pose(personaje: Model, inclina: number)
 	end
 	local cuello = motor(personaje, "Head", "Neck")
 	if cuello then
-		cuello.Transform = CFrame.Angles(-math.rad(3 + 6 * inclina), 0, 0)
+		-- soplando: la cabeza empuja hacia la boquilla en 3 bocanadas y se mece de lado a lado;
+		-- tomando aire: se levanta un poco hacia atrás
+		local cabeceo, ladeo, giro = -math.rad(4 + 8 * inclina), 0, 0
+		if fase < 0.7 then
+			local s = fase / 0.7
+			cabeceo -= math.rad(7) * math.abs(sin(s * math.pi * 3))
+			ladeo = math.rad(6) * sin(s * math.pi * 2)
+			giro = math.rad(4) * sin(s * math.pi * 2 + 0.6)
+		else
+			cabeceo += math.rad(14) * sin(math.pi * (fase - 0.7) / 0.3)
+		end
+		cuello.Transform = CFrame.Angles(cabeceo, giro, ladeo)
 	end
 end
 
@@ -303,6 +355,7 @@ end
 
 local function quitarSoplador(p: Player)
 	local s = sopladores[p]
+	infladoDe[p] = nil
 	if s then
 		s.Boca:Destroy()
 		sopladores[p] = nil
@@ -339,7 +392,9 @@ local function pasoSoplador(p: Player, dt: number)
 	local soplando = f < 0.7
 	sp.Aire.Enabled = soplando
 	local inclina = soplando and math.min(1, f / 0.12) or 1 - (f - 0.7) / 0.3
-	pose(personaje :: Model, inclina)
+	pose(personaje :: Model, inclina, f)
+	-- la calabaza se infla mientras soplas (0 -> 1) y se desinfla mientras tomas aire (1 -> 0)
+	infladoDe[p] = soplando and sin(math.pi / 2 * f / 0.7) or 0.5 + 0.5 * math.cos(math.pi * (f - 0.7) / 0.3)
 	-- el aire va de la boca al hoyo de la boquilla (sirve con avatares altos o bajos)
 	local destino = cal and cal.Bocanada and cal.Bocanada.Parent
 	if destino and destino:IsA("Attachment") then
@@ -405,17 +460,60 @@ local function aura(p: Player)
 		h:Destroy()
 		h = nil
 		local raiz = personaje:FindFirstChild("HumanoidRootPart")
-		local pe = raiz and raiz:FindFirstChild("AuraParticulas")
-		if pe then
-			pe:Destroy()
+		for _, nombre in ipairs({ "AuraParticulas", "BrilloX2", "LuzX2" }) do
+			local pe = raiz and raiz:FindFirstChild(nombre)
+			if pe then
+				pe:Destroy()
+			end
 		end
 	end
-	-- con el x2 del 👆: morado con borde negro
+	-- con el x2 del 👆: morado, borde blanco, destellos y una luz morada alrededor
 	if h and h:IsA("Highlight") then
 		local x2 = p:GetAttribute("RecamaraX2") == true
 		h.FillColor = x2 and MORADO or Color3.new(1, 1, 1)
 		h.FillTransparency = x2 and 0.1 or 0.25
-		h.OutlineColor = x2 and Color3.new(0, 0, 0) or Color3.fromRGB(90, 230, 255)
+		h.OutlineColor = x2 and Color3.new(1, 1, 1) or Color3.fromRGB(90, 230, 255)
+		h.OutlineTransparency = 0
+		local raiz = personaje:FindFirstChild("HumanoidRootPart")
+		if raiz then
+			local chispas = raiz:FindFirstChild("BrilloX2") :: ParticleEmitter?
+			if not chispas then
+				local pe = Instance.new("ParticleEmitter")
+				pe.Name = "BrilloX2"
+				pe.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+				pe.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), MORADO)
+				pe.LightEmission = 1
+				pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0) })
+				pe.Transparency = NumberSequence.new(0, 1)
+				pe.Lifetime = NumberRange.new(0.5, 0.8)
+				pe.Rate = 45
+				pe.Speed = NumberRange.new(3, 6)
+				pe.SpreadAngle = Vector2.new(180, 180)
+				pe.Enabled = false
+				pe.Parent = raiz
+				chispas = pe
+			end
+			local luz = raiz:FindFirstChild("LuzX2") :: PointLight?
+			if not luz then
+				local l = Instance.new("PointLight")
+				l.Name = "LuzX2"
+				l.Color = MORADO
+				l.Brightness = 4
+				l.Range = 12
+				l.Enabled = false
+				l.Parent = raiz
+				luz = l
+			end
+			if chispas then
+				chispas.Enabled = x2
+				if x2 then
+					chispas:Emit(20) -- estallido al empezar
+				end
+			end
+			if luz then
+				luz.Enabled = x2
+			end
+		end
 	end
 end
 

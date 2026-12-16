@@ -143,6 +143,12 @@ Resumen de todo lo decidido con el usuario. Actualízalo cuando se decida algo n
   azar de la pantalla y desaparece a los 3 s si no lo tocas. Tocarlo = x2 durante 1 s: el avatar sopla el doble de
   rápido y se ve MORADO CON BORDE NEGRO (todos lo ven). Números en Config.Recamara (Dedo...).
 - Soplido de burbujas: 5 segundos (antes 3). Barras juntas en el centro; en celular se toca cada mitad de la pantalla.
+- v0.6.1 probada por el usuario en Studio (PC): le ENCANTÓ el avatar morado del 👆.
+- v0.6.2 (pedido del usuario): barras de pulmón en 5 cuadritos apilados (rojo, naranjo, amarillo, verde oscuro,
+  verde); calabaza más prolija (sin puntas que se salen); al soplar la calabaza SE INFLA y desinfla (no crece de
+  verdad) y la cabeza del avatar se mueve; el x2 lleva borde BLANCO (no negro), destellos y brillo.
+- PRÓXIMO (pedido del usuario): quitar las plataformas de soplado por jugador y usar una LÍNEA DE SOPLADO a la que
+  cualquiera va. El usuario mandará un video de ejemplo por Google Drive. No hacerlo sin ver el video.
 - Logo, imágenes e íconos: se hacen AL FINAL DEL TODO (para no rehacerlos cada vez que algo cambia).
 - ESTILO STUD: el usuario dice que el juego todavía NO sigue el estilo stud que quiere (hoy son modelos 3D
   simples). Definición del usuario: no son solo cuadrados, las piezas varían para formar distintas cosas, pero la
