@@ -724,6 +724,15 @@ local function luces()
 		cc.Contrast = 0.05
 		cc.Parent = Lighting
 	end
+	-- brillo suave en lo que brilla (neón, burbujas, rayos de la tarjeta), como en las referencias
+	if not Lighting:FindFirstChild("BubbleBrillo") then
+		local b = Instance.new("BloomEffect")
+		b.Name = "BubbleBrillo"
+		b.Intensity = Config.Estilo.Brillo.Intensidad
+		b.Size = Config.Estilo.Brillo.Tamano
+		b.Threshold = Config.Estilo.Brillo.Umbral
+		b.Parent = Lighting
+	end
 end
 
 -- ───────────────────────────── estilo STUD

@@ -388,6 +388,7 @@ Config.Skins = {} -- Etapa 10
 Config.Estilo = {
 	Variante = "BurbujaStud", -- nombre del MaterialVariant (igual que en default.project.json)
 	StudsPorCuadro = 3, -- tamaño del cuadro de la textura (2x2 tacos): 3 = cada taco mide 1,5 studs
+	Brillo = { Intensidad = 0.5, Tamano = 24, Umbral = 0.92 }, -- BloomEffect (solo lo muy claro brilla)
 	Activo = false, -- se prende cuando las 2 imágenes estén subidas a Roblox y sus ids en default.project.json
 }
 
