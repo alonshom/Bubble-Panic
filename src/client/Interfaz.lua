@@ -387,9 +387,43 @@ function Interfaz.Iniciar()
 
 	construirBienvenida()
 
-	local function refrescar()
+	-- el dinero SUBE contando (y el número salta un poquito) cuando ganas
+	local dineroMostrado = jugador:GetAttribute("Dinero") or 0
+	local contando = 0
+	local escalaDinero = crear("UIScale", { Name = "Salto" }, dinero)
+	local function textoDinero(valor: number)
 		local ingreso = jugador:GetAttribute("Ingreso") or 0
-		dinero.Text = Formulas.Dinero(jugador:GetAttribute("Dinero") or 0) .. (ingreso > 0 and ("  +" .. Formulas.Corto(ingreso) .. "/s") or "")
+		dinero.Text = Formulas.Dinero(math.floor(valor + 0.5)) .. (ingreso > 0 and ("  +" .. Formulas.Corto(ingreso) .. "/s") or "")
+	end
+	local function contarDinero()
+		local meta = jugador:GetAttribute("Dinero") or 0
+		if meta <= dineroMostrado then
+			dineroMostrado = meta -- gastaste: baja al tiro
+			textoDinero(meta)
+			return
+		end
+		contando += 1
+		local mio = contando
+		local desde = dineroMostrado
+		escalaDinero.Scale = 1.18
+		TweenService:Create(escalaDinero, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		task.spawn(function()
+			local t0 = os.clock()
+			while mio == contando do
+				local k = math.clamp((os.clock() - t0) / 0.45, 0, 1)
+				dineroMostrado = desde + (meta - desde) * (1 - (1 - k) * (1 - k))
+				textoDinero(dineroMostrado)
+				if k >= 1 then
+					break
+				end
+				task.wait()
+			end
+		end)
+	end
+	jugador:GetAttributeChangedSignal("Dinero"):Connect(contarDinero)
+
+	local function refrescar()
+		textoDinero(dineroMostrado)
 		pulmones.Text = Formulas.Corto(jugador:GetAttribute("Pulmones") or 0) .. "  ·  Nv " .. tostring(jugador:GetAttribute("Nivel") or 1)
 		tickets.Text = Formulas.Plural(jugador:GetAttribute("Tickets") or 0, "ticket")
 		local pendiente = jugador:GetAttribute("Pendiente") or 0

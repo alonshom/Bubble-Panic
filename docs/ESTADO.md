@@ -2,7 +2,7 @@
 
 Marca con [x] lo terminado. El Claude que termine algo lo actualiza aquí y hace commit.
 
-Etapa actual: **3 (arte estilo STUD)** + v0.9.1 (brazo que sí se mueve + cámaras nuevas) + v0.9.0 (animación del pompero, burbuja que crece, ¡PLOP! y tarjeta nueva) + v0.8.0 (la burbuja sube de color y el animal aparece en tus brazos) + v0.7.1 (pasillo hundido bajo la línea, como el video) + v0.7.0 (línea de soplado) + v0.6.2 (barras de colores, calabaza prolija e inflable, x2 con brillo) + v0.6.1 (calabaza sin botones, 👆 x2, soplido 5 s, barras juntas) + v0.6.0 (la Recámara de Globos ahora es la Calabaza de Entrenamiento: el avatar la abraza y sopla por la boquilla; Barro, Plata, Oro, Diamante con alas...)
+Etapa actual: **3 (arte estilo STUD)** + v0.10.0 (pulido general: efectos, sonidos, studs, arreglos) + v0.9.1 (brazo que sí se mueve + cámaras nuevas) + v0.9.0 (animación del pompero, burbuja que crece, ¡PLOP! y tarjeta nueva) + v0.8.0 (la burbuja sube de color y el animal aparece en tus brazos) + v0.7.1 (pasillo hundido bajo la línea, como el video) + v0.7.0 (línea de soplado) + v0.6.2 (barras de colores, calabaza prolija e inflable, x2 con brillo) + v0.6.1 (calabaza sin botones, 👆 x2, soplido 5 s, barras juntas) + v0.6.0 (la Recámara de Globos ahora es la Calabaza de Entrenamiento: el avatar la abraza y sopla por la boquilla; Barro, Plata, Oro, Diamante con alas...)
 
 ## Etapa 0 — Preparación
 - [x] Repositorio en GitHub (alonshom/Bubble-Panic)
@@ -90,6 +90,25 @@ Etapa actual: **3 (arte estilo STUD)** + v0.9.1 (brazo que sí se mueve + cámar
       panel de la recámara se achican en pantallas chicas para no encimarse
 - [x] Revisado sin Studio: compila, chequeo de tipos de Roblox, mapa armado en un Roblox simulado (sin caras que
       parpadeen) y vistas 3D desde la plataforma
+- [ ] Probar en Studio (2 jugadores) y en celular
+
+## v0.10.0 — pulido general ("perfecciónalo al 100", con las referencias)
+- [x] Calabaza: el abrazo usa las articulaciones nuevas (Juntas.lua, compartido con el pompero)
+- [x] Burbuja: estela del color, sombra en el piso donde cae, escalera de tonos al subir de color, ¡PLOP! del
+      color de la rareza con temblor de cámara (más fuerte si es más rara), pedacitos en 1 sola conexión
+- [x] Tarjeta: fanfarria por rareza (normal / épica / legendaria), confeti desde Épica, la cámara se acerca despacio
+- [x] 8 sonidos nuevos hechos con ElevenLabs en arte/audio (puf, inflar, whoosh, plop, confeti, 3 tarjetas).
+      Mientras sus ids estén vacíos en Config.Sonidos suena uno parecido de los viejos
+- [x] Estilo STUD: textura de tacos cuadrados (tools/texturas/stud.py → arte/texturas/stud_color.png y
+      stud_normal.png) en un MaterialVariant que crea Rojo (default.project.json). Config.Estilo.Activo = false
+      hasta subir las 2 imágenes. Vista previa: arte/referencias/estilo_stud/vista_previa_studs_v010.png
+- [x] Brillo suave (BloomEffect), el dinero sube contando y salta
+- [x] Arreglos del servidor (revisión completa): toques limitados por soplido (antes se podía llenar la barra
+      mandando muchos paquetes), el autoguardado ya no retoma el bloqueo de sesión al salir, Robux se
+      confirma solo si se guardó, 2X sin cobrar de más, mochila con tope, soplido cancelado si mueres en la línea
+- [ ] Usuario: subir 8 sonidos + 2 imágenes a Roblox y pasar los ids (después: prender Config.Estilo.Activo)
+- [ ] Pendiente (rendimiento): los animales del pasillo se mueven en el servidor cada cuadro (mucha red en
+      celular); mejor moverlos en el cliente como los del corral (Paseo.lua). Preguntar antes.
 - [ ] Probar en Studio (2 jugadores) y en celular
 
 ## v0.9.1 — arreglo del brazo + cámaras en el orden que pidió el usuario
@@ -237,6 +256,8 @@ Etapa actual: **3 (arte estilo STUD)** + v0.9.1 (brazo que sí se mueve + cámar
 - [ ] Probar en Studio (2 jugadores) y en celular
 
 ## Registro (lo más nuevo arriba)
+- v0.10.0: pulido general: efectos de la burbuja y la tarjeta, 8 sonidos nuevos, textura STUD (falta subirla),
+  calabaza con articulaciones nuevas y 6 arreglos del servidor (trampa de toques, guardado, Robux).
 - v0.9.1: el brazo ahora sí lleva el pompero a la boca (articulaciones nuevas de Roblox); cámaras: pompero →
   soplido → cabeza creando la burbuja → donde cae y explota → tarjeta. Falta probar en Studio.
 - v0.9.0: animación de entrada con pompero (mano derecha), burbuja que crece según la fuerza, ¡PLOP! con
