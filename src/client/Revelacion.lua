@@ -118,6 +118,31 @@ local function rayos(centro: Vector3, tam: number, color: Color3): (Part, Frame)
 	return ancla, giro
 end
 
+-- Lluvia de confeti en la pantalla (tarjeta Épica o mejor). `n` papelitos; algunos del color de la rareza.
+local function confeti(gui: ScreenGui, n: number, color: Color3)
+	local colores = { color, Color3.fromRGB(255, 90, 160), Color3.fromRGB(90, 200, 255), Color3.fromRGB(255, 225, 70), Color3.fromRGB(120, 235, 90) }
+	for i = 1, n do
+		local f = Instance.new("Frame")
+		f.BorderSizePixel = 0
+		f.BackgroundColor3 = colores[(i % #colores) + 1]
+		f.Size = UDim2.fromOffset(math.random(8, 14), math.random(14, 22))
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		local x = math.random()
+		f.Position = UDim2.fromScale(x, -0.05 - math.random() * 0.25)
+		f.Rotation = math.random(0, 360)
+		f.ZIndex = 14
+		f.Parent = gui
+		local dura = 1.6 + math.random() * 1.2
+		TweenService:Create(f, TweenInfo.new(dura, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+			Position = UDim2.fromScale(x + (math.random() - 0.5) * 0.25, 1.1),
+			Rotation = f.Rotation + math.random(-540, 540),
+		}):Play()
+		task.delay(dura, function()
+			f:Destroy()
+		end)
+	end
+end
+
 local function mostrar(datos)
 	local especie = Config.Animales[datos.Especie]
 	if not especie then
@@ -157,6 +182,14 @@ local function mostrar(datos)
 		CFrame = CFrame.lookAt(ojo, mira),
 		FieldOfView = 55,
 	}):Play()
+	-- después se acerca despacito al animal mientras dura la tarjeta
+	task.delay(0.35, function()
+		if token == mio then
+			TweenService:Create(camara, TweenInfo.new(math.max(0.5, segundos - 0.6), Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
+				CFrame = CFrame.lookAt(ojo:Lerp(mira, 0.12), mira),
+			}):Play()
+		end
+	end)
 
 	-- destello blanco
 	local gui = Instance.new("ScreenGui")
@@ -216,7 +249,15 @@ local function mostrar(datos)
 	brilloRareza.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.8, 0.8, 0.8))
 	brilloRareza.Rotation = 90
 	brilloRareza.Parent = textoRareza
-	saltar(textoRareza, 0.8, rareza.Orden >= 4 and "Nivel" or "Perfecto")
+	saltar(textoRareza, 0.8, rareza.Orden >= 5 and "TarjetaLegendaria" or (rareza.Orden == 4 and "TarjetaEpica" or "TarjetaNormal"))
+	if rareza.Orden >= 4 then
+		task.delay(0.85, function()
+			if gui.Parent then
+				confeti(gui, rareza.Orden >= 5 and 70 or 45, rareza.Color)
+				Sonidos.Tocar("Confeti")
+			end
+		end)
+	end
 	-- variantes (si salió gigante o de oro)
 	local extras = {}
 	for _, v in ipairs(Config.Burbuja.Variantes) do
@@ -231,15 +272,19 @@ local function mostrar(datos)
 
 	-- giro de los rayos (y arcoíris si es Mítico)
 	local inicio = os.clock()
+	local tiras = {}
+	for _, r in ipairs(giro:GetChildren()) do
+		if r:IsA("Frame") then
+			table.insert(tiras, r)
+		end
+	end
 	local conexion = RunService.RenderStepped:Connect(function(dt)
 		giro.Rotation += dt * 22
 		if arcoiris then
 			local c = Color3.fromHSV((os.clock() * 0.5) % 1, 0.6, 1)
 			textoRareza.TextColor3 = c
-			for _, r in ipairs(giro:GetChildren()) do
-				if r:IsA("Frame") then
-					r.BackgroundColor3 = c:Lerp(Color3.new(1, 1, 1), 0.3)
-				end
+			for _, r in ipairs(tiras) do
+				r.BackgroundColor3 = c:Lerp(Color3.new(1, 1, 1), 0.3)
 			end
 		end
 		-- los rayos crecen al empezar

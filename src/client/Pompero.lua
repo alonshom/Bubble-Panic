@@ -350,7 +350,7 @@ local function paso(p: Player, dt: number, ahora: number)
 			escalar(est, 0.3)
 			puf(est, 25)
 			if mio then
-				Sonidos.Tocar("Pop")
+				Sonidos.Tocar("Puf")
 			end
 		end
 		if u >= T_BRILLA and not est.Hitos.Brilla then

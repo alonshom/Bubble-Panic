@@ -398,6 +398,15 @@ Config.Sonidos = {
 	Boton = "rbxassetid://111166269079247", -- boton.ogg
 	Error = "rbxassetid://137943194714038", -- error.ogg
 	Susto = "rbxassetid://92042413014773", -- susto.ogg
+	-- v0.10: sonidos nuevos (arte/audio). Vacío = todavía no subido a Roblox: suena uno parecido (Sonidos.lua)
+	Puf = "", -- puf.ogg (el pompero aparece en la mano)
+	Inflar = "", -- inflar.ogg (la burbuja crece en el pompero)
+	Whoosh = "", -- whoosh.ogg (la burbuja sale volando / la cámara se mueve)
+	Plop = "", -- plop.ogg (la burbuja revienta en el piso)
+	Confeti = "", -- confeti.ogg (tarjeta Épica o mejor)
+	TarjetaNormal = "", -- tarjeta_normal.ogg (rareza Común a Rara)
+	TarjetaEpica = "", -- tarjeta_epica.ogg (Épica)
+	TarjetaLegendaria = "", -- tarjeta_legendaria.ogg (Legendaria o más)
 }
 
 return Config

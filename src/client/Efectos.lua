@@ -86,6 +86,36 @@ local function rayita()
 	Debris:AddItem(f, 0.3)
 end
 
+-- Datos del último vuelo que cae en cada lugar (los usa plop: color de las gotitas y temblor de cámara).
+local ultimoPlop: { [string]: { Rareza: string, Mia: boolean, Hasta: number } } = {}
+local function clavePlop(v: Vector3): string
+	return string.format("%d,%d", math.floor(v.X * 10 + 0.5), math.floor(v.Z * 10 + 0.5))
+end
+
+local nTemblor = 0
+-- La cámara tiembla un momento (más fuerte mientras más rara la burbuja).
+local function temblor(fuerza: number, dura: number)
+	local camara = Workspace.CurrentCamera
+	if camara.CameraType ~= Enum.CameraType.Scriptable then
+		return
+	end
+	local t0 = os.clock()
+	local ultimo = CFrame.identity
+	nTemblor += 1
+	local nombre = "TemblorPlop" .. nTemblor
+	RunService:BindToRenderStep(nombre, Enum.RenderPriority.Camera.Value + 5, function()
+		local k = (os.clock() - t0) / dura
+		camara.CFrame = camara.CFrame * ultimo:Inverse()
+		if k >= 1 then
+			RunService:UnbindFromRenderStep(nombre)
+			return
+		end
+		local amp = fuerza * (1 - k) * (1 - k)
+		ultimo = CFrame.new((math.random() - 0.5) * amp, (math.random() - 0.5) * amp, 0) * CFrame.Angles(0, 0, (math.random() - 0.5) * amp * 0.05)
+		camara.CFrame = camara.CFrame * ultimo
+	end)
+end
+
 -- Cámara mientras TU burbuja crece en el pompero: de cerca, enfocando la cabeza del avatar (desde
 -- adelante a su derecha) y alejándose un poco a medida que la burbuja crece.
 local function camaraInflar(camara: Camera, centro: Vector3, r: number, dt: number)
@@ -139,6 +169,40 @@ local function vuelo(origen: Vector3, destino: Vector3, duracion: number, userId
 	texto.TextStrokeTransparency = 0
 	texto.Parent = letrero
 
+	-- estela brillante detrás de la burbuja (del color que tenga)
+	local a0 = Instance.new("Attachment")
+	a0.Position = Vector3.new(0, 0.35, 0)
+	a0.Parent = burbuja
+	local a1 = Instance.new("Attachment")
+	a1.Position = Vector3.new(0, -0.35, 0)
+	a1.Parent = burbuja
+	local estela = Instance.new("Trail")
+	estela.Attachment0 = a0
+	estela.Attachment1 = a1
+	estela.Lifetime = 0.45
+	estela.MinLength = 0.1
+	estela.LightEmission = 0.8
+	estela.FaceCamera = true
+	estela.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0) })
+	estela.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1) })
+	estela.Color = ColorSequence.new(B.Colores.Comun)
+	estela.Enabled = false
+	estela.Parent = burbuja
+	-- sombra en el piso donde va a caer: se oscurece y se achica mientras la burbuja baja
+	local sombra = Instance.new("Part")
+	sombra.Name = "SombraBurbuja"
+	sombra.Shape = Enum.PartType.Cylinder
+	sombra.Anchored = true
+	sombra.CanCollide = false
+	sombra.CanQuery = false
+	sombra.CanTouch = false
+	sombra.CastShadow = false
+	sombra.Material = Enum.Material.SmoothPlastic
+	sombra.Color = Color3.fromRGB(20, 30, 60)
+	sombra.Transparency = 1
+	sombra.Size = Vector3.new(0.05, tamano, tamano)
+	sombra.CFrame = CFrame.new(destino + Vector3.new(0, 0.06, 0)) * CFrame.Angles(0, 0, math.rad(90))
+
 	-- los saltos se reparten en el vuelo: primero los colores, al final las variantes
 	local saltos = {}
 	for k = 2, #escalones do
@@ -166,6 +230,9 @@ local function vuelo(origen: Vector3, destino: Vector3, duracion: number, userId
 	local siguiente = 1
 	local proximaRayita = 0
 	local despego = false
+	if mia and tInflar > 0 then
+		Sonidos.Tocar("Inflar")
+	end
 	local conexion
 	conexion = RunService.RenderStepped:Connect(function(dt)
 		t += dt
@@ -186,9 +253,11 @@ local function vuelo(origen: Vector3, destino: Vector3, duracion: number, userId
 		if not despego then
 			despego = true
 			altura = math.min((llegada - salida).Magnitude * Config.Soplido.AlturaArco, Config.Soplido.AlturaArcoMax)
+			estela.Enabled = true
+			sombra.Parent = Workspace
 			if mia then
 				camara.CameraType = Enum.CameraType.Scriptable
-				Sonidos.Tocar("Soplar")
+				Sonidos.Tocar("Whoosh")
 				Sonidos.Vuelo(true)
 			end
 		end
@@ -203,7 +272,11 @@ local function vuelo(origen: Vector3, destino: Vector3, duracion: number, userId
 				rareza = salto.Rareza
 				color = B.Colores[rareza] or B.Colores.Comun
 				texto.Text = B.Nombres[rareza] or ""
-				Sonidos.Tocar("Letra")
+				-- cada color suena más agudo que el anterior (escalera)
+				local orden = Config.Rarezas[rareza] and Config.Rarezas[rareza].Orden or 1
+				if mia then
+					Sonidos.Tocar("Letra", 0.8 + 0.13 * orden)
+				end
 			else
 				local v = salto.Variante
 				color = v and v.Color or Color3.new(1, 1, 1)
@@ -216,7 +289,9 @@ local function vuelo(origen: Vector3, destino: Vector3, duracion: number, userId
 					brillo.Parent = burbuja
 				end
 				brillo.SparkleColor = color
-				Sonidos.Tocar("Perfecto")
+				if mia then
+					Sonidos.Tocar("Perfecto")
+				end
 			end
 			texto.TextColor3 = color
 			letrero.Enabled = true
@@ -228,6 +303,13 @@ local function vuelo(origen: Vector3, destino: Vector3, duracion: number, userId
 		local color = B.Arcoiris[rareza] and Color3.fromHSV((t * 0.8) % 1, 0.55, 1) or B.Colores[rareza] or B.Colores.Comun
 		burbuja.Color = color
 		luz.Color = color
+		estela.Color = ColorSequence.new(color)
+		-- sombra: más oscura y chica mientras más cerca del piso
+		local alto = math.max(0, pos.Y - llegada.Y)
+		local cerca = 1 - math.clamp(alto / math.max(altura + 1, 1), 0, 1)
+		sombra.Transparency = 0.85 - 0.45 * cerca * math.clamp(a * 3, 0, 1)
+		local d = tamBase * (1.4 - 0.4 * cerca)
+		sombra.Size = Vector3.new(0.05, d, d)
 		if B.Arcoiris[rareza] then
 			texto.TextColor3 = color
 		end
@@ -263,6 +345,9 @@ local function vuelo(origen: Vector3, destino: Vector3, duracion: number, userId
 		if a >= 1 then
 			conexion:Disconnect()
 			burbuja:Destroy()
+			sombra:Destroy()
+			-- el ¡PLOP! (evento aparte del servidor) usa el color final y si era tu burbuja
+			ultimoPlop[clavePlop(destino)] = { Rareza = rareza, Mia = mia, Hasta = os.clock() + 3 }
 			if mia then
 				if c then
 					c.Visible = false
@@ -309,6 +394,7 @@ local function pedacitos(pos: Vector3, tamano: number)
 	local zona = Config.Zonas[zi]
 	local tipo = zona.Suelo or "pasto"
 	local n = 10 + math.floor(tamano * 2)
+	local piezas = {}
 	for i = 1, n do
 		local p = Instance.new("Part")
 		local color = zona.Tonos[(i % 2) + 1]
@@ -337,27 +423,50 @@ local function pedacitos(pos: Vector3, tamano: number)
 		local hasta = pos + Vector3.new(math.cos(ang) * radio * 1.6, p.Size.Y / 2, math.sin(ang) * radio * 1.6)
 		local alto = 1 + math.random() * 1.5
 		local giro = CFrame.Angles(math.random() * 2, math.random() * 2, math.random() * 2)
-		local t0 = os.clock()
-		local dura = 0.55
-		local conexion
-		conexion = RunService.RenderStepped:Connect(function()
-			local a = math.clamp((os.clock() - t0) / dura, 0, 1)
-			local q = desde:Lerp(hasta, a) + Vector3.new(0, alto * 4 * a * (1 - a), 0)
-			p.CFrame = CFrame.new(q) * CFrame.identity:Lerp(giro, a)
-			if a >= 1 then
-				conexion:Disconnect()
-				TweenService:Create(p, TweenInfo.new(0.6), { Transparency = 1 }):Play()
-				Debris:AddItem(p, 0.65)
-			end
-		end)
+		table.insert(piezas, { Parte = p, Desde = desde, Hasta = hasta, Alto = alto, Giro = giro })
 	end
+	-- una sola conexión mueve todos los pedacitos (más liviano en celular)
+	local t0 = os.clock()
+	local dura = 0.55
+	local conexion
+	conexion = RunService.RenderStepped:Connect(function()
+		local a = math.clamp((os.clock() - t0) / dura, 0, 1)
+		for _, pz in ipairs(piezas) do
+			local q = pz.Desde:Lerp(pz.Hasta, a) + Vector3.new(0, pz.Alto * 4 * a * (1 - a), 0)
+			pz.Parte.CFrame = CFrame.new(q) * CFrame.identity:Lerp(pz.Giro, a)
+		end
+		if a >= 1 then
+			conexion:Disconnect()
+			for _, pz in ipairs(piezas) do
+				TweenService:Create(pz.Parte, TweenInfo.new(0.6), { Transparency = 1 }):Play()
+				Debris:AddItem(pz.Parte, 0.65)
+			end
+		end
+	end)
 end
 
 -- La burbuja toca el piso y revienta: ¡PLOP! (aro blanco en el piso, gotitas, letras y pedacitos del piso).
 local function plop(pos: Vector3, tamano: number)
 	tamano = tonumber(tamano) or 3
 	local piso = pos - Vector3.new(0, 0.05, 0)
-	Sonidos.Tocar("Pop")
+	-- ¿de qué color era y era tuya? (lo guardó el vuelo al llegar)
+	local clave = clavePlop(pos)
+	local info = ultimoPlop[clave]
+	ultimoPlop[clave] = nil
+	for k, v in pairs(ultimoPlop) do
+		if os.clock() > v.Hasta then
+			ultimoPlop[k] = nil
+		end
+	end
+	local rareza = info and info.Rareza or "Comun"
+	local orden = Config.Rarezas[rareza] and Config.Rarezas[rareza].Orden or 1
+	local colorGota = B.Arcoiris[rareza] and Color3.fromHSV(math.random(), 0.5, 1) or (B.Colores[rareza] or Color3.fromRGB(120, 215, 255)):Lerp(Color3.fromRGB(120, 215, 255), 0.35)
+	if info and info.Mia then
+		Sonidos.Tocar("Plop")
+		temblor(0.25 + 0.18 * orden, 0.3 + 0.05 * orden)
+	elseif (Workspace.CurrentCamera.CFrame.Position - pos).Magnitude < 90 then
+		Sonidos.Tocar("Plop") -- la de otro jugador, si está cerca de tu cámara
+	end
 	-- aro blanco que se abre en el piso
 	local aro = Instance.new("Part")
 	aro.Shape = Enum.PartType.Cylinder
@@ -382,7 +491,7 @@ local function plop(pos: Vector3, tamano: number)
 	TweenService:Create(onda, TweenInfo.new(0.3), { Size = Vector3.one * tamano * 2.2, Transparency = 1 }):Play()
 	Debris:AddItem(onda, 0.35)
 	for _ = 1, 10 + math.floor(tamano * 3) do
-		local gota = bola(0.35 + math.random() * 0.3, Color3.fromRGB(120, 215, 255), 0.15)
+		local gota = bola(0.35 + math.random() * 0.3, B.Arcoiris[rareza] and Color3.fromHSV(math.random(), 0.5, 1) or colorGota, 0.15)
 		gota.Material = Enum.Material.Neon
 		gota.CFrame = CFrame.new(centro)
 		gota.Parent = Workspace
